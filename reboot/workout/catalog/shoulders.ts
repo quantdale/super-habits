@@ -538,7 +538,7 @@ export const SHOULDER_EXERCISES: readonly ExerciseDemoEntry[] = [
     ],
     breathingCue: 'Exhale on each lift, inhale smoothly on the lower.',
     commonMistake: 'Avoid leaning backward as the dumbbell rises.',
-    phaseLabels: ['RAISE LEFT', 'EYE-LEVEL HOLD', 'RAISE RIGHT', 'CONTROLLED SWITCH'],
+    phaseLabels: ['RAISE LEFT', 'EYE-LEVEL HOLD', 'RAISE RIGHT', 'EYE-LEVEL HOLD'],
     focusY: 1.1,
     cameraRadius: 3.15,
   },

@@ -6,7 +6,10 @@ import type * as THREE from 'three';
  */
 export const RIG_DIMS = {
   upperArm: 0.274,
+  /** Elbow to the centre of the grip. */
   forearm: 0.256,
+  /** The end of the forearm length that turns when a closed hand bends at the wrist. */
+  wristToGrip: 0.038,
   thigh: 0.42,
   shin: 0.41,
   shoulderHalfWidth: 0.196,
@@ -71,6 +74,12 @@ export type RigPose = {
   /** Direction of the bar or handle inside a closed hand */
   handGripAxisL?: THREE.Vector3;
   handGripAxisR?: THREE.Vector3;
+  /**
+   * Knuckle direction of a closed hand, for exercises that bend the wrist. The forearm stays aimed
+   * at `handL` / `handR` and the hand tilts away from it. Defaults to a straight wrist.
+   */
+  knucklesL?: THREE.Vector3;
+  knucklesR?: THREE.Vector3;
   /** Shoulder shrug (+up) and reach (+forward) in metres */
   shoulderLiftL?: number;
   shoulderLiftR?: number;
@@ -89,11 +98,11 @@ export type SolvedLimbs = {
   sole: THREE.Vector3;
   /** Direction the biceps face */
   armFront: THREE.Vector3;
-  /** Direction from elbow to hand */
+  /** Direction from elbow to wrist */
   forearmDir: THREE.Vector3;
   /** True when the palm presses on a surface, false when the hand is closed */
   handFlat: boolean;
-  /** Finger direction when flat, forearm direction when closed */
+  /** Finger direction when flat, knuckle direction when closed */
   handDir: THREE.Vector3;
   /** Out of the surface when flat, square to the held bar when closed */
   handFront: THREE.Vector3;

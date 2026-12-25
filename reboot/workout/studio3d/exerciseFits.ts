@@ -174,9 +174,6 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   single_arm_smith_row: {
     elbowL: [0, 0.3, 0],
   },
-  box_reverse_hyperextension: {
-    pelvis: [0, 0.023, -0.015],
-  },
   frog_reverse_hyperextension: {
     pelvis: [0, 0.06, 0],
   },
@@ -296,22 +293,26 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     footL: [0, 0.06, 0],
   },
   seated_wrist_curl: {
-    pelvis: [0, 0.015, 0],
+    pelvis: [0, 0.007, 0.039],
+    chest: [0, 0.015, -0.007],
+    handL: [0, 0.015, 0],
+    handR: [0, 0.015, 0],
   },
   reverse_wrist_curl: {
-    pelvis: [0, 0.015, 0],
+    pelvis: [0, 0.007, 0.039],
+    chest: [0, 0.015, -0.007],
+    handL: [0, 0.015, 0],
+    handR: [0, 0.015, 0],
   },
   machine_preacher_curl: {
-    pelvis: [0, 0.045, 0],
-    chest: [0, 0.06, 0],
-    handL: [0, 0.053, 0],
-    handR: [0, 0.053, 0],
+    pelvis: [0, 0.053, 0],
+    chest: [0, 0.068, 0],
     footL: [0, 0.045, 0],
     footR: [0, 0.045, 0],
   },
   ez_bar_spider_curl: {
-    handL: [0.008, 0, 0],
-    handR: [-0.008, 0, 0],
+    handL: [-0.06, 0, 0],
+    handR: [0.06, 0, 0],
     kneeL: [-0.23, 0, 0],
     kneeR: [0.23, 0, 0],
   },
@@ -352,8 +353,8 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   dumbbell_wrist_curl: {
     footL: [0.023, 0.045, 0],
     footR: [-0.023, 0.045, 0],
-    pelvis: [0, 0.023, 0],
-    chest: [0, 0.008, 0],
+    pelvis: [0, 0.023, -0.016],
+    chest: [0, 0, 0.008],
   },
   conventional_deadlift: {
     pelvis: [0, 0, -0.06],
@@ -463,9 +464,6 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     kneeR: [-0.08, 0, 0],
     pelvis: [0, 0.008, 0],
   },
-  banded_tke: {
-    footL: [-0.038, 0, 0],
-  },
   figure_four_pistol_box: {
     pelvis: [0, 0.03, 0.045],
     chest: [0, 0.038, 0],
@@ -496,13 +494,11 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     footL: [0, 0.045, 0],
     pelvis: [0, 0.015, 0],
   },
-  heel_to_toe_walk: {
-    footL: [0.038, 0.008, 0],
-    footR: [-0.038, 0.008, 0],
-  },
   towel_toe_scrunches: {
-    footL: [0.06, 0.045, 0],
-    footR: [-0.06, 0.045, 0],
+    footL: [0, 0.053, 0],
+    footR: [0, 0.053, 0],
+    kneeL: [0.16, 0, 0],
+    kneeR: [-0.16, 0, 0],
   },
   trx_body_saw: {
     footL: [0, 0.038, 0],
@@ -528,12 +524,10 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     elbowR: [0.6, 0.6, 0.45],
   },
   seated_straddle_leg_lifts: {
-    elbowL: [-0.6, 0.45, 0],
-    elbowR: [0.6, 0.45, 0],
+    chest: [0, 0, 0.06],
   },
   elevated_side_plank_leg_lift: {
-    chest: [0, 0.045, 0],
-    footR: [0, 0.023, 0],
+    footR: [0, 0.053, 0],
   },
   cardio_bike: {
     pelvis: [0, 0.03, 0],
@@ -568,14 +562,17 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   alternating_step_up_jumps: {
     pelvis: [0, 0, -0.015],
   },
-  surrender_squat_jump: {
-    chest: [0, 0.008, 0],
+  kneeling_squat_jump: {
+    pelvis: [0, 0, -0.008],
+    footL: [0.09, 0, 0],
+    footR: [-0.09, 0, 0],
   },
-  plate_halo_rotational_lunge: {
-    chest: [0, 0, -0.045],
-    head: [0, -0.06, 0],
-    handL: [0, 0.023, 0],
-    handR: [0, 0, -0.045],
+  rotational_med_ball_slam: {
+    pelvis: [0, 0, -0.019],
+    chest: [0, 0, -0.041],
+    head: [0, -0.03, -0.06],
+    handL: [0.007, 0, -0.004],
+    handR: [-0.007, 0, -0.004],
   },
   jefferson_curl: {
     pelvis: [0, 0, -0.023],
@@ -597,14 +594,7 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     footR: [0.015, 0, 0],
   },
   standing_kb_hip_flexor_march: {
-    footR: [-0.001, 0.03, 0.002],
-    pelvis: [0, 0.007, 0],
-  },
-  half_kneeling_hamstring_rock: {
-    pelvis: [0, 0.06, 0],
-    chest: [0, 0.037, 0.045],
-    footR: [0, 0.038, 0.015],
-    footL: [0, 0.001, -0.007],
+    footR: [0, 0.03, 0.03],
   },
   back_bridge_arch: {
     head: [0, 0.03, 0],
@@ -621,8 +611,8 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     pelvis: [0, 0.015, 0],
   },
   quadruped_rock_back: {
-    kneeL: [0.6, 0, 0],
-    kneeR: [-0.6, 0, 0],
+    chest: [0, 0.008, 0.015],
+    pelvis: [0, 0, 0.015],
   },
   seated_cat_cow: {
     footL: [0.045, 0.045, 0],
@@ -638,14 +628,8 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     pelvis: [0, 0.06, -0.038],
     chest: [0, 0.03, 0.045],
   },
-  half_kneeling_tibial_rotation: {
-    footL: [0, 0, 0.03],
-  },
   seated_db_external_rotation: {
     footR: [-0.038, 0, 0],
-  },
-  cable_diagonal_flexion: {
-    elbowL: [0.53, 0, 0],
   },
   banded_serratus_hug: {
     pelvis: [0, -0.045, 0.015],

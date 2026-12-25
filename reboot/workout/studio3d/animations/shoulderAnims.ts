@@ -13,6 +13,7 @@ import {
   positionKettlebellRackOrOverhead,
   positionLandmineTo,
   positionSeatedMachineArms,
+  swingPhase,
   syncDualDumbbellsToGrip,
   syncDumbbellToGrip,
   toTowerLocal,
@@ -589,7 +590,7 @@ export const SHOULDER_ANIMS: Record<string, ExerciseEvaluator> = {
   },
 
   // 20. Alternating Dumbbell Front Raise
-  dumbbell_front_raise: ({ cycle01, phaseIndex, eq }) => {
+  dumbbell_front_raise: ({ cycle01, eq }) => {
     eq.dumbbellL.visible = true;
     eq.dumbbellR.visible = true;
     const wave = Math.sin(cycle01 * Math.PI * 2);
@@ -606,7 +607,7 @@ export const SHOULDER_ANIMS: Record<string, ExerciseEvaluator> = {
     pose.elbowPoleL.set(0.2, -0.4, -0.88).normalize();
     pose.elbowPoleR.set(-0.2, -0.4, -0.88).normalize();
     syncDualDumbbellsToGrip(pose, eq.dumbbellL, eq.dumbbellR, _negX, _xGrip);
-    return { pose, phaseIndex, contraction01: Math.abs(wave), cycle01 };
+    return { pose, phaseIndex: swingPhase(cycle01), contraction01: Math.abs(wave), cycle01 };
   },
 
   // 21. Weight Plate Front Raise
@@ -1203,9 +1204,9 @@ export const SHOULDER_ANIMS: Record<string, ExerciseEvaluator> = {
       contr = 0.6 + p * 0.2;
     } else if (t < 0.72) {
       const p = easeInOut((t - 0.45) / 0.27);
-      hx = THREE.MathUtils.lerp(0.36, 0.24, p);
-      hy = THREE.MathUtils.lerp(1.46, 1.79, p);
-      hz = THREE.MathUtils.lerp(0.06, 0.02, p);
+      hx = THREE.MathUtils.lerp(0.36, 0.21, p);
+      hy = THREE.MathUtils.lerp(1.46, 1.865, p);
+      hz = THREE.MathUtils.lerp(0.06, 0, p);
       lift = 0.02 + p * 0.022;
       pressBlend = 1;
       phaseIndex = 2;
@@ -1213,9 +1214,9 @@ export const SHOULDER_ANIMS: Record<string, ExerciseEvaluator> = {
     } else {
       const p = easeInOut((t - 0.72) / 0.28);
       const arcOut = Math.sin(p * Math.PI);
-      hx = 0.24 + arcOut * 0.15;
-      hy = THREE.MathUtils.lerp(1.79, 0.82, p);
-      hz = THREE.MathUtils.lerp(0.02, 0.16, p) + arcOut * 0.1;
+      hx = 0.21 + p * 0.03 + arcOut * 0.17;
+      hy = THREE.MathUtils.lerp(1.865, 0.82, p);
+      hz = THREE.MathUtils.lerp(0, 0.14, p) + arcOut * 0.1;
       lift = 0.042 * (1 - p);
       pressBlend = 1 - p;
       phaseIndex = 3;
@@ -1265,8 +1266,8 @@ export const SHOULDER_ANIMS: Record<string, ExerciseEvaluator> = {
     }
     pose.shoulderLiftL = pL * 0.036;
     pose.shoulderLiftR = pR * 0.036;
-    pose.handL.set(0.27 - pL * 0.03, 1.32 + pL * 0.46, 0.24 - pL * 0.18);
-    pose.handR.set(-0.27 + pR * 0.03, 1.32 + pR * 0.46, 0.24 - pR * 0.18);
+    pose.handL.set(0.27 - pL * 0.06, 1.32 + pL * 0.54, 0.24 - pL * 0.24);
+    pose.handR.set(-0.27 + pR * 0.06, 1.32 + pR * 0.54, 0.24 - pR * 0.24);
     pose.elbowPoleL.set(0.32, -0.58 + pL * 0.35, 0.74 - pL * 0.45).normalize();
     pose.elbowPoleR.set(-0.32, -0.58 + pR * 0.35, 0.74 - pR * 0.45).normalize();
     const faL = new THREE.Vector3(0, 1, -0.15 + pL * 0.15).normalize();

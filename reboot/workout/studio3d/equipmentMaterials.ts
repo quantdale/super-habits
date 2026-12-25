@@ -22,6 +22,7 @@ export type EquipmentMaterials = {
   bandMat: THREE.MeshStandardMaterial;
   swissBallMat: THREE.MeshStandardMaterial;
   wallMat: THREE.MeshStandardMaterial;
+  towelMat: THREE.MeshStandardMaterial;
   foamRollerMat: THREE.MeshStandardMaterial;
 };
 
@@ -58,6 +59,7 @@ export function createEquipmentMaterials(isDarkTheme: boolean): EquipmentMateria
     bandMat: smoothMat('#E85A3F', 0.68, 0.06),
     swissBallMat: smoothMat('#2B7E96', 0.42, 0.08),
     wallMat: smoothMat(isDarkTheme ? '#262E46' : '#343D5A', 0.88, 0.04),
+    towelMat: smoothMat(isDarkTheme ? '#A9C6D6' : '#7FAEC4', 0.95, 0),
     foamRollerMat: smoothMat('#267668', 0.82, 0.04),
   };
   // Padding gives a little under the body; the clipping check allows it more overlap than steel.

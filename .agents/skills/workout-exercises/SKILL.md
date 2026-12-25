@@ -19,7 +19,11 @@ npm run exercises:fix -- leg_press dips  # redo only these animIds from scratch
 2. Run `npm run exercises:fix`. After changing an existing animation, name its animId so its old fit is recalculated.
 3. If something is left, the line says which part, how deep, when in the rep and where. Fix the cause (see below), then run step 2 again.
 4. Run `npm test`. It fails on any overlap, on joints that jump, and on feet under the floor.
-5. Open the changed exercise in the browser and look at it once. The checks measure overlap, not whether the exercise is performed correctly.
+5. Open the changed exercise in the browser and look at it once. The checks measure overlap, not whether the exercise is performed correctly. Look at the full range, straight elbows and knees at lockout, equipment touching the right place, and `phaseLabels` naming what the figure does at that moment.
+
+Helpers in `poseHelpers.ts` that keep form right: `aimArm` and `aimLeg` place a limb by direction (use one direction twice for a truly straight limb), `keyframes` times a move with several steps, `swingPhase` labels a side-to-side move, and `RigPose.knucklesL/R` bends the wrist.
+
+In most lifts `depth` is 0 at the start of the loop, so a move written as `1 - depth` starts at its peak and its first label names the way back.
 
 Changing shared equipment or the figure can affect many exercises. Run `npm run exercises:check` afterwards.
 

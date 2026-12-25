@@ -9,7 +9,12 @@ import {
 } from '@/reboot/workout/studio3d/equipmentMaterials';
 
 export type DeclineBenchStation = { root: THREE.Group };
-export type PreacherBenchStation = { root: THREE.Group };
+export type PreacherBenchStation = {
+  root: THREE.Group;
+  /** Machine version: a handle bar turning about the elbows. Hidden on the plain bench. */
+  curlMachine: THREE.Group;
+  curlLever: THREE.Group;
+};
 export type SmithRackStation = {
   root: THREE.Group;
   bar: THREE.Group;
@@ -136,6 +141,10 @@ export function buildDeclineBench(m: EquipmentMaterials): DeclineBenchStation {
   return { root };
 }
 
+/** Where the preacher curl machine turns, level with elbows resting on the pad. */
+export const CURL_LEVER_PIVOT = { x: 0.31, y: 0.88, z: 0.335 } as const;
+export const CURL_LEVER_LENGTH = 0.255;
+
 /** 2. Commercial Preacher Curl Bench (45° arm pad + seat + bar cradle) */
 export function buildPreacherBench(m: EquipmentMaterials): PreacherBenchStation {
   const root = new THREE.Group();
@@ -197,7 +206,45 @@ export function buildPreacherBench(m: EquipmentMaterials): PreacherBenchStation 
     addPart(root, createSmoothRoundedBox(0.036, 0.036, 0.1, 0.005, 2), m.chromeMat, sx, 0.57, 0.46);
     addPart(root, createSmoothRoundedBox(0.036, 0.06, 0.022, 0.004, 2), m.stitchMat, sx, 0.6, 0.5);
   }
-  return { root };
+
+  // Selectorized curl lever: side arms pivot level with the elbows and carry the handle bar
+  const curlMachine = new THREE.Group();
+  const curlLever = new THREE.Group();
+  const { x: px, y: py, z: pz } = CURL_LEVER_PIVOT;
+  for (const sx of [-px, px]) {
+    addPart(
+      curlMachine,
+      createSmoothRoundedBox(0.044, 0.84, 0.05, 0.008, 2),
+      m.steelMat,
+      sx,
+      0.46,
+      pz,
+    );
+    const hub = new THREE.CylinderGeometry(0.04, 0.04, 0.05, 18);
+    hub.rotateZ(Math.PI / 2);
+    addPart(curlLever, hub, m.plateCoralMat, sx, 0, 0);
+    addPart(
+      curlLever,
+      createSmoothRoundedBox(0.026, 0.034, CURL_LEVER_LENGTH, 0.006, 2),
+      m.steelDarkMat,
+      sx,
+      0,
+      CURL_LEVER_LENGTH / 2,
+    );
+  }
+  const handleBar = new THREE.CylinderGeometry(0.014, 0.014, px * 2, 14);
+  handleBar.rotateZ(Math.PI / 2);
+  addPart(curlLever, handleBar, m.chromeMat, 0, 0, CURL_LEVER_LENGTH);
+  for (const sx of [-0.2, 0.2]) {
+    const grip = new THREE.CylinderGeometry(0.019, 0.019, 0.13, 14);
+    grip.rotateZ(Math.PI / 2);
+    addPart(curlLever, grip, m.rubberMat, sx, 0, CURL_LEVER_LENGTH);
+  }
+  curlLever.position.set(0, py, pz);
+  curlMachine.add(curlLever);
+  curlMachine.visible = false;
+  root.add(curlMachine);
+  return { root, curlMachine, curlLever };
 }
 
 /** 3. Commercial Smith Machine / Half Power Rack with sliding bar carriage */

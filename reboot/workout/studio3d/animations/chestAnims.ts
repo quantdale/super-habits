@@ -13,6 +13,7 @@ import {
   positionCrossoverCables,
   positionRingsAt,
   positionSeatedMachineArms,
+  swingPhase,
   syncDualDumbbellsToGrip,
   toTowerLocal,
   type ExerciseEvaluator,
@@ -851,7 +852,7 @@ export const CHEST_ANIMS: Record<string, ExerciseEvaluator> = {
   },
 
   // 26. Archer Push-Up (Alternating Side-to-Side Unilateral Shift)
-  archer_push_up: ({ cycle01, phaseIndex, eq }) => {
+  archer_push_up: ({ cycle01, eq }) => {
     eq.floorMat.visible = true;
     const wave = Math.sin(cycle01 * Math.PI * 2); // -1..+1 left/right shift
     const shiftX = wave * 0.17;
@@ -872,7 +873,7 @@ export const CHEST_ANIMS: Record<string, ExerciseEvaluator> = {
       elbowPoleL: new THREE.Vector3(0.55, 0.55, -0.62).normalize(),
       elbowPoleR: new THREE.Vector3(-0.55, 0.55, -0.62).normalize(),
     });
-    return { pose, phaseIndex, contraction01: drop, cycle01 };
+    return { pose, phaseIndex: swingPhase(cycle01), contraction01: drop, cycle01 };
   },
 
   // 27. Gymnastic Ring Push-Up (Hands locked cleanly onto bottom wood arc of rings + RTO lockout!)
