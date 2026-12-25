@@ -34,7 +34,7 @@ export const LEGS_EXPANDED_SPECS = [
   {
     id: 'high_bar_back_squat',
     name: 'High-Bar Back Squat',
-    aliases: ['olympic back squat', 'high bar squat', 'quad dominant back squat'],
+    aliases: ['olympic back squat', 'high-bar olympic squat', 'quad dominant back squat'],
     bodyPart: 'legs',
     equipment: 'barbell',
     trainingStyle: 'Strength',
@@ -427,7 +427,7 @@ export const LEGS_EXPANDED_SPECS = [
     tempo: '3-1-1-0',
     tags: ['hypertrophy', 'quads', 'front-squat', 'wrist-friendly', 'barbell'],
     description:
-      'Anteriorly loaded barbell front squat using a crossed-arm bodybuilding shelf to deliver heavy quad stimulus without wrist-extension strain.',
+      'Anteriorly loaded barbell front squat using a crossed-arm bodybuilding shelf to load the quads without needing wrist flexibility for a clean grip.',
     formCues: [
       'Rest the barbell behind the front deltoid heads and cross forearms over top to pin it securely',
       'Keep elbows lifted high and parallel to the floor throughout the entire repetition',
@@ -778,7 +778,7 @@ export const LEGS_EXPANDED_SPECS = [
   {
     id: 'dumbbell_suitcase_squat',
     name: 'Dumbbell Suitcase Squat',
-    aliases: ['dumbbell side squat', 'db suitcase squat', 'neutral grip dumbbell squat'],
+    aliases: ['dumbbells-at-sides squat', 'db suitcase squat', 'neutral grip dumbbell squat'],
     bodyPart: 'legs',
     equipment: 'dumbbells',
     trainingStyle: 'Hypertrophy',
@@ -868,7 +868,7 @@ export const LEGS_EXPANDED_SPECS = [
     tempo: '3-1-1-0',
     tags: ['hypertrophy', 'adductors', 'glutes', 'sumo', 'kettlebell'],
     description:
-      'Wide-stance squat with a heavy kettlebell hanging vertically between the legs to load the inner thighs and glutes with zero upper-back strain.',
+      'Wide-stance squat with a heavy kettlebell hanging vertically between the legs to load the inner thighs and glutes without loading the upper back.',
     formCues: [
       'Take a wide stance with toes angled 35 to 45 degrees and arms hanging straight down',
       'Push knees actively outward along the line of your toes as hips drop straight down',
@@ -1296,8 +1296,12 @@ export const LEGS_EXPANDED_SPECS = [
   },
   {
     id: 'landmine_goblet_squat',
-    name: 'Landmine Goblet Squat',
-    aliases: ['landmine cup squat', 'angled barbell goblet squat'],
+    name: 'Heel-Elevated Landmine Goblet Squat',
+    aliases: [
+      'landmine cup squat with heels raised',
+      'landmine cyclist squat',
+      'angled barbell goblet squat',
+    ],
     bodyPart: 'legs',
     equipment: 'landmine',
     trainingStyle: 'Hypertrophy',
@@ -1306,19 +1310,25 @@ export const LEGS_EXPANDED_SPECS = [
     secondaryMuscles: ['core', 'shoulders', 'adductors'],
     difficulty: 'Beginner',
     tempo: '3-1-1-0',
-    tags: ['hypertrophy', 'landmine', 'quads', 'joint-friendly', 'beginner'],
+    tags: ['hypertrophy', 'landmine', 'quads', 'heel-elevated', 'beginner'],
     description:
-      'Arc-guided landmine squat cupping the end of the barbell sleeve at chest height, offering forgiving anterior counterbalance and smooth depth.',
+      'Landmine squat with the heels on a low block and the end of the bar cupped at the chest, letting the knees travel further forward for more quad work.',
     formCues: [
-      'Stand just back from the barbell sleeve so your body leans slightly into the arc of the bar',
-      'Cup the collar firmly at chest height with elbows tucked tight to the ribs',
-      'Follow the natural diagonal arc downward and drive hips and knees smoothly to lockout',
+      'Set both heels on a low block or plate and cup the end of the bar at chest height',
+      'Keep elbows tucked to the ribs and let the knees travel forward over the toes as you sit down',
+      'Drive through the whole foot back to standing without letting the heels slide off the block',
     ],
     breathingCue: 'Inhale on the arc descent; exhale as you press up through the whole foot.',
     commonMistake:
       'Standing too far back from the sleeve so the bar pulls the torso off balance at the bottom.',
     phaseLabels: ['Arc-Guided Lower', 'Supported Depth', 'Forward-Arc Drive', 'Tall Lockout'],
-    motion: { family: 'lower', posture: 'squat', load: 'landmine_chest', stanceHalf: 0.22 },
+    motion: {
+      family: 'lower',
+      posture: 'squat',
+      load: 'landmine_chest',
+      stanceHalf: 0.17,
+      heels: 'block',
+    },
   },
   {
     id: 'landmine_front_rack_squat',
@@ -1393,7 +1403,7 @@ export const LEGS_EXPANDED_SPECS = [
     tempo: '3-1-1-0',
     tags: ['hypertrophy', 'quads', 'smith-machine', 'machine'],
     description:
-      'Fixed-path Smith machine front squat eliminating balance constraints so you can safely push deep knee-flexion quadriceps sets close to failure.',
+      'Fixed-path Smith machine front squat that removes the balance demand so you can push deep quad sets close to failure.',
     formCues: [
       'Rest the Smith bar across the front delts using a cross-arm grip with elbows elevated',
       'Position feet slightly forward of the bar path to maintain an upright torso through depth',
@@ -2096,7 +2106,7 @@ export const LEGS_EXPANDED_SPECS = [
     unilateral: true,
     tags: ['hypertrophy', 'smith-machine', 'bulgarian', 'unilateral', 'glutes'],
     description:
-      'Guided-track Bulgarian split squat on the Smith machine removing lateral stability bottlenecks so you can safely push unilateral sets to failure.',
+      'Guided-track Bulgarian split squat on the Smith machine removing lateral stability bottlenecks so you can push single-leg sets close to failure.',
     formCues: [
       'Position the front foot slightly forward of the vertical rail and rest rear laces on the bench',
       'Lower smoothly along the fixed bar path until the front hip creases deeply',
@@ -3718,7 +3728,7 @@ export const LEGS_EXPANDED_SPECS = [
   {
     id: 'poliquin_slant_step_up',
     name: 'Poliquin Slant-Board Step-Up',
-    aliases: ['poliquin step-up', 'vmo slant step-up', 'kot poliquin step-up'],
+    aliases: ['slant-board step-up', 'vmo slant step-up', 'kot poliquin step-up'],
     bodyPart: 'legs',
     equipment: 'slant board',
     trainingStyle: 'Stability',
@@ -4316,7 +4326,7 @@ export const LEGS_EXPANDED_SPECS = [
   {
     id: 'balance_pad_single_leg_rdl',
     name: 'Balance-Pad Single-Leg RDL',
-    aliases: ['foam pad single-leg rdl', 'unstable single-leg deadlift', 'proprioceptive rdl'],
+    aliases: ['foam-pad one-leg rdl', 'unstable single-leg deadlift', 'proprioceptive rdl'],
     bodyPart: 'legs',
     equipment: 'balance pad',
     trainingStyle: 'Stability',
@@ -4674,7 +4684,7 @@ export const LEGS_EXPANDED_SPECS = [
   {
     id: 'deficit_trap_bar_deadlift',
     name: 'Deficit Trap Bar Deadlift',
-    aliases: ['low-handle deficit hex deadlift', 'elevated hex bar pull'],
+    aliases: ['deficit hex bar deadlift', 'elevated hex bar pull'],
     bodyPart: 'legs',
     equipment: 'trap bar',
     trainingStyle: 'Strength',
@@ -4685,9 +4695,9 @@ export const LEGS_EXPANDED_SPECS = [
     tempo: '2-1-1-0',
     tags: ['strength', 'athletic', 'deficit', 'trap-bar'],
     description:
-      'Low-handle trap bar deadlift performed while standing on a low riser to maximize lower-body start range while maintaining a neutral grip.',
+      'Trap bar deadlift performed while standing on a low riser to maximize lower-body start range while maintaining a neutral grip.',
     formCues: [
-      'Stand centered on a low flat platform inside the hex bar and grip the low neutral handles',
+      'Stand centered on a low flat platform inside the hex bar and grip the neutral handles',
       'Pull slack cleanly out of the frame with chest tall and hips wedged low',
       'Drive aggressively through the platform to lock knees and hips upright',
     ],
@@ -4959,7 +4969,7 @@ export const LEGS_EXPANDED_SPECS = [
   {
     id: 'split_stance_good_morning',
     name: 'Split-Stance Barbell Good Morning',
-    aliases: ['b-stance good morning', 'staggered barbell good morning'],
+    aliases: ['staggered-stance good morning', 'staggered barbell good morning'],
     bodyPart: 'legs',
     equipment: 'barbell',
     trainingStyle: 'Strength',
@@ -5064,7 +5074,7 @@ export const LEGS_EXPANDED_SPECS = [
   {
     id: 'heavy_russian_kb_swing',
     name: 'Heavy Two-Hand Russian Kettlebell Swing',
-    aliases: ['heavy russian swing', 'power kettlebell swing', 'hardstyle heavy swing'],
+    aliases: ['heavy russian swing', 'heavy two-handed kettlebell swing', 'hardstyle heavy swing'],
     bodyPart: 'legs',
     equipment: 'kettlebell',
     trainingStyle: 'Power',
@@ -6199,6 +6209,7 @@ export const LEGS_EXPANDED_SPECS = [
     phaseLabels: ['Cross-Body Stretch', 'Neutral Start', 'Smooth Abduction', 'Peak Lateral Hold'],
     focusY: 0.85,
     cameraRadius: 3.5,
+    sideTheta: -1.43,
     motion: { family: 'lower', posture: 'standing_abduction', load: 'cable_rope' },
   },
   {
@@ -7403,7 +7414,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue:
       'Exhale evenly over the three-second rise; inhale slowly across the three-second lower.',
     commonMistake:
-      'Performing deep heel drops off a step when rehabilitating insertional Achilles irritation.',
+      'Doing it off a step edge, which turns the lowering into a deep heel-drop stretch.',
     phaseLabels: ['3-Sec Flat Lower', 'Neutral Floor Touch', '3-Sec HSR Rise', 'Peak Big-Toe Lock'],
     motion: { family: 'lower', posture: 'calf_raise', on: 'floor', load: 'dumbbells', loopSec: 7 },
   },

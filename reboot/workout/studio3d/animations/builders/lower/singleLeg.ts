@@ -99,7 +99,9 @@ export function evalShrimp(spec: LowerSpec, ctx: ExerciseAnimContext) {
   const thighDir = dir(0, -Math.cos(thigh), -Math.sin(thigh));
   const fold = holds ? 2.55 : lerp(1.15, 1.25, d);
   const shinDir = dir(0, -Math.cos(thigh + fold), -Math.sin(thigh + fold));
-  const toes = holds ? dir(0, 1, -0.3) : dir(0, -0.55, -1);
+  // Held foot stays pointed, a little short of the line of the shin so it never flips over.
+  const point = thigh + fold - 0.3;
+  const toes = holds ? dir(0, -Math.cos(point), -Math.sin(point)) : dir(0, -0.55, -1);
   aimLeg(pose, 'R', thighDir, shinDir, toes);
   if (pad) {
     const { root } = eq.use('balancePad');

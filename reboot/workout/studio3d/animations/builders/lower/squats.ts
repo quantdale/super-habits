@@ -110,14 +110,16 @@ export function evalSquat(spec: LowerSpec, ctx: ExerciseAnimContext) {
   const box = spec.box ?? false;
   const lean = spec.torsoLean ?? shape.lean * (raised ? 0.62 : wide ? 0.75 : 1) + (box ? 0.14 : 0);
   const back = shape.back * (raised ? 0.55 : wide ? 0.85 : 1) + (box ? 0.13 : 0);
-  const top = base.y + standHeight(stance, 0.03);
+  const landmine = load === 'landmine_chest' || load === 'landmine_shoulder';
+  // Raised heels lift the chest, so the knees stay soft to keep the landmine plate off the arms.
+  const top = (landmine ? 0 : base.y) + standHeight(stance, 0.03);
   const bottom = box ? 0.575 : top - 0.425 * (spec.rom ?? 1);
   const y = lerp(top, bottom, d);
   const tilt = 0.04 + (lean - 0.04) * d;
   // Hips start over the ankles and travel back, except on fixed rails, where the bar cannot move.
   let z = base.z - 0.03 - back * d;
   if (smith) z = base.z - 0.1 - back * d;
-  if (load === 'landmine_chest' || load === 'landmine_shoulder') {
+  if (landmine) {
     // The bar swings on an arc, so the chest follows its end back and down.
     const tip = y + 0.44 * Math.cos(tilt) - 0.04;
     z = LANDMINE_PIVOT_Z - landmineRun(tip) - 0.2 - 0.44 * Math.sin(tilt);
