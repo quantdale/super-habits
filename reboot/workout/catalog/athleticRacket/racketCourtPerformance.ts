@@ -66,7 +66,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     tags: ['pickleball', 'pro-tour', 'nvz', 'dinking', 'pendulum-swing', 'paddle-control'],
     spatialMotion: 'lateral',
     description:
-      'Controlled kitchen-line dinking mechanics drill using a scaled paddle dowel to groove pure shoulder-pendulum elevation out in front of the lead shin with a locked wrist angle and zero backswing behind the hip.',
+      'Controlled kitchen-line dinking mechanics drill using a paddle (or short dowel) to groove pure shoulder-pendulum elevation out in front of the lead shin with a locked wrist angle and zero backswing behind the hip.',
     formCues: [
       'Keep the hitting wrist laid back softly at a fixed angle so lift comes purely from the shoulder joint.',
       'Contact the imaginary ball well ahead of the lead knee while keeping head height completely level.',
@@ -553,7 +553,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     tags: ['pickleball', 'pro-tour', 'fourth-shot', 'two-hand-backhand', 'topspin-roll'],
     spatialMotion: 'rotational',
     description:
-      'Offensive 4th-shot NVZ pressure drill stepping diagonally toward the kitchen line to roll floating 3rd-shot drops aggressively downward with heavy topspin into the transitioning opponents shoelaces.',
+      'Offensive 4th-shot NVZ pressure drill stepping diagonally toward the kitchen line to roll floating 3rd-shot drops aggressively downward with heavy topspin at the feet of the advancing opponents.',
     formCues: [
       'Recognize the slightly high incoming ball early and sink the knees to set the paddle just below contact height.',
       'Accelerate the coupled hands steeply upward and across to generate heavy dipping topspin without excess flat pace.',
@@ -596,7 +596,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
       'Mirrored southpaw two-hand backhand NVZ topspin roll training right-top-hand brush leadership, disciplined low pelvic height, and acute deuce-to-deuce cross-court angle control.',
     formCues: [
       'Anchor the rear right foot while stepping the left foot subtly across-forward toward the kitchen corner.',
-      'Let the dominant-feel top right hand drive the clean windshield-wiper brush up the back of the ball.',
+      'Let the top right hand drive the clean windshield-wiper brush up the back of the ball.',
       'Keep head and eyes still through contact before snapping back to neutral NVZ ready stance.',
     ],
     breathingCue:
@@ -1196,7 +1196,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     tags: ['pickleball', 'pro-tour', 'third-shot-drive', 'hybrid-strategy', 'split-step'],
     spatialMotion: 'linear',
     description:
-      'Pro-tour hybrid offensive sequence executing a compact, dipping 75-percent-pace baseline topspin drive with a paddle dowel and snapping the paddle straight to sternum shield while closing into a mid-court split-step.',
+      'Pro-tour hybrid offensive sequence executing a compact, dipping 75-percent-pace baseline topspin drive with a paddle (or short dowel) and snapping the paddle straight to sternum shield while closing into a mid-court split-step.',
     formCues: [
       'Keep the baseline backswing compact inside the hip plane for repeatable heavy dipping topspin over the tape.',
       'Re-center the paddle in front of the sternum on the very first step forward—never run forward with paddle dangling low.',
@@ -1857,18 +1857,19 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     tags: ['pickleball', 'pro-tour', 'scorpion', 'reactive-drop', 'bands'],
     spatialMotion: 'stationary',
     description:
-      'Floor-band overloaded Scorpion counter drill pulling the athlete faster into the vertical elevator squat while resisting both the high paddle chamber and the rising concentric return to NVZ stance.',
+      'Band-resisted Scorpion counter drill dropping straight down into the elevator squat while the hitting hand works against a low-anchored band, then snapping the high counter forward before rising to NVZ stance.',
     formCues: [
-      'Brake the band-accelerated drop cleanly at 0.50-meter pelvic height without collapsing the chest forward.',
+      'Brake the drop cleanly at a low squat without collapsing the chest forward.',
       'Drive the hitting hand high against elastic resistance to lock in fast overhead chamber speed.',
       'Snap the forward-downward punch and drive through full-foot pressure back to NVZ ready height.',
     ],
     breathingCue:
-      'Inhale into the rapid banded drop and exhale explosively through the counter snap and stand-up.',
-    commonMistake: 'Letting knees cave inward under fast eccentric band-assisted descent.',
+      'Inhale into the quick drop and exhale explosively through the counter snap and stand-up.',
+    commonMistake:
+      'Letting the knees cave inward during the fast drop, or letting the band pull the hitting hand down.',
     phaseLabels: [
       'Tensioned NVZ Set',
-      'Overspeed Squat Drop',
+      'Vertical Squat Drop',
       'Resisted Scorpion Snap',
       'Concentric NVZ Rise',
     ],
@@ -1982,7 +1983,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     tags: ['tennis', 'pro-tour', 'split-step', 'unit-turn', 'forehand-prep'],
     spatialMotion: 'lateral',
     description:
-      'Tour-timing foundation drill synchronizing peak airborne split-step float with opponent ball impact, landing on loaded forefeet and snapping instantaneously into a 90-degree hip-and-shoulder unit turn with a racket dowel.',
+      'Tour-timing foundation drill synchronizing peak airborne split-step float with opponent ball impact, landing on loaded forefeet and snapping instantaneously into a 90-degree hip-and-shoulder unit turn with a racket (or short dowel).',
     formCues: [
       'Float the feet wider in mid-air so you reach peak split apex at the moment the opponent strikes the ball.',
       'Turn hips and shoulders together as one connected unit the instant your forefeet touch the court.',
@@ -2304,7 +2305,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     breathingCue:
       'Inhale loading the outside hip and release a crisp, relaxed vocal-or-lip exhale through peak contact whip.',
     commonMistake:
-      'Blocking the rear hip from rotating fully, which dumps dangerous valgus torque into the elbow and lumbar spine.',
+      'Blocking the rear hip from rotating fully, which leaves the arm and lower back to do the work.',
     phaseLabels: [
       'Outside Step & Coil',
       'Hip-First X-Factor Fire',
@@ -3898,7 +3899,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     breathingCue:
       'Deep pre-launch inhale and explosive continuous exhale from leg drive through silent single-leg touchdown.',
     commonMistake:
-      'Landing stiff-kneed on the front leg inside the baseline, jarring the patellar tendon and delaying second-ball split-step readiness.',
+      'Landing stiff-kneed on the front leg inside the baseline, jarring the knee and delaying second-ball split-step readiness.',
     phaseLabels: [
       'Deep Trophy Load',
       'Max Triple-Extension Jump',
@@ -3929,11 +3930,11 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     tags: ['tennis', 'pro-tour', 'serve', 'leg-drive', 'bands'],
     spatialMotion: 'linear',
     description:
-      'Floor-band resisted pinpoint serve progression teaching athletes to connect ground-up triple leg extension smoothly into overhead shoulder reach and eccentric front-leg landing control.',
+      'Pinpoint serve progression with a low-anchored band in the hitting hand, connecting ground-up triple leg extension smoothly into overhead shoulder reach and eccentric front-leg landing control.',
     formCues: [
-      'Load deeply into the trophy knee bend before driving upward against floor-band tension.',
+      'Load deeply into the trophy knee bend before driving upward against the band.',
       'Elevate the hitting shoulder fully at peak reach rather than cutting the overhead extension short.',
-      'Stick the single-leg Arabesque landing smoothly as band tension guides eccentric deceleration.',
+      'Stick the single-leg Arabesque landing smoothly and control the band on the way down.',
     ],
     breathingCue:
       'Inhale loading into trophy coil and exhale powerfully driving upward through peak band tension.',
@@ -4092,15 +4093,16 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     tags: ['tennis', 'pro-tour', 'overhead-smash', 'scissor-kick', 'bands'],
     spatialMotion: 'linear',
     description:
-      'Floor-band overloaded drop-step retreat and airborne scissor-kick overhead smash training explosive rear-leg push-off, mid-air core rotational transfer, and tall overhead reach under fatigue.',
+      'Drop-step retreat and airborne scissor-kick overhead smash against a waist band anchored in front, training explosive rear-leg push-off, mid-air core rotational transfer, and tall overhead reach under fatigue.',
     formCues: [
       'Maintain brisk side-on crossover footwork backward against band tension with zero heel clicking.',
-      'Drive strongly off the rear ball of foot to reach full overhead band extension during the scissor exchange.',
+      'Drive strongly off the rear ball of foot and reach fully overhead during the scissor exchange.',
       'Land softly on the front left foot and step forward cleanly into ready posture.',
     ],
     breathingCue:
       'Inhale retreating side-on and exhale explosively through the resisted airborne scissor smash.',
-    commonMistake: 'Short-arming the overhead contact with a bent elbow under peak band tension.',
+    commonMistake:
+      'Short-arming the overhead contact with a bent elbow while leaning against the band.',
     phaseLabels: [
       'Drop-Step Pivot',
       'Resisted Retreat',
@@ -4170,9 +4172,9 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     tags: ['tennis', 'pro-tour', 'figure-8-footwork', 'court-recovery', 'conditioning'],
     spatialMotion: 'multidirectional',
     description:
-      'High-output court-endurance progression carrying a scaled racket dowel through continuous reverse-diagonal figure-8 corner sprints and deep low braking turns to eliminate sloppy exhausted-arm carriage late in third sets.',
+      'High-output court-endurance progression carrying a racket through continuous reverse-diagonal figure-8 corner sprints and deep low braking turns to eliminate sloppy exhausted-arm carriage late in third sets.',
     formCues: [
-      'Carry the racket dowel disciplined and alert ahead of the torso between corners—never let it drag downward.',
+      'Carry the racket disciplined and alert ahead of the torso between corners—never let it drag downward.',
       'Drop pelvis cleanly below 0.60 meters at both front and rear diagonal brakes.',
       'Transition seamlessly from outside-leg brake directly into the first crossover recovery stride.',
     ],

@@ -497,7 +497,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
       'Stick the brake inside the boundary cone with zero hop adjustments.',
     ],
     breathingCue:
-      'Inhale coiling into the launch hip and exhale forcefully as the outside shoe bites the turf.',
+      'Inhale coiling into the launch hip and exhale forcefully as the outside shoe bites the court.',
     commonMistake: 'Landing with a stiff vertical shin that skids outward past the boundary cone.',
     phaseLabels: ['Deep Launch Coil', 'Max Lateral Span', 'Sideline Brake Stick', 'Recover Inside'],
     focusY: 0.86,
@@ -706,7 +706,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     description:
       'Left-landing lateral skater bound with active band tension across the hands to reinforce upper-quarter connection and left outer-hip braking precision.',
     formCues: [
-      'Pull the mini-band taut between the wrists to lock the ribcage over the pelvis prior to takeoff.',
+      'Pull the band taut between the hands to lock the ribcage over the pelvis prior to takeoff.',
       'Land softly on the left mid-foot and absorb lateral momentum into the left glute.',
       'Eliminate all wobble for three counts before bounding cleanly back.',
     ],
@@ -1675,7 +1675,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     description:
       'Isometric split-stance anti-rotation hold locking the diagonal chop finish against high elastic pull to build trunk-to-pelvis stiffness for off-center ball impact.',
     formCues: [
-      'Hold the band extended 40 centimeters clear of the lower sternum at Peak diagonal tension.',
+      'Hold the band extended 40 centimeters clear of the lower sternum at peak diagonal tension.',
       'Squeeze the rear glute and anchor the front foot to keep the pelvis square.',
       'Maintain level shoulders and zero rotational drift throughout the timed hold.',
     ],

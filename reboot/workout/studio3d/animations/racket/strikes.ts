@@ -462,11 +462,12 @@ const MOVES = {
     move(from({ d: 0.24, x: 0.06, y: 0.75, hip: 44, chest: 50, side: 21, lean: 14 })),
   slipLeft: () =>
     move(from({ d: 0.24, x: -0.06, y: 0.75, hip: 22, chest: 6, side: -21, lean: 14 })),
-  rollLeft: () =>
+  /** Ducks under a hook from the lead hip across to the rear one. */
+  rollRight: () =>
     move([
-      from({ d: 0.18, x: 0.05, y: 0.74, chest: 30, side: 18, lean: 18 }),
+      from({ d: 0.18, x: -0.06, y: 0.74, chest: 8, side: -18, lean: 18 }),
       from({ d: 0.18, x: 0, y: 0.62, chest: 18, side: 0, lean: 27 }),
-      from({ d: 0.18, x: -0.07, y: 0.73, chest: 8, side: -18, lean: 17 }),
+      from({ d: 0.18, x: 0.06, y: 0.73, chest: 30, side: 18, lean: 17 }),
     ]),
   levelFeint: () =>
     move([

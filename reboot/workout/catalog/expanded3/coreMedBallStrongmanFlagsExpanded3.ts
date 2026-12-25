@@ -907,7 +907,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     tags: ['medicine-ball', 'single-leg', 'deceleration', 'acl-prevention', 'rotary-brake'],
     spatialMotion: 'rotational',
     description:
-      'ACL-protective rotary deceleration drill catching a lateral medicine-ball rebound on one leg and arresting all transverse momentum outside the hip without foot hops.',
+      'Single-leg rotary deceleration drill catching a lateral medicine-ball rebound on one leg and arresting all transverse momentum outside the hip without foot hops.',
     formCues: [
       'Stand on one athletic bent leg facing ninety degrees from the rebound wall.',
       'Toss the ball firmly off the wall and receive it with yielding elbows across midline.',

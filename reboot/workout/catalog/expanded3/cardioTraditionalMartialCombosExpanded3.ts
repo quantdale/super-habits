@@ -1277,7 +1277,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     tags: ['boxing', 'mma-striking', 'body-jab', 'overhand-right', 'bob-and-weave'],
     spatialMotion: 'rotational',
     description:
-      'Explosive level-changing sequence squatting down to stab a belly jab, springing up-and-over with an arcing overhand right, and continuing head momentum straight into a right-to-left under-roll.',
+      'Explosive level-changing sequence squatting down to stab a belly jab, springing up-and-over with an arcing overhand right, and continuing head momentum straight into a left-to-right under-roll.',
     formCues: [
       'Drop hips with a vertical chest on the body jab so your eyes never leave the opponent’s shoulders.',
       'Arc the overhand right over the top while taking your head off centerline toward the lead hip.',
@@ -1295,7 +1295,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
       beats: [
         [0, 'bodyJab'],
         [1, 'overhand'],
-        [2, 'rollLeft'],
+        [2, 'rollRight'],
         [3, 'guard'],
       ],
     },
