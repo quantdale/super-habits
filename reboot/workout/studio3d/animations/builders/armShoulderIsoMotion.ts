@@ -70,7 +70,7 @@ const MOVES = {
   preacher_curl: { from: [62, 90, 67, 90], to: [62, 90, 165, 90], grip: 'supinated' },
   shoulder_height_curl: { from: [90, 8, 96, 8], to: [92, 8, 214, 4], grip: 'supinated' },
   concentration_curl: { from: [12, 60, 16, 90], to: [12, 60, 140, 120], grip: 'supinated' },
-  floor_curl: { from: [92, 82, 95, 90], to: [94, 76, 214, 90], grip: 'supinated' },
+  floor_curl: { from: [101, 82, 121, 90], to: [97, 76, 214, 90], grip: 'supinated' },
   // Elbow extension
   pushdown: { from: [8, 30, 126, 88], to: [8, 30, 12, 84], grip: 'neutral' },
   kickback: { from: [-86, 82, -2, 90], to: [-86, 82, -81, 88], grip: 'neutral' },
@@ -342,13 +342,6 @@ function readBeat(spec: ArmShoulderMotionSpec, ctx: ExerciseAnimContext): Beat {
       ]);
       return { efforts: same(1 - depth), phaseIndex: ctx.phaseIndex, roll, help: 0 };
     }
-    case 'supinating':
-      return {
-        efforts: same(1 - depth),
-        phaseIndex: ctx.phaseIndex,
-        roll: 92 * easeInOut((1 - depth) * 1.25),
-        help: 0,
-      };
     default:
   }
   if (spec.sideMode === 'alternating') {
@@ -425,7 +418,9 @@ export function createArmShoulderIsoEvaluator(spec: ArmShoulderMotionSpec): Exer
       const aim = sequence
         ? readSequence(sequence, cycle01)
         : mixAim((right && spec.fromRight) || from, (right && spec.toRight) || to, effort);
-      const roll = beat.roll ?? (from[4] !== undefined || sequence ? (aim[4] ?? 0) : ROLL[grip]);
+      const turning = spec.program === 'supinating' ? 92 * easeInOut(effort * 1.25) : undefined;
+      const roll =
+        beat.roll ?? turning ?? (from[4] !== undefined || sequence ? (aim[4] ?? 0) : ROLL[grip]);
       const lift = (move.shrug ?? 0) * effort;
       if (lift) pose[`shoulderLift${side}`] = lift;
       if (wristOnly) {
@@ -783,9 +778,9 @@ function straightBody(tip: number, footZ: number): RigPose {
 const RING_MOVES = {
   /** Leaning back with high elbows; the hands come to the temples. */
   ring_curl: {
-    footZ: 0.42,
-    strap: 1.12,
-    tips: [-1.15, -0.1],
+    footZ: 0.65,
+    strap: 1.25,
+    tips: [-1.35, -0.65],
     from: [96, 88, 100, 90],
     to: [104, 86, 222, 90],
     roll: 88,
@@ -795,8 +790,8 @@ const RING_MOVES = {
     footZ: -0.16,
     strap: 1.32,
     tips: [0.02, 1],
-    from: [-56, 66, -62, 72],
-    to: [-22, 70, 104, 92],
+    from: [-56, 108, -62, 104],
+    to: [-24, 122, 100, 74],
     roll: 88,
   },
   /** Leaning forward on straight arms; the forehead sinks between the rings. */

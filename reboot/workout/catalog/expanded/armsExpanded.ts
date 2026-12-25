@@ -46,7 +46,7 @@ export const ARMS_EXPANDED_SPECS = [
     tempo: '3-1-1-1',
     tags: ['biceps', 'long-head', 'free-weights', 'hypertrophy'],
     description:
-      'Narrow-stance straight-bar curl placing the hands inside shoulder width to bias the outer long head of the biceps brachii.',
+      'Narrow-grip straight-bar curl placing the hands inside shoulder width to bias the outer long head of the biceps brachii.',
     formCues: [
       'Hold the barbell slightly narrower than shoulder width with level wrists.',
       'Pin your upper arms against your flanks and curl cleanly toward the lower chest.',
@@ -81,7 +81,7 @@ export const ARMS_EXPANDED_SPECS = [
     ],
     breathingCue: 'Breathe rhythmically on every rep, exhaling briskly on each upward drive.',
     commonMistake: 'Avoid swinging the hips once fatigue peaks in the final seven full reps.',
-    phaseLabels: ['LOWER SMOOTH', 'MID TURN', 'DRIVE UP', 'PEAK TENSION'],
+    phaseLabels: ['7 BOTTOM HALVES', 'CURL TO TOP', '7 TOP HALVES', '7 FULL REPS'],
     focusY: 1.05,
     cameraRadius: 3.05,
     motion: {
@@ -142,7 +142,7 @@ export const ARMS_EXPANDED_SPECS = [
     ],
     breathingCue: 'Exhale steadily across the pause and top finish, inhale on the descent.',
     commonMistake: 'Rushing the mid-range stop or dipping the elbows back during the hold.',
-    phaseLabels: ['3S LOWER', 'PAUSE 90°', 'FINISH CURL', 'PEAK LOCK'],
+    phaseLabels: ['3S LOWER', 'CURL TO 90°', '2S PAUSE', 'FINISH CURL'],
     focusY: 1.05,
     cameraRadius: 3.05,
     motion: {
@@ -257,7 +257,7 @@ export const ARMS_EXPANDED_SPECS = [
     ],
     breathingCue: 'Keep steady breaths throughout all 21 reps, exhaling on every lift.',
     commonMistake: 'Shortening the final seven full reps when biceps fatigue sets in.',
-    phaseLabels: ['LOWER SMOOTH', 'MID PAUSE', 'CURL STRONG', 'TOP BURN'],
+    phaseLabels: ['7 BOTTOM HALVES', 'CURL TO TOP', '7 TOP HALVES', '7 FULL REPS'],
     focusY: 1.05,
     cameraRadius: 3.05,
     motion: {
@@ -319,8 +319,8 @@ export const ARMS_EXPANDED_SPECS = [
     breathingCue: 'Exhale curling up into the peak squeeze, inhale lowering vertically.',
     commonMistake: 'Pulling elbows back toward your ribs instead of keeping upper arms vertical.',
     phaseLabels: ['HANG VERTICAL', 'FULL STRETCH', 'SPIDER CURL', 'SHORTENED PEAK'],
-    focusY: 0.95,
-    cameraRadius: 3.15,
+    focusY: 0.52,
+    cameraRadius: 3.4,
     motion: {
       family: 'arm_iso',
       move: 'spider_curl',
@@ -379,7 +379,7 @@ export const ARMS_EXPANDED_SPECS = [
     description:
       'Advanced strength-hypertrophy curl pairing an athletic concentric drive with a strict four-second eccentric fight to overload the biceps beyond strict-curl loads.',
     formCues: [
-      'Brace your abs and glutes firmly before driving the barbell smoothly to the top.',
+      'Brace your abs and use a small hip drive to help the barbell to the top.',
       'Lock shoulders down and resist the weight for a strict four-second descent.',
       'Stop cleanly at full extension without hyperextending the lower back.',
     ],
@@ -443,10 +443,18 @@ export const ARMS_EXPANDED_SPECS = [
     ],
     breathingCue: 'Exhale on each arm curl, inhale smoothly during the descent.',
     commonMistake: 'Tilting your torso laterally away from the working dumbbell.',
-    phaseLabels: ['LEFT LOWER', 'SWITCH SIDES', 'RIGHT CURL', 'SUPINATED PEAK'],
+    phaseLabels: ['LEFT CURL', 'LEFT LOWER', 'RIGHT CURL', 'RIGHT LOWER'],
     focusY: 1.05,
     cameraRadius: 3.05,
-    motion: { family: 'arm_iso', move: 'curl', load: 'db', sideMode: 'alternating', loopSec: 6 },
+    motion: {
+      family: 'arm_iso',
+      move: 'curl',
+      load: 'db',
+      sideMode: 'alternating',
+      loopSec: 6,
+      program: 'supinating',
+      from: [10, 12, 14, 62],
+    },
   },
   {
     id: 'seated_dumbbell_curl',
@@ -473,7 +481,14 @@ export const ARMS_EXPANDED_SPECS = [
     phaseLabels: ['LOWER SLOWLY', 'SEATED STRETCH', 'CURL BOTH', 'PEAK SQUEEZE'],
     focusY: 0.92,
     cameraRadius: 3.0,
-    motion: { family: 'arm_iso', move: 'curl', base: 'seated', load: 'db' },
+    motion: {
+      family: 'arm_iso',
+      move: 'curl',
+      base: 'seated',
+      load: 'db',
+      from: [11, 6, 15, 40],
+      to: [12, 30, 136, 62],
+    },
   },
   {
     id: 'seated_alternating_db_curl',
@@ -497,7 +512,7 @@ export const ARMS_EXPANDED_SPECS = [
     ],
     breathingCue: 'Exhale as each dumbbell rises, inhale during the controlled return.',
     commonMistake: 'Twisting the shoulders or leaning off-center as fatigue accumulates.',
-    phaseLabels: ['LEFT RETURN', 'ARMS LONG', 'RIGHT CURL', 'TOP SUPINATION'],
+    phaseLabels: ['LEFT CURL', 'LEFT LOWER', 'RIGHT CURL', 'RIGHT LOWER'],
     focusY: 0.92,
     cameraRadius: 3.0,
     motion: {
@@ -507,6 +522,9 @@ export const ARMS_EXPANDED_SPECS = [
       load: 'db',
       sideMode: 'alternating',
       loopSec: 6,
+      program: 'supinating',
+      from: [11, 6, 15, 40],
+      to: [12, 30, 136, 62],
     },
   },
   {
@@ -559,7 +577,7 @@ export const ARMS_EXPANDED_SPECS = [
     ],
     breathingCue: 'Exhale on each alternating drive, inhale smoothly on the lowering phase.',
     commonMistake: 'Swinging the dumbbells upward with trunk lean instead of strict elbow flexion.',
-    phaseLabels: ['LEFT LOWER', 'NEUTRAL RESET', 'RIGHT HAMMER', 'THUMBS HIGH'],
+    phaseLabels: ['LEFT HAMMER', 'LEFT LOWER', 'RIGHT HAMMER', 'RIGHT LOWER'],
     focusY: 1.05,
     cameraRadius: 3.05,
     motion: {
@@ -569,6 +587,7 @@ export const ARMS_EXPANDED_SPECS = [
       grip: 'neutral',
       sideMode: 'alternating',
       loopSec: 6,
+      from: [10, 12, 14, 62],
     },
   },
   {
@@ -594,7 +613,7 @@ export const ARMS_EXPANDED_SPECS = [
     breathingCue: 'Exhale curling diagonally across the chest, inhale returning to the hip.',
     commonMistake:
       'Rotating your entire torso across to meet the dumbbell instead of staying square.',
-    phaseLabels: ['LOWER BACK', 'SIDE RESET', 'CROSS SWEEP', 'PEC TOUCH'],
+    phaseLabels: ['LEFT CROSS CURL', 'LEFT LOWER', 'RIGHT CROSS CURL', 'RIGHT LOWER'],
     focusY: 1.05,
     cameraRadius: 3.05,
     motion: {
@@ -604,6 +623,7 @@ export const ARMS_EXPANDED_SPECS = [
       grip: 'neutral',
       sideMode: 'alternating',
       loopSec: 6,
+      from: [10, 12, 14, 62],
       to: [8, 60, 128, 142],
     },
   },
@@ -793,7 +813,7 @@ export const ARMS_EXPANDED_SPECS = [
     breathingCue: 'Exhale curling each arm smoothly up, inhale into the deep bottom stretch.',
     commonMistake:
       'Swinging the elbow far forward on the working side, which loses the shoulder-extension stretch.',
-    phaseLabels: ['LEFT STRETCH', 'DEEP HANG', 'RIGHT CURL', 'LONG-HEAD PEAK'],
+    phaseLabels: ['LEFT CURL', 'LEFT LOWER', 'RIGHT CURL', 'RIGHT LOWER'],
     focusY: 0.92,
     cameraRadius: 3.15,
     motion: {
@@ -803,6 +823,7 @@ export const ARMS_EXPANDED_SPECS = [
       load: 'db',
       sideMode: 'alternating',
       loopSec: 6,
+      program: 'supinating',
     },
   },
   {
@@ -836,6 +857,8 @@ export const ARMS_EXPANDED_SPECS = [
       base: 'incline',
       load: 'db',
       program: 'supinating',
+      from: [9, 6, 13, 46],
+      to: [12, 40, 134, 72],
     },
   },
   {
@@ -960,7 +983,7 @@ export const ARMS_EXPANDED_SPECS = [
     ],
     breathingCue: 'Keep crisp rhythmic breaths, exhaling on every upward drive.',
     commonMistake: 'Using heavy dumbbells that force torso swing before the final seven reps.',
-    phaseLabels: ['LOWER SMOOTH', '90° CHECK', 'DRIVE UP', 'METABOLIC PEAK'],
+    phaseLabels: ['7 BOTTOM HALVES', 'CURL TO TOP', '7 TOP HALVES', '7 FULL REPS'],
     focusY: 1.05,
     cameraRadius: 3.05,
     motion: { family: 'arm_iso', move: 'curl', load: 'db', program: 'twenty_ones', loopSec: 14 },
@@ -987,12 +1010,7 @@ export const ARMS_EXPANDED_SPECS = [
     ],
     breathingCue: 'Maintain steady rhythmic breathing matched to each continuous crossover.',
     commonMistake: 'Letting the lowering arm drop faster than the rising arm.',
-    phaseLabels: [
-      'LEFT UP / RIGHT DOWN',
-      'MID CROSSOVER',
-      'RIGHT UP / LEFT DOWN',
-      'CONTINUOUS FLOW',
-    ],
+    phaseLabels: ['LEFT DOWN / RIGHT UP', 'RIGHT AT TOP', 'RIGHT DOWN / LEFT UP', 'LEFT AT TOP'],
     focusY: 1.05,
     cameraRadius: 3.05,
     motion: { family: 'arm_iso', move: 'curl', load: 'db', sideMode: 'seesaw', loopSec: 4 },
@@ -1113,8 +1131,8 @@ export const ARMS_EXPANDED_SPECS = [
       load: 'kb_up',
       grip: 'neutral',
       sideMode: 'right',
-      from: [8, 30, 84, 88],
-      to: [14, 60, 168, 88],
+      from: [8, 30, 92, 88, 0, 0, 38],
+      to: [14, 60, 170, 88, 0, 0, 0],
     },
   },
   {
@@ -1569,7 +1587,7 @@ export const ARMS_EXPANDED_SPECS = [
     tempo: '3-1-1-1',
     tags: ['biceps', 'wrist-friendly', 'cable', 'hypertrophy'],
     description:
-      'Low-pulley curl using a cambered EZ-bar attachment to combine ergonomic semi-supinated wrist alignment with unbroken cable tension.',
+      'Low-pulley curl with an EZ-bar attachment, held narrow so the wrists sit half-turned, with constant cable tension.',
     formCues: [
       'Grip the angled EZ-attachment comfortably and step one pace back from the tower.',
       'Pin elbows alongside your ribs and curl smoothly up toward collarbone height.',
@@ -1767,7 +1785,7 @@ export const ARMS_EXPANDED_SPECS = [
     ],
     breathingCue: 'Keep steady rhythmic exhales on every single upward rep.',
     commonMistake: 'Rushing the upper seven reps where elastic tension is highest.',
-    phaseLabels: ['CONTROL LOWER', 'MID TURN', 'BAND DRIVE', 'PEAK BURN'],
+    phaseLabels: ['7 BOTTOM HALVES', 'CURL TO TOP', '7 TOP HALVES', '7 FULL REPS'],
     focusY: 1.05,
     cameraRadius: 3.1,
     motion: {
@@ -2081,7 +2099,7 @@ export const ARMS_EXPANDED_SPECS = [
     isHold: true,
     tags: ['biceps', 'isometric', 'tendon-rehab', 'time-under-tension'],
     description:
-      'Static 90-degree elbow-flexion hold with supinated dumbbells designed for peak-moment-arm endurance and analgesic biceps tendon loading.',
+      'Static hold with the elbows at 90 degrees and palms up, where the dumbbells are hardest to keep still, to build biceps endurance.',
     formCues: [
       'Set elbows strictly at 90 degrees alongside your ribs with forearms level to the floor.',
       'Keep palms supinated upward and squeeze the dumbbell handles firmly.',
@@ -4557,7 +4575,7 @@ export const ARMS_EXPANDED_SPECS = [
     tempo: '2-1-1-1',
     tags: ['forearms', 'bands', 'elbow-prehab', 'home-gym'],
     description:
-      'Underfoot pronated band curl strengthening the brachioradialis and common extensor origin with low-impact elastic tension ideal for elbow resilience.',
+      'Underfoot palms-down band curl that works the brachioradialis and wrist extensors with light elastic tension.',
     formCues: [
       'Stand on the band hip-width apart and hold with palms down and straight wrists.',
       'Keep elbows steady beside your torso as you curl upward into rising elastic resistance.',
@@ -4610,6 +4628,8 @@ export const ARMS_EXPANDED_SPECS = [
       base: 'incline',
       load: 'db',
       program: 'zottman',
+      from: [9, 6, 13, 46],
+      to: [12, 40, 134, 72],
     },
   },
   {
@@ -4647,7 +4667,8 @@ export const ARMS_EXPANDED_SPECS = [
       base: 'seated',
       load: 'db',
       grip: 'pronated',
-      to: [12, 50, 128, 86],
+      from: [11, 6, 15, 40],
+      to: [12, 30, 126, 66],
     },
   },
   {
@@ -5209,15 +5230,14 @@ export const ARMS_EXPANDED_SPECS = [
     isHold: true,
     tags: ['biceps-tendon', 'elbow-rehab', 'isometric', 'recovery'],
     description:
-      'Controlled mid-range elastic elbow flexion hold providing graded, low-shear isometric load to calm and strengthen the distal biceps tendon.',
+      'Static band hold with the elbow at 90 degrees, a gentle and steady way to load the biceps near the elbow.',
     formCues: [
       'Anchor a light-to-moderate band underfoot and lock the working elbow cleanly at 90 degrees.',
       'Keep your palm gently supinated and hold steady tension without shifting your shoulder.',
       'Breathe calmly through a full 30-to-45-second static contraction.',
     ],
     breathingCue: 'Use slow, relaxed diaphragmatic breaths throughout the static hold.',
-    commonMistake:
-      'Pulling too hard into painful end-range instead of keeping a controlled 50-70% effort.',
+    commonMistake: 'Pulling as hard as possible instead of keeping a controlled 50-70% effort.',
     phaseLabels: ['SET 90°', 'TENDON LOAD', 'STEADY HOLD', 'CONTROL RELEASE'],
     unilateral: true,
     focusY: 1.05,
