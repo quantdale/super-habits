@@ -1317,15 +1317,54 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     kneeL: [0.45, 0, 0],
     kneeR: [-0.45, 0, 0],
   },
-  isometric_lying_leg_curl_hold: {
-    footL: [0, -0.015, 0],
-    footR: [0, -0.015, 0],
+  single_leg_leg_press: {
+    pelvis: [0.053, 0.038, -0.007],
+    chest: [0.053, 0.053, 0.03],
+    footL: [-0.06, 0, -0.045],
+    footR: [0, 0, -0.075],
+    kneeR: [-0.38, 0, 0],
+  },
+  high_foot_glute_leg_press: {
+    pelvis: [0, 0.037, -0.022],
+    chest: [0, 0.06, 0.023],
+  },
+  low_foot_quad_leg_press: {
+    pelvis: [0, 0.023, -0.045],
+    chest: [0, 0.053, 0.015],
+    footL: [0.045, 0, -0.06],
+    footR: [-0.045, 0, -0.06],
+    kneeL: [0.6, 0, 0],
+    kneeR: [-0.6, 0, 0],
+  },
+  wide_stance_sumo_leg_press: {
+    pelvis: [0, 0.037, -0.007],
+    chest: [0, 0.053, 0.016],
+    footL: [0.023, 0.03, -0.03],
+    footR: [-0.023, 0.03, -0.03],
+  },
+  pause_leg_press: {
+    pelvis: [0, 0.037, -0.022],
+    chest: [0, 0.03, -0.007],
+    footL: [0.03, 0.06, -0.06],
+    footR: [-0.03, 0.06, -0.06],
+    kneeL: [0.3, -0.45, 0],
+    kneeR: [-0.3, -0.45, 0],
+    elbowL: [0.23, 0, 0],
+    elbowR: [-0.23, 0, 0],
+  },
+  single_leg_seated_leg_curl: {
+    footL: [0, 0.016, 0],
+    pelvis: [0, 0.001, -0.001],
   },
   eccentric_only_nordic_lower: {
     pelvis: [0, 0.015, 0],
   },
   iso_90_90_single_leg_hamstring_bridge: {
     footR: [0, 0.038, 0],
+  },
+  hsr_single_leg_hamstring_curl: {
+    footL: [0, 0.016, 0],
+    pelvis: [0, 0.001, -0.001],
   },
   hsr_standing_barbell_calf_raise: {
     pelvis: [0, 0, -0.03],
@@ -1337,6 +1376,12 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   },
   smith_machine_standing_calf_raise: {
     pelvis: [0, 0, -0.03],
+  },
+  single_leg_leg_press_calf_raise: {
+    pelvis: [0, 0.038, 0.008],
+    chest: [0, 0.053, 0.016],
+    kneeR: [0.45, 0, 0],
+    footL: [0, 0.007, 0.009],
   },
   kettlebell_side_bend: {
     handL: [0.06, -0.038, 0],
