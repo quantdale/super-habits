@@ -22,6 +22,14 @@ import {
 } from '@/reboot/workout/studio3d/animations/builders/common';
 
 import {
+  createLandminePushEvaluator,
+  type LandminePushSpec,
+} from '@/reboot/workout/studio3d/animations/builders/push/landmine';
+import {
+  createOverheadPushEvaluator,
+  type OverheadPushSpec,
+} from '@/reboot/workout/studio3d/animations/builders/push/overhead';
+import {
   createSupinePushEvaluator,
   type SupinePushSpec,
 } from '@/reboot/workout/studio3d/animations/builders/push/supine';
@@ -60,7 +68,7 @@ export type PushPosture =
   | 'pullover'
   | 'landmine_press';
 
-export type PushMotionSpec = LegacyPushSpec | SupinePushSpec;
+export type PushMotionSpec = LegacyPushSpec | SupinePushSpec | OverheadPushSpec | LandminePushSpec;
 
 type LegacyPushSpec = {
   posture: PushPosture;
@@ -98,6 +106,10 @@ export function createPushEvaluator(spec: PushMotionSpec): ExerciseEvaluator {
     switch (spec.kind) {
       case 'supine':
         return createSupinePushEvaluator(spec);
+      case 'overhead':
+        return createOverheadPushEvaluator(spec);
+      case 'landmine':
+        return createLandminePushEvaluator(spec);
     }
   }
   const {

@@ -735,24 +735,32 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     elbowR: [0, 0, 0.53],
     chest: [0, -0.008, -0.023],
   },
-  barbell_z_press: {
-    chest: [0, 0, -0.008],
+  smith_machine_seated_shoulder_press: {
+    pelvis: [0, 0.015, 0.045],
   },
-  standing_cable_overhead_press: {
-    chest: [0, 0, 0.045],
+  smith_machine_behind_neck_press: {
+    pelvis: [0, 0.015, 0.045],
+  },
+  seated_neutral_grip_db_press: {
+    pelvis: [0, 0.015, 0.045],
+  },
+  alternating_seated_db_press: {
+    pelvis: [0, 0.015, 0.045],
+  },
+  seated_seesaw_db_press: {
+    pelvis: [0, 0.015, 0.045],
+  },
+  single_arm_seated_db_press: {
+    pelvis: [0, 0.015, 0.045],
+  },
+  high_incline_db_shoulder_press: {
+    pelvis: [0, 0.015, 0.045],
   },
   seated_cable_overhead_press: {
-    chest: [0, 0, 0.03],
-  },
-  single_arm_cable_overhead_press: {
-    chest: [0, 0, -0.03],
-  },
-  banded_overhead_press: {
-    chest: [0, 0, -0.023],
+    pelvis: [0, 0.015, 0.045],
   },
   weight_plate_overhead_press: {
-    chest: [0, 0, -0.03],
-    pelvis: [0, 0, 0.038],
+    head: [0, -0.023, 0],
   },
   elevated_feet_pike_push_up: {
     footL: [0, 0.015, 0],
