@@ -997,20 +997,96 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     footL: [0, 0.06, 0.015],
     footR: [0, 0.06, 0.015],
   },
+  cross_arm_front_squat: {
+    handL: [0.015, 0.023, 0],
+    handR: [-0.015, 0.023, 0],
+  },
+  dual_kb_front_rack_squat: {
+    chest: [0, 0, -0.06],
+    handL: [0.015, 0, 0],
+    handR: [-0.015, 0, 0],
+  },
+  single_kb_front_rack_squat: {
+    chest: [0.015, 0, -0.06],
+    pelvis: [0.015, 0, 0],
+  },
+  goblet_box_squat: {
+    pelvis: [0, 0.03, 0.03],
+    chest: [0, 0.03, 0],
+    footL: [-0.06, 0, -0.015],
+    footR: [0.06, 0, -0.015],
+  },
+  dumbbell_suitcase_squat: {
+    handL: [0, 0, -0.053],
+    handR: [0, 0, -0.053],
+  },
   dual_db_front_squat: {
-    pelvis: [0, -0.03, -0.053],
-    chest: [0, -0.06, 0.06],
-    footL: [0.06, 0, 0.03],
-    footR: [-0.06, 0, 0.03],
+    handL: [0.06, -0.03, 0],
+    handR: [-0.06, -0.03, 0],
+    chest: [0, 0, -0.038],
+  },
+  dumbbell_box_squat: {
+    pelvis: [0, 0.03, 0.06],
+    chest: [0, 0.038, 0.016],
+    handL: [0, 0.031, 0],
+    handR: [0, 0.031, 0],
+    footL: [-0.053, 0, 0],
+    footR: [0.053, 0, 0],
   },
   kettlebell_sumo_squat: {
-    chest: [0, 0.045, 0],
+    pelvis: [0, 0, -0.023],
+    handL: [0, 0, 0.06],
+    handR: [0, 0, 0.06],
   },
-  banded_bodyweight_squat: {
-    pelvis: [0, 0, -0.015],
+  kettlebell_box_squat: {
+    pelvis: [0, 0.03, 0.03],
+    chest: [0, 0.045, -0.038],
+    footL: [-0.06, 0, -0.015],
+    footR: [0.06, 0, -0.015],
   },
-  banded_goblet_squat: {
-    pelvis: [0, 0, -0.015],
+  sandbag_bear_hug_squat: {
+    handL: [0.09, 0, 0],
+    handR: [-0.09, 0, 0],
+  },
+  bodyweight_box_squat: {
+    pelvis: [0, 0.03, 0.007],
+    footL: [-0.045, 0, -0.023],
+    footR: [0.045, 0, -0.023],
+    chest: [0, 0.015, 0.008],
+  },
+  landmine_goblet_squat: {
+    elbowL: [0, 0.6, 0.53],
+    elbowR: [0, 0.6, 0.53],
+  },
+  landmine_front_rack_squat: {
+    chest: [0, 0, -0.03],
+    elbowR: [-0.08, 0.3, 0],
+    elbowL: [0, 0.3, 0],
+  },
+  landmine_sumo_squat: {
+    pelvis: [0, 0, -0.053],
+    chest: [0, 0, -0.016],
+  },
+  smith_machine_front_squat: {
+    pelvis: [0, -0.016, -0.007],
+    chest: [0, -0.03, -0.001],
+    footL: [0, 0, 0.003],
+    footR: [0, 0, 0.003],
+  },
+  smith_machine_box_squat: {
+    pelvis: [0, 0.03, 0.075],
+    chest: [0, 0.03, 0.045],
+    footL: [-0.03, 0, -0.03],
+    footR: [0.03, 0, -0.03],
+  },
+  cable_belt_style_squat: {
+    pelvis: [0, 0, -0.06],
+    chest: [0, 0, -0.015],
+    elbowL: [-0.3, 0, 0],
+    elbowR: [0.3, 0, 0],
+  },
+  trap_bar_squat: {
+    pelvis: [0, 0, -0.03],
   },
   kb_rack_split_squat: {
     pelvis: [0, 0, -0.053],
