@@ -1047,6 +1047,11 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     chest: [0, -0.045, -0.06],
     kneeR: [0.3, 0, 0],
   },
+  dumbbell_clock_lunge: {
+    handR: [-0.06, 0, 0],
+    footR: [0.015, 0, 0],
+    handL: [0, 0, 0.045],
+  },
   dumbbell_cossack_squat: {
     handR: [-0.06, 0, 0],
   },
@@ -1282,14 +1287,24 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     footL: [0, 0.001, 0],
     footR: [0, 0.001, 0],
   },
-  single_leg_medicine_ball_wall_catch: {
-    chest: [0, 0, -0.015],
+  star_excursion_posterolateral_reach: {
+    footR: [0, 0, -0.053],
   },
-  single_leg_medicine_ball_rotation_balance: {
-    chest: [0, 0, -0.015],
+  eight_point_compass_clock_foot_taps: {
+    kneeR: [0.6, 0, 0],
   },
-  single_leg_medicine_ball_figure_eight: {
-    chest: [0, 0, -0.015],
+  balance_pad_single_leg_mini_squat: {
+    footL: [0.06, 0.053, 0.037],
+    pelvis: [-0.001, 0.007, -0.053],
+    chest: [-0.001, 0, -0.001],
+  },
+  single_leg_dumbbell_overhead_press_balance: {
+    chest: [0, 0, -0.038],
+  },
+  single_leg_kettlebell_rack_balance_hold: {
+    chest: [0, 0, -0.06],
+    handL: [0.03, 0.06, 0],
+    elbowL: [0.3, 0, 0],
   },
   foam_roller_latissimus_dorsi_roll: {
     chest: [0, 0.06, 0],

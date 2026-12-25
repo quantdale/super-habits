@@ -14,8 +14,16 @@ import {
   transformPoseWorld,
   type HeldEquipKind,
 } from '@/reboot/workout/studio3d/animations/builders/common';
+import { BALANCE } from '@/reboot/workout/studio3d/animations/builders/mobility/balance';
+import type {
+  MobilityOptions,
+  Motion,
+} from '@/reboot/workout/studio3d/animations/builders/mobility/kit';
+
+const MOTIONS = { ...BALANCE } satisfies Record<string, Motion>;
 
 export type MobilityBalanceKind =
+  | keyof typeof MOTIONS
   // Static & PNF Stretching
   | 'stretch_standing_hamstring'
   | 'stretch_standing_quad'
@@ -90,19 +98,22 @@ export type MobilityBalanceKind =
   | 'rec_breathing_crocodile'
   | 'rec_breathing_seated_box';
 
-export type MobilityBalanceSpec = {
+export type MobilityBalanceSpec = Omit<MobilityOptions, 'variant'> & {
   kind: MobilityBalanceKind;
   equip?: HeldEquipKind;
-  rom?: number;
   isHold?: boolean;
   onBalancePad?: boolean;
   useSlantBoard?: boolean;
   useYogaBlock?: boolean;
   /** Direction/variant selector (0..3) */
-  variant?: number;
+  variant?: number | string;
 };
 
 export function createMobilityBalanceEvaluator(spec: MobilityBalanceSpec): ExerciseEvaluator {
+  if (spec.kind in MOTIONS) {
+    const motion = MOTIONS[spec.kind as keyof typeof MOTIONS];
+    return (ctx) => motion(ctx, spec as MobilityOptions);
+  }
   const {
     kind,
     equip = 'none',

@@ -3415,21 +3415,23 @@ export const LEGS_EXPANDED_SPECS = [
     description:
       'Multi-planar lunge matrix stepping through 12, 3, 6, and 9 o-clock positions to build 360-degree knee, hip, and ankle control.',
     formCues: [
-      'Keep the anchor foot rooted while stepping cleanly to forward, lateral, reverse, and crossover clock points',
+      'Keep the anchor foot rooted while the other foot steps to 12, 3 and 6 and then crosses in front to 9 o-clock',
       'Align the working knee over toes regardless of the lunge vector',
       'Push crisply back to tall center balance between every clock direction',
     ],
     breathingCue: 'Inhale as you step out into each clock point; exhale on the return push.',
     commonMistake:
       'Shortening the stride on lateral and reverse clock points to rush the sequence.',
-    phaseLabels: ['12-OClock Step', '3-OClock Lateral', '6-OClock Reverse', 'Center Return'],
-    motion: {
-      family: 'mobility_balance',
-      archetype: 'mobility_flow',
-      loopSec: 4.4,
-      kind: 'bal_clock_taps',
-      rom: 1.0,
-    },
+    phaseLabels: [
+      '12-OClock Lunge',
+      '3-OClock Side Lunge',
+      '6-OClock Reverse',
+      '9-OClock Crossover',
+    ],
+    focusY: 0.74,
+    cameraRadius: 3.6,
+    threeQuarterTheta: -0.72,
+    motion: { family: 'mobility_balance', kind: 'balance_clock_lunge', loopSec: 11 },
   },
   {
     id: 'dumbbell_clock_lunge',
@@ -3456,13 +3458,14 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Inhale into each directional descent; exhale firmly while returning to center.',
     commonMistake: 'Allowing the dumbbells to swing outward and pull the torso off vertical.',
     phaseLabels: ['Forward Vector', 'Lateral Vector', 'Reverse Vector', 'Centered Reset'],
+    focusY: 0.74,
+    cameraRadius: 3.6,
+    threeQuarterTheta: -0.72,
     motion: {
       family: 'mobility_balance',
-      archetype: 'strength_controlled',
-      loopSec: 4.6,
-      kind: 'bal_star_excursion',
-      equip: 'dumbbells',
-      rom: 1.0,
+      kind: 'balance_clock_lunge',
+      variant: 'dumbbells',
+      loopSec: 9.5,
     },
   },
   {
@@ -9064,12 +9067,16 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Breathe calmly and evenly while holding firm foot-core activation.',
     commonMistake:
       'Scrunching and curling the toes underneath instead of keeping all five toes long and flat.',
-    phaseLabels: ['Plant Tripod Foot', 'Dome Medial Arch', 'Hold Flat-Toe Tension', 'Relax Arch'],
+    phaseLabels: ['Plant Tripod Foot', 'Dome Medial Arch', 'Toes Long & Flat', 'Hold Arch Tension'],
+    focusY: 0.22,
+    cameraRadius: 1.7,
+    threeQuarterTheta: 1,
     motion: {
       family: 'mobility_balance',
-      archetype: 'isometric_breathe',
-      kind: 'bal_single_leg_stance',
+      kind: 'balance_foot_control',
+      variant: 'short_foot',
       isHold: true,
+      loopSec: 5,
     },
   },
   {
@@ -9101,11 +9108,14 @@ export const LEGS_EXPANDED_SPECS = [
       'Four Outer Toes Lift',
       'Tripod Reset',
     ],
+    focusY: 0.22,
+    cameraRadius: 1.7,
+    threeQuarterTheta: 1,
     motion: {
       family: 'mobility_balance',
-      archetype: 'mobility_flow',
-      kind: 'bal_single_leg_stance',
-      rom: 0.9,
+      kind: 'balance_foot_control',
+      variant: 'toe_yoga',
+      loopSec: 6,
     },
   },
   {
@@ -9133,12 +9143,10 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Letting the forefeet droop toward the turf or hinging hips backward as shins tire.',
     phaseLabels: ['Max Toe Pull', 'Heel Strike Step', 'Weight Shift Tall', 'Continuous Stride'],
-    motion: {
-      family: 'mobility_balance',
-      archetype: 'plyo_rhythmic',
-      loopSec: 2.2,
-      kind: 'bal_tandem_walk_turf',
-    },
+    focusY: 0.85,
+    cameraRadius: 3.2,
+    threeQuarterTheta: 1,
+    motion: { family: 'mobility_balance', kind: 'balance_walk', variant: 'heels', loopSec: 1.6 },
   },
   {
     id: 'toe_walk_conditioning',
@@ -9164,12 +9172,10 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Maintain steady rhythmic breaths while holding tall posture down the lane.',
     commonMistake: 'Letting the heels dip halfway down or rolling weight onto the pinky-toe edges.',
     phaseLabels: ['High Heel Rise', 'Big-Toe Plant', 'Tall Push-Through', 'Continuous Glide'],
-    motion: {
-      family: 'mobility_balance',
-      archetype: 'plyo_rhythmic',
-      loopSec: 2.2,
-      kind: 'bal_tandem_walk_turf',
-    },
+    focusY: 0.9,
+    cameraRadius: 3.2,
+    threeQuarterTheta: 1,
+    motion: { family: 'mobility_balance', kind: 'balance_walk', variant: 'toes', loopSec: 1.6 },
   },
 ] as const satisfies readonly ExpandedExerciseSpec[];
 
