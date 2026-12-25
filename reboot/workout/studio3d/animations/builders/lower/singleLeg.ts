@@ -17,6 +17,7 @@ import {
   setFoot,
   setHand,
   trunkPose,
+  type Phase,
   v,
 } from '@/reboot/workout/studio3d/animations/builders/lower/shared';
 
@@ -243,7 +244,7 @@ export function evalEccentricDecline(spec: LowerSpec, ctx: ExerciseAnimContext) 
     [0.86, 1],
     [0.97, 0],
   ]);
-  const phaseIndex = t < 0.55 ? 0 : t < 0.66 ? 1 : t < 0.86 ? 2 : 3;
+  const phaseIndex: Phase = t < 0.55 ? 0 : t < 0.66 ? 1 : t < 0.86 ? 2 : 3;
   eq.use('slantBoard');
   const sole = v(0.1, 0.118, -0.075);
   const toe = v(0, -0.354, 1);

@@ -35,11 +35,10 @@ import {
   signOf,
   standHeight,
   trunkPose,
+  type Phase,
   v,
 } from '@/reboot/workout/studio3d/animations/builders/lower/shared';
 import type { RigPose } from '@/reboot/workout/studio3d/rigTypes';
-
-type Phase = 0 | 1 | 2 | 3;
 
 const SIDES = ['L', 'R'] as const;
 /** Long arms with the elbow just short of straight. */
@@ -500,7 +499,7 @@ export function evalSwing(spec: LowerSpec, ctx: ExerciseAnimContext) {
       v(-0.2, 0.015, 0.05),
     ]);
   }
-  const phaseIndex = t < 0.36 ? 0 : t < 0.54 ? 1 : t < 0.78 ? 2 : 3;
+  const phaseIndex: Phase = t < 0.36 ? 0 : t < 0.54 ? 1 : t < 0.78 ? 2 : 3;
   return {
     pose,
     phaseIndex: phaseIndex,

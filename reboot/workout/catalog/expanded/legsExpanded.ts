@@ -5065,13 +5065,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Inhale on the controlled hip lower; exhale sharply into the peak single-leg glute squeeze.',
     commonMistake: 'Dropping the unweighted hip sideways so the barbell tilts off level.',
     phaseLabels: ['Controlled Lower', 'Bottom Hinge', 'Single-Leg Drive', 'Level Peak Squeeze'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'hip_thrust',
-      equip: 'barbell',
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'bench_hip_thrust', load: 'bar', side: 'L' },
   },
   {
     id: 'dumbbell_hip_thrust',
@@ -5098,13 +5092,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Hyperextending the lower back at lockout instead of rotating the pelvis with the glutes.',
     phaseLabels: ['Smooth Lower', 'Bottom Hinge', 'Glute Drive Up', 'Peak Top Hold'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'hip_thrust',
-      equip: 'dumbbell_single',
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'bench_hip_thrust', load: 'lap_dumbbell' },
   },
   {
     id: 'pause_barbell_hip_thrust',
@@ -5129,14 +5117,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Exhale into the peak two-second top squeeze; inhale calmly on the descent.',
     commonMistake: 'Letting the hips sag slightly during the hold or flaring the ribcage upward.',
     phaseLabels: ['Controlled Lower', 'Bottom Turnaround', 'Crisp Drive', '2-Sec Peak Hold'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      loopSec: 4.4,
-      posture: 'hip_thrust',
-      equip: 'barbell',
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'bench_hip_thrust', load: 'bar' },
   },
   {
     id: 'banded_hip_thrust',
@@ -5161,14 +5142,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Inhale on the hip drop; exhale cleanly into the top glute contraction.',
     commonMistake: 'Allowing the band to pull the knees together during the upward push.',
     phaseLabels: ['Banded Lower', 'Bottom Hinge', 'Abducted Drive', 'Peak Glute Lock'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'hip_thrust',
-      equip: 'band_hands',
-      banded: true,
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'bench_hip_thrust', kneeBand: true },
   },
   {
     id: 'b_stance_hip_thrust',
@@ -5194,13 +5168,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Inhale smoothly as hips drop; exhale firmly into peak top contraction.',
     commonMistake: 'Pushing heavily off the staggered front foot and evening out the load.',
     phaseLabels: ['Staggered Lower', 'Bottom Hinge', 'Working-Side Drive', 'Peak Glute Squeeze'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'hip_thrust',
-      equip: 'barbell',
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'bench_hip_thrust', load: 'bar', stagger: true },
   },
   {
     id: 'bodyweight_hip_thrust',
@@ -5225,13 +5193,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Inhale on the lowering phase; exhale fully at peak hip lockout.',
     commonMistake: 'Over-arching the lumbar spine instead of keeping ribs tucked down.',
     phaseLabels: ['Smooth Lower', 'Bottom Hinge', 'Glute Extension', 'Tabletop Hold'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'hip_thrust',
-      equip: 'none',
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'bench_hip_thrust' },
   },
   {
     id: 'elevated_feet_glute_bridge',
@@ -5257,13 +5219,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Pushing the body backward away from the box instead of driving heels straight down.',
     phaseLabels: ['Controlled Lower', 'Soft Floor Tap', 'Elevated Heel Drive', 'Peak Bridge Hold'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'glute_bridge',
-      equip: 'none',
-      rom: 1.08,
-    },
+    motion: { family: 'lower', posture: 'floor_bridge', box: true },
   },
   {
     id: 'barbell_glute_bridge',
@@ -5290,13 +5246,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Setting the feet too far forward, causing hamstrings to cramp before glutes lock out.',
     phaseLabels: ['Controlled Lower', 'Plate Touch Reset', 'Heavy Glute Drive', 'Peak Lockout'],
-    motion: {
-      family: 'lower',
-      archetype: 'strength_controlled',
-      posture: 'glute_bridge',
-      equip: 'barbell',
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'floor_bridge', load: 'bar' },
   },
   {
     id: 'dumbbell_glute_bridge',
@@ -5312,7 +5262,7 @@ export const LEGS_EXPANDED_SPECS = [
     tempo: '2-1-1-1',
     tags: ['beginner', 'hypertrophy', 'glutes', 'dumbbells', 'floor'],
     description:
-      'Supine glute bridge holding a dumbbell securely across the lower pelvis to build accessible, lower-back-friendly glute strength anywhere.',
+      'Supine glute bridge holding a dumbbell securely across the lower pelvis to build glute strength with very little setup.',
     formCues: [
       'Rest a dumbbell across the hip crease and steady it gently with both hands',
       'Drive through both heels while tilting the pelvis subtly backward to maximize glute squeeze',
@@ -5322,13 +5272,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Inhale on the descent; exhale cleanly while holding the one-second peak squeeze.',
     commonMistake: 'Over-extending the lower back off the mat instead of squeezing the glutes.',
     phaseLabels: ['Smooth Lower', 'Soft Floor Touch', 'Heel Drive Up', 'Peak Glute Squeeze'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'glute_bridge',
-      equip: 'dumbbell_single',
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'floor_bridge', load: 'lap_dumbbell' },
   },
   {
     id: 'banded_glute_bridge',
@@ -5353,14 +5297,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Inhale on the controlled drop; exhale firmly into the peak top squeeze.',
     commonMistake: 'Allowing the knees to drift inward as the hips rise toward lockout.',
     phaseLabels: ['Tensioned Lower', 'Light Touch', 'Abducted Bridge Up', 'Peak Squeeze'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'glute_bridge',
-      equip: 'band_hands',
-      banded: true,
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'floor_bridge', kneeBand: true },
   },
   {
     id: 'bodyweight_frog_pump',
@@ -5391,14 +5328,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Externally Rotated Drive',
       'Peak Glute Pump',
     ],
-    motion: {
-      family: 'lower',
-      archetype: 'plyo_rhythmic',
-      loopSec: 2.2,
-      posture: 'glute_bridge',
-      equip: 'none',
-      rom: 0.85,
-    },
+    motion: { family: 'lower', posture: 'floor_bridge', frog: true, loopSec: 2.2 },
   },
   {
     id: 'dumbbell_frog_pump',
@@ -5424,13 +5354,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Letting the dumbbell slide back onto the stomach instead of balancing over the hips.',
     phaseLabels: ['Loaded Lower', 'Soft Touch', 'Glute Thrust', 'Peak Squeeze'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'glute_bridge',
-      equip: 'dumbbell_single',
-      rom: 0.88,
-    },
+    motion: { family: 'lower', posture: 'floor_bridge', frog: true, load: 'lap_dumbbell' },
   },
   {
     id: 'glute_bridge_march',
@@ -5457,14 +5381,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Maintain calm, continuous exhales through each knee march without holding breath.',
     commonMistake: 'Letting the hips sink several inches toward the floor whenever one foot lifts.',
     phaseLabels: ['Bridge Lock', 'Left Knee March', 'Level Transition', 'Right Knee March'],
-    motion: {
-      family: 'lower',
-      archetype: 'strength_controlled',
-      posture: 'glute_bridge_single',
-      equip: 'none',
-      isHold: true,
-      rom: 0.94,
-    },
+    motion: { family: 'lower', posture: 'bridge_march', loopSec: 6 },
   },
   {
     id: 'isometric_glute_bridge_hold',
@@ -5491,14 +5408,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Breathe slowly and rhythmically into the lower ribs while maintaining unbroken glute tension.',
     commonMistake: 'Slowly sagging the hips downward or shifting work into the lumbar spine.',
     phaseLabels: ['Set Bridge', 'Hold Glute Squeeze', 'Brace & Breathe', 'Sustain Alignment'],
-    motion: {
-      family: 'lower',
-      archetype: 'isometric_breathe',
-      posture: 'glute_bridge',
-      equip: 'none',
-      isHold: true,
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'floor_bridge', isHold: true },
   },
   {
     id: 'single_leg_elevated_glute_bridge',
@@ -5517,7 +5427,7 @@ export const LEGS_EXPANDED_SPECS = [
     description:
       'High-demand unilateral bridge driving one heel straight into an elevated plyo box for deep range-of-motion glute and hamstring overload.',
     formCues: [
-      'Plant one heel firmly on a plyo box with knee bent near 90 degrees and free leg tucked or vertical',
+      'Plant one heel firmly on a plyo box with knee bent near 90 degrees and free knee tucked over the hip',
       'Drive the working heel hard downward into the box to lift hips into clean full extension',
       'Keep both hip bones level at top and lower smoothly with zero lumbar arching',
     ],
@@ -5531,13 +5441,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Elevated Single Drive',
       'Peak Bridge Hold',
     ],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'glute_bridge_single',
-      equip: 'none',
-      rom: 1.08,
-    },
+    motion: { family: 'lower', posture: 'floor_bridge', box: true, side: 'L' },
   },
   {
     id: 'single_leg_leg_press',
@@ -5563,14 +5467,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Inhale slowly during the three-second descent; exhale strongly on the press.',
     commonMistake: 'Letting the tailbone curl off the seat pad at the bottom of the stroke.',
     phaseLabels: ['3-Sec Single Lower', 'Deep Hip-Knee Flex', 'Unilateral Drive', 'Soft Lockout'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'leg_press',
-      equip: 'none',
-      sideMode: 'left',
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'sled_leg_press', side: 'L' },
   },
   {
     id: 'high_foot_glute_leg_press',
@@ -5595,13 +5492,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Inhale steadily during the deep eccentric; exhale forcefully through the press.',
     commonMistake: 'Lowering so far that the lower back peels completely off the seat pad.',
     phaseLabels: ['High-Foot Lower', 'Deep Hip Stretch', 'Heel-Driven Press', 'Soft Top'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'leg_press',
-      equip: 'none',
-      rom: 1.02,
-    },
+    motion: { family: 'lower', posture: 'sled_leg_press', footUp: 0.13 },
   },
   {
     id: 'low_foot_quad_leg_press',
@@ -5626,13 +5517,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Inhale smoothly during the controlled lower; exhale powerfully on the press.',
     commonMistake: 'Placing feet so low that the heels lift off the platform at the bottom.',
     phaseLabels: ['Slow Quad Lower', 'Max Knee Flexion', 'Quad Press Up', 'Constant-Tension Top'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'leg_press',
-      equip: 'none',
-      rom: 1.06,
-    },
+    motion: { family: 'lower', posture: 'sled_leg_press', footUp: -0.1, stanceHalf: 0.12 },
   },
   {
     id: 'wide_stance_sumo_leg_press',
@@ -5662,14 +5547,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Inner-Thigh Press',
       'Soft Lockout',
     ],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'leg_press',
-      equip: 'none',
-      stanceHalf: 0.34,
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'sled_leg_press', stanceHalf: 0.27, footUp: 0.04 },
   },
   {
     id: 'pause_leg_press',
@@ -5696,14 +5574,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Bouncing knees off the chest or shifting weight into the toes during the pause.',
     phaseLabels: ['3-Sec Lower', '2-Sec Deep Pause', 'Explosive Press', 'Soft Top'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      loopSec: 4.6,
-      posture: 'leg_press',
-      equip: 'none',
-      rom: 1.04,
-    },
+    motion: { family: 'lower', posture: 'sled_leg_press' },
   },
   {
     id: 'single_leg_leg_extension',
@@ -5730,14 +5601,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Exhale into the peak top quad contraction; inhale slowly on the eccentric lower.',
     commonMistake: 'Swinging the torso backward or kicking the pad explosively out of the bottom.',
     phaseLabels: ['3-Sec Lower', 'Full Knee Flexion', 'Smooth Extension', 'Peak Quad Squeeze'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'leg_extension',
-      equip: 'none',
-      sideMode: 'left',
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'machine_leg_extension', side: 'L' },
   },
   {
     id: 'iso_60_deg_leg_extension_hold',
@@ -5745,7 +5609,7 @@ export const LEGS_EXPANDED_SPECS = [
     aliases: [
       'patellar tendon leg extension iso',
       'mid-range leg extension hold',
-      'analgesic quad iso',
+      '60-degree quad iso',
     ],
     bodyPart: 'legs',
     equipment: 'machine',
@@ -5758,9 +5622,9 @@ export const LEGS_EXPANDED_SPECS = [
     isHold: true,
     tags: ['tendon', 'patellar-tendon', 'isometric', 'rehab', 'machine'],
     description:
-      'Clinically validated heavy mid-range isometric hold at 60 degrees of knee flexion to induce patellar tendon analgesia and build stiffness safely.',
+      'Heavy mid-range isometric hold at 60 degrees of knee flexion that loads the quads and patellar tendon without movement.',
     formCues: [
-      'Lift the pad to roughly 60 degrees of knee flexion—about halfway between bent and straight',
+      'Lift the pad to roughly 60 degrees of knee flexion—about a third of the way up from hanging',
       'Hold rock-solid constant quadriceps contraction for 30 to 45 seconds without drifting up or down',
       'Anchor hips tightly into the seat and keep shoulders relaxed throughout the sustained hold',
     ],
@@ -5773,14 +5637,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Steady Breathing',
       'Controlled Release',
     ],
-    motion: {
-      family: 'lower',
-      archetype: 'isometric_breathe',
-      posture: 'leg_extension',
-      equip: 'none',
-      isHold: true,
-      rom: 0.62,
-    },
+    motion: { family: 'lower', posture: 'machine_leg_extension', isHold: true, rom: 0.36 },
   },
   {
     id: 'eccentric_leg_extension',
@@ -5797,7 +5654,7 @@ export const LEGS_EXPANDED_SPECS = [
     unilateral: true,
     tags: ['eccentric', 'quads', 'tendon', 'hypertrophy', 'machine'],
     description:
-      'Overloaded eccentric leg extension lifting the pad with both legs and lowering slowly with one leg over four full seconds to supercharge quad and tendon capacity.',
+      'Overloaded eccentric leg extension lifting the pad with both legs and lowering slowly with one leg over four full seconds to overload the quads on the way down.',
     formCues: [
       'Extend the weight smoothly to the top using both legs together',
       'Release one leg cleanly off the roller and control a slow four-second descent on the single working leg',
@@ -5807,15 +5664,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Exhale on the two-leg lift; inhale slowly across the four-second single-leg lower.',
     commonMistake: 'Loading too heavy so the single leg loses control halfway through the descent.',
     phaseLabels: ['4-Sec Single Lower', 'Full Stretch', 'Two-Leg Lift', 'Top Transfer'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      loopSec: 4.8,
-      posture: 'leg_extension',
-      equip: 'none',
-      sideMode: 'left',
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'machine_leg_extension', twoUpOneDown: true, loopSec: 6.5 },
   },
   {
     id: 'single_leg_seated_leg_curl',
@@ -5832,7 +5681,7 @@ export const LEGS_EXPANDED_SPECS = [
     unilateral: true,
     tags: ['hypertrophy', 'hamstrings', 'stretched-position', 'unilateral', 'machine'],
     description:
-      'Unilateral seated leg curl training each hamstring from a long hip-flexed stretch position to eliminate side-to-side imbalances and protect sprint hamstrings.',
+      'Unilateral seated leg curl training each hamstring from a long hip-flexed stretch position to even out side-to-side strength.',
     formCues: [
       'Lock the thigh pad firmly over the working thigh and flex the ankle slightly upward',
       'Curl the heel smoothly underneath the seat into full peak hamstring contraction',
@@ -5842,14 +5691,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Exhale while curling the heel tightly back; inhale slowly on the eccentric stretch.',
     commonMistake: 'Lifting the hips forward out of the backrest during heavy reps.',
     phaseLabels: ['3-Sec Stretch', 'Full Long Extension', 'Crisp Single Curl', 'Peak Squeeze'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'leg_curl_seated',
-      equip: 'none',
-      sideMode: 'left',
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'machine_seated_curl', side: 'L' },
   },
   {
     id: 'single_leg_lying_leg_curl',
@@ -5875,14 +5717,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Exhale into full knee flexion; inhale smoothly during the controlled lowering.',
     commonMistake: 'Popping the hips up off the bench pad as the heel nears the glutes.',
     phaseLabels: ['3-Sec Lower', 'Full Extension', 'Smooth Single Curl', 'Peak Contraction'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'leg_curl_lying',
-      equip: 'none',
-      sideMode: 'left',
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'machine_lying_curl', side: 'L' },
   },
   {
     id: 'eccentric_lying_leg_curl',
@@ -5899,7 +5734,7 @@ export const LEGS_EXPANDED_SPECS = [
     unilateral: true,
     tags: ['eccentric', 'hamstrings', 'tendon', 'sprint-resilience', 'machine'],
     description:
-      'Supramaximal eccentric prone curl flexing the roller up with both legs and resisting a slow four-second descent on one leg to bulletproof hamstring resilience.',
+      'Supramaximal eccentric prone curl flexing the roller up with both legs and resisting a slow four-second descent on one leg to overload the hamstrings on the way down.',
     formCues: [
       'Curl the roller cleanly toward the glutes using both legs together with hips pinned down',
       'Transfer full load onto one leg at peak flexion and resist smoothly down over four full seconds',
@@ -5910,15 +5745,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Losing control during the final 30 degrees of straightening where hamstrings are most vulnerable.',
     phaseLabels: ['4-Sec Single Lower', 'Full Length', 'Two-Leg Curl', 'Top Transfer'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      loopSec: 4.8,
-      posture: 'leg_curl_lying',
-      equip: 'none',
-      sideMode: 'left',
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'machine_lying_curl', twoUpOneDown: true, loopSec: 6.5 },
   },
   {
     id: 'isometric_lying_leg_curl_hold',
@@ -5935,7 +5762,7 @@ export const LEGS_EXPANDED_SPECS = [
     isHold: true,
     tags: ['tendon', 'hamstrings', 'isometric', 'rehab', 'machine'],
     description:
-      'Sustained mid-range prone hamstring isometric hold building heavy tendon load tolerance and neural recruitment without dynamic shear.',
+      'Sustained mid-range prone hamstring isometric hold building hamstring strength at one joint angle.',
     formCues: [
       'Curl the roller to roughly 45 degrees of knee flexion with hips pressed firmly into the bench',
       'Hold completely still for 30 to 45 seconds while maintaining smooth continuous hamstring tension',
@@ -5944,14 +5771,7 @@ export const LEGS_EXPANDED_SPECS = [
     breathingCue: 'Breathe calmly and evenly across the full isometric hold.',
     commonMistake: 'Hunching the shoulders or lifting the pelvis off the pad as fatigue rises.',
     phaseLabels: ['Set 45-Deg Curl', 'Sustain Tension', 'Calm Breathing', 'Slow Release'],
-    motion: {
-      family: 'lower',
-      archetype: 'isometric_breathe',
-      posture: 'leg_curl_lying',
-      equip: 'none',
-      isHold: true,
-      rom: 0.55,
-    },
+    motion: { family: 'lower', posture: 'machine_lying_curl', isHold: true, rom: 0.4 },
   },
   {
     id: 'banded_seated_hamstring_curl',
@@ -5967,7 +5787,7 @@ export const LEGS_EXPANDED_SPECS = [
     tempo: '2-0-1-1',
     tags: ['beginner', 'hamstrings', 'bands', 'home-gym', 'blood-flow'],
     description:
-      'High-rep seated resistance-band leg curl flushing the hamstrings with accommodating tension and zero joint stress for home training or rehab.',
+      'High-rep seated resistance-band leg curl flushing the hamstrings with light, rising tension for home training.',
     formCues: [
       'Anchor a heavy loop band low in front of a sturdy box or bench and loop it behind both heels',
       'Sit tall and pull heels sharply back underneath the bench against climbing band tension',
@@ -5981,13 +5801,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Band-Resisted Pull',
       'Under-Bench Squeeze',
     ],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'leg_curl_seated',
-      equip: 'band_floor',
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'band_seated_curl' },
   },
   {
     id: 'banded_prone_hamstring_curl',
@@ -6005,7 +5819,7 @@ export const LEGS_EXPANDED_SPECS = [
     description:
       'Floor-based lying resistance-band hamstring curl mimicking the prone curl machine with escalating peak-contraction tension.',
     formCues: [
-      'Lie face down with a low-anchored resistance band secured cleanly around one or both ankles',
+      'Lie face down with a low-anchored resistance band secured cleanly around both ankles',
       'Keep hip bones pressed firmly into the mat while curling heels smoothly toward the glutes',
       'Pause briefly at full knee flexion and lower slowly without snapping the band slack',
     ],
@@ -6013,13 +5827,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Exhale into peak knee flexion; inhale smoothly as heels return toward the floor.',
     commonMistake: 'Rocking the pelvis off the mat as band resistance climbs near the glutes.',
     phaseLabels: ['Controlled Extend', 'Floor Hover', 'Elastic Curl', 'Glute-Heel Squeeze'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'leg_curl_lying',
-      equip: 'band_floor',
-      rom: 0.96,
-    },
+    motion: { family: 'lower', posture: 'band_prone_curl' },
   },
   {
     id: 'stability_ball_single_leg_curl',
@@ -6046,13 +5854,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Exhale strongly while curling the ball in; inhale calmly during the controlled rollout.',
     commonMistake: 'Letting the hips drop low during the curl, turning it into a passive slide.',
     phaseLabels: ['3-Sec Rollout', 'Extended Bridge', 'Single-Leg Curl In', 'High-Hip Peak'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'glute_bridge_single',
-      equip: 'none',
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'ball_leg_curl' },
   },
   {
     id: 'floor_hamstring_walkout',
@@ -6078,14 +5880,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Taking giant rushed steps or letting the glutes drop onto the mat at full reach.',
     phaseLabels: ['Walk Heels Out', 'Long-Lever Bridge', 'Walk Heels In', 'High Bridge Reset'],
-    motion: {
-      family: 'lower',
-      archetype: 'strength_controlled',
-      loopSec: 4.2,
-      posture: 'glute_bridge',
-      equip: 'none',
-      rom: 0.92,
-    },
+    motion: { family: 'lower', posture: 'hamstring_walkout', loopSec: 7 },
   },
   {
     id: 'standing_banded_hip_abduction',
@@ -6969,7 +6764,7 @@ export const LEGS_EXPANDED_SPECS = [
     tempo: '4-0-1-0',
     tags: ['tendon', 'proximal-hamstring', 'eccentric', 'rehab', 'bodyweight'],
     description:
-      'Controlled supine eccentric hamstring slide extending the heels slowly outward over four seconds from a high bridge to build proximal hamstring tendon capacity.',
+      'Controlled supine eccentric hamstring slide extending the heels slowly outward over four seconds from a high bridge to build hamstring strength at long lengths.',
     formCues: [
       'Bridge hips high with heels resting on floor sliders or a towel on a smooth surface',
       'Slide heels slowly forward over four full seconds until legs reach full straight extension just above the floor',
@@ -6983,14 +6778,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Full Straight Extension',
       'Reset Pull-In',
     ],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      loopSec: 4.8,
-      posture: 'glute_bridge',
-      equip: 'none',
-      rom: 0.96,
-    },
+    motion: { family: 'lower', posture: 'hamstring_slide', loopSec: 7 },
   },
   {
     id: 'iso_90_90_single_leg_hamstring_bridge',
@@ -7012,7 +6800,7 @@ export const LEGS_EXPANDED_SPECS = [
     unilateral: true,
     tags: ['tendon', 'proximal-hamstring', 'isometric', 'rehab', 'plyo-box'],
     description:
-      'Clinical 90/90 single-leg heel-elevated bridge hold loading the proximal hamstring tendon cleanly in mid-range without compressive hip-flexion irritation.',
+      '90/90 single-leg heel-elevated bridge hold loading the hamstrings and their upper tendon in mid-range without movement.',
     formCues: [
       'Place one heel atop a plyo box with hip and knee both bent at 90 degrees and free knee tucked softly',
       'Drive the working heel straight downward into the box to hover the hips smoothly off the mat',
@@ -7026,14 +6814,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Sustain Proximal Tension',
       'Controlled Lower',
     ],
-    motion: {
-      family: 'lower',
-      archetype: 'isometric_breathe',
-      posture: 'glute_bridge_single',
-      equip: 'none',
-      isHold: true,
-      rom: 0.96,
-    },
+    motion: { family: 'lower', posture: 'hamstring_hold', box: true, isHold: true },
   },
   {
     id: 'iso_long_lever_hamstring_bridge',
@@ -7066,14 +6847,7 @@ export const LEGS_EXPANDED_SPECS = [
     commonMistake:
       'Bending the knee past 60 degrees, shifting work away from the distal and long-head hamstrings.',
     phaseLabels: ['Extend Long Lever', 'Drive Heel Down', 'Hold Sprint-Angle Iso', 'Soft Release'],
-    motion: {
-      family: 'lower',
-      archetype: 'isometric_breathe',
-      posture: 'glute_bridge_single',
-      equip: 'none',
-      isHold: true,
-      rom: 0.82,
-    },
+    motion: { family: 'lower', posture: 'hamstring_hold', isHold: true },
   },
   {
     id: 'hsr_single_leg_hamstring_curl',
@@ -7090,7 +6864,7 @@ export const LEGS_EXPANDED_SPECS = [
     unilateral: true,
     tags: ['tendon', 'hamstrings', 'hsr', 'unilateral', 'machine'],
     description:
-      'Heavy Slow Resistance single-leg seated hamstring curl applying strict six-second reps in hip flexion to remodel proximal and mid-belly hamstring tendons.',
+      'Heavy Slow Resistance single-leg seated hamstring curl using strict six-second reps with the hips flexed to load the hamstrings at length.',
     formCues: [
       'Secure the lap pad tight over the working thigh and flex the ankle lightly',
       'Curl the roller smoothly backward over three full seconds to peak contraction',
@@ -7100,15 +6874,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Exhale evenly over the three-second curl; inhale slowly across the three-second extension.',
     commonMistake: 'Jerking the weight stack off the rest instead of starting smoothly.',
     phaseLabels: ['3-Sec HSR Stretch', 'Long-Length Bottom', '3-Sec HSR Curl', 'Shortened Peak'],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      loopSec: 6.0,
-      posture: 'leg_curl_seated',
-      equip: 'none',
-      sideMode: 'left',
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'machine_seated_curl', side: 'L' },
   },
   {
     id: 'eccentric_reverse_nordic_lower',
@@ -7854,7 +7620,7 @@ export const LEGS_EXPANDED_SPECS = [
     unilateral: true,
     tags: ['hypertrophy', 'tendon', 'calves', 'unilateral', 'machine'],
     description:
-      'Unilateral sled calf press isolating one Achilles tendon and gastrocnemius under heavy, easily scaled resistance with zero spinal loading.',
+      'Unilateral sled calf press isolating one calf under heavy, easily scaled resistance with zero spinal loading.',
     formCues: [
       'Place the ball of one foot securely near the bottom edge of the leg-press sled with knee nearly straight',
       'Allow the sled to push the foot slowly into full dorsiflexion over three seconds and pause cleanly',
@@ -7869,14 +7635,7 @@ export const LEGS_EXPANDED_SPECS = [
       'Single-Foot Press',
       'Peak Plantarflexion',
     ],
-    motion: {
-      family: 'lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'leg_press',
-      equip: 'none',
-      sideMode: 'left',
-      rom: 0.34,
-    },
+    motion: { family: 'lower', posture: 'sled_calf_press', side: 'L' },
   },
   {
     id: 'single_leg_wall_tibialis_raise',

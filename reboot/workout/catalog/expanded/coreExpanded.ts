@@ -368,7 +368,7 @@ export const CORE_EXPANDED_SPECS = [
     phaseLabels: ['Plant Palms', 'Drive Hips Up', 'Hold Rigid Line', 'Lower Smoothly'],
     focusY: 0.46,
     cameraRadius: 3.2,
-    motion: { family: 'lower', posture: 'glute_bridge', equip: 'none', isHold: true },
+    motion: { family: 'lower', posture: 'reverse_plank', isHold: true },
   },
   {
     id: 'reverse_plank_march',
@@ -396,12 +396,7 @@ export const CORE_EXPANDED_SPECS = [
     phaseLabels: ['Set Reverse Plank', 'Lift Heel', 'Hold Pelvis Level', 'Alternate Side'],
     focusY: 0.46,
     cameraRadius: 3.2,
-    motion: {
-      family: 'lower',
-      posture: 'glute_bridge_single',
-      equip: 'none',
-      sideMode: 'alternating',
-    },
+    motion: { family: 'lower', posture: 'reverse_plank', loopSec: 6 },
   },
   {
     id: 'weighted_forearm_plank',

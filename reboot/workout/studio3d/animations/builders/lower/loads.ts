@@ -69,6 +69,8 @@ export type LowerLoad =
   | 'band_neck'
   | 'band_anchor'
   | 'cable_rope'
+  /** One dumbbell lying across the hips. */
+  | 'lap_dumbbell'
   | 'trap_bar'
   | 'landmine_chest'
   | 'landmine_shoulder';

@@ -16,6 +16,7 @@ import {
   setFoot,
   standHeight,
   trunkPose,
+  type Phase,
   v,
 } from '@/reboot/workout/studio3d/animations/builders/lower/shared';
 
@@ -191,7 +192,7 @@ export function evalWalkingLunge(spec: LowerSpec, ctx: ExerciseAnimContext) {
   applyLoad(eq, pose, spec.load ?? 'hands_on_hips', { side: spec.side });
 
   const t = (ctx.cycle01 * 2) % 1;
-  const phaseIndex = t < 0.36 ? 0 : t < 0.58 ? 1 : t < 0.86 ? 2 : 3;
+  const phaseIndex: Phase = t < 0.36 ? 0 : t < 0.58 ? 1 : t < 0.86 ? 2 : 3;
   return { pose, phaseIndex: phaseIndex, contraction01: 1 - height, cycle01: t };
 }
 
@@ -208,7 +209,7 @@ export function evalLateralLunge(spec: LowerSpec, ctx: ExerciseAnimContext) {
     setFoot(pose, 'L', v(0.5, 0, 0.04), v(0.08, 0, 1), v(0.12, 0.1, 1));
     setFoot(pose, 'R', v(-0.5, 0, 0.04), v(-0.08, 0, 1), v(-0.12, 0.1, 1));
     applyLoad(eq, pose, 'reach', { depth: 1 });
-    const phaseIndex = t < 0.17 ? 0 : t < 0.33 ? 1 : t < 0.67 ? 2 : t < 0.9 ? 3 : 2;
+    const phaseIndex: Phase = t < 0.17 ? 0 : t < 0.33 ? 1 : t < 0.67 ? 2 : t < 0.9 ? 3 : 2;
     return {
       pose,
       phaseIndex: phaseIndex,
@@ -246,7 +247,7 @@ export function evalCossack(spec: LowerSpec, ctx: ExerciseAnimContext) {
   const half = (ctx.cycle01 * 2) % 1;
   const s = ctx.cycle01 < 0.5 ? 1 : -1;
   const d = half < 0.4 ? during(half, 0, 0.4) : half < 0.56 ? 1 : 1 - during(half, 0.56, 0.94);
-  const phaseIndex = half < 0.38 ? 0 : half < 0.57 ? 1 : half < 0.9 ? 2 : 3;
+  const phaseIndex: Phase = half < 0.38 ? 0 : half < 0.57 ? 1 : half < 0.9 ? 2 : 3;
   const wide = 0.56;
   const pose = trunkPose(
     lerp(standHeight(wide, 0.03), 0.36, d),
@@ -305,7 +306,7 @@ export function evalPendulumLunge(spec: LowerSpec, ctx: ExerciseAnimContext) {
     v(0, 0.1 - 0.95 * behind, 1 - 0.5 * behind),
   );
   applyLoad(eq, pose, spec.load ?? 'hands_on_hips', {});
-  const phaseIndex = t < 0.34 ? 0 : t < 0.57 ? 1 : t < 0.86 ? 2 : 3;
+  const phaseIndex: Phase = t < 0.34 ? 0 : t < 0.57 ? 1 : t < 0.86 ? 2 : 3;
   return {
     pose,
     phaseIndex: phaseIndex,

@@ -8,6 +8,8 @@ import {
 import { solveRig } from '@/reboot/workout/studio3d/rigSolver';
 import { FOOT_DIMS, RIG_DIMS, type RigPose, type Side } from '@/reboot/workout/studio3d/rigTypes';
 
+export type Phase = 0 | 1 | 2 | 3;
+
 export const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** A direction, normalised. */
 export const dir = (x: number, y: number, z: number) => v(x, y, z).normalize();

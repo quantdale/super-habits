@@ -44,6 +44,27 @@ import {
   evalSwing,
 } from '@/reboot/workout/studio3d/animations/builders/lower/hinges';
 
+import {
+  evalBallCurl,
+  evalBridgeMarch,
+  evalGluteBridge,
+  evalHamstringHold,
+  evalHamstringSlide,
+  evalHamstringWalkout,
+  evalHipThrust,
+  evalReversePlank,
+} from '@/reboot/workout/studio3d/animations/builders/lower/bridges';
+
+import {
+  evalBandProneCurl,
+  evalBandSeatedCurl,
+  evalLegExtension,
+  evalLegPress,
+  evalLyingLegCurl,
+  evalSeatedLegCurl,
+  evalSledCalfPress,
+} from '@/reboot/workout/studio3d/animations/builders/lower/machines';
+
 const EVALUATORS = {
   squat: evalSquat,
   landmine_sumo_squat: evalLandmineHang,
@@ -77,6 +98,21 @@ const EVALUATORS = {
   seated_good_morning: evalSeatedGoodMorning,
   pull_through: evalPullThrough,
   kettlebell_swing: evalSwing,
+  bench_hip_thrust: evalHipThrust,
+  floor_bridge: evalGluteBridge,
+  bridge_march: evalBridgeMarch,
+  ball_leg_curl: evalBallCurl,
+  hamstring_walkout: evalHamstringWalkout,
+  hamstring_slide: evalHamstringSlide,
+  hamstring_hold: evalHamstringHold,
+  reverse_plank: evalReversePlank,
+  sled_leg_press: evalLegPress,
+  sled_calf_press: evalSledCalfPress,
+  machine_leg_extension: evalLegExtension,
+  machine_seated_curl: evalSeatedLegCurl,
+  machine_lying_curl: evalLyingLegCurl,
+  band_seated_curl: evalBandSeatedCurl,
+  band_prone_curl: evalBandProneCurl,
 };
 
 export type LowerPosture = keyof typeof EVALUATORS;
@@ -124,6 +160,14 @@ export type LowerSpec = {
   heavy?: boolean;
   /** Rises onto the toes at the top of the hip snap. */
   heelPop?: boolean;
+  /** The other foot rests on its heel a little ahead. */
+  stagger?: boolean;
+  /** Soles together, knees wide. */
+  frog?: boolean;
+  /** Feet above (+) or below (-) the middle of the leg press plate, in metres. */
+  footUp?: number;
+  /** Both legs lift, the left one lowers alone. */
+  twoUpOneDown?: boolean;
   /** Bands from the bar ends to the floor. */
   barBands?: boolean;
 };

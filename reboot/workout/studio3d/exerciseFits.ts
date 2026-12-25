@@ -1277,12 +1277,45 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     footL: [0.06, 0, 0.03],
     footR: [-0.06, 0, 0.03],
   },
-  dumbbell_glute_bridge: {
-    pelvis: [0, -0.008, 0.015],
+  single_leg_barbell_hip_thrust: {
+    handR: [0, 0.053, 0],
+    chest: [0, 0.023, 0],
+    pelvis: [0, 0, -0.001],
   },
-  dumbbell_frog_pump: {
-    pelvis: [0, 0, 0.03],
-    chest: [0, -0.023, 0.03],
+  dumbbell_hip_thrust: {
+    handL: [-0.037, 0.06, 0],
+    handR: [0.037, 0.06, 0],
+    footL: [0, 0, 0.03],
+    footR: [0, 0, 0.03],
+    chest: [0, 0.022, 0.015],
+    pelvis: [0, 0, 0.015],
+  },
+  pause_barbell_hip_thrust: {
+    pelvis: [0, -0.03, 0.015],
+    chest: [0, -0.008, 0.015],
+    handL: [0.008, 0, 0],
+    handR: [-0.008, 0, 0],
+  },
+  b_stance_hip_thrust: {
+    handR: [0, 0.053, 0],
+    chest: [0, 0.023, 0],
+    pelvis: [0, 0, -0.001],
+  },
+  barbell_glute_bridge: {
+    pelvis: [0, 0, 0.015],
+    chest: [0, 0.023, 0.008],
+    handL: [-0.006, 0.015, 0],
+    handR: [0.006, 0.015, 0],
+  },
+  dumbbell_glute_bridge: {
+    pelvis: [0, 0, 0.023],
+    chest: [0, 0.015, 0.03],
+    handL: [0, 0.06, 0],
+    handR: [0, 0.06, 0],
+  },
+  banded_glute_bridge: {
+    kneeL: [0.45, 0, 0],
+    kneeR: [-0.45, 0, 0],
   },
   isometric_lying_leg_curl_hold: {
     footL: [0, -0.015, 0],
@@ -1290,6 +1323,9 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   },
   eccentric_only_nordic_lower: {
     pelvis: [0, 0.015, 0],
+  },
+  iso_90_90_single_leg_hamstring_bridge: {
+    footR: [0, 0.038, 0],
   },
   hsr_standing_barbell_calf_raise: {
     pelvis: [0, 0, -0.03],
