@@ -16,8 +16,10 @@ import {
   mix,
   on,
   pressWaves,
+  shiftPose,
   shoulderAt,
   SIDES,
+  turnPose,
   v,
   type Side,
   type Sides,
@@ -37,8 +39,12 @@ export type MachinePushSpec = {
   sides?: Extract<Sides, 'both' | 'right' | 'alternate'>;
   /** Vertical handles with the palms facing each other. */
   neutral?: boolean;
-  /** Keeps the handles still in the squeezed position. */
-  hold?: boolean;
+  /** Keeps the handles still: squeezed together, or just off the bottom stop. */
+  hold?: boolean | 'bottom';
+  /** Works only this part of the stroke, from 0 (stretch) to 1 (squeeze). */
+  range?: readonly [number, number];
+  /** Turns the body in the seat, in radians; positive turns toward the left. */
+  turned?: number;
 };
 
 /** Start of the stroke as an offset from the shoulder, and the direction of the locked arm. */
@@ -62,9 +68,18 @@ export function createMachinePushEvaluator(spec: MachinePushSpec): ExerciseEvalu
     mach.chestPad.visible = false;
     const pose = makeSeatedBase(0.6, 0.025, -0.055, 0.44, 0.2);
     for (const side of SIDES) pose[`foot${side}`].y = 0.054;
+    if (spec.turned) {
+      const seat = pose.pelvis.clone();
+      shiftPose(pose, seat.clone().negate());
+      turnPose(pose, spec.turned);
+      shiftPose(pose, seat);
+    }
+    const [least, most] = spec.range ?? [0, 1];
     for (const side of SIDES) {
       const idle = sides === 'right' && side === 'L';
-      placeHand(pose, side, idle ? 0 : p[side]);
+      const press = spec.hold ? 0.06 + 0.004 * breath(cycle01) : mix(least, most, p[side]);
+      if (idle && spec.turned) pose.handL.set(0.34, 0.97, 0.2);
+      else placeHand(pose, side, idle ? 0 : press);
     }
     const grips = { L: pose.handL.clone(), R: pose.handR.clone() };
     positionSeatedMachineArms(mach, grips.L, grips.R, 'chest_press');
@@ -77,6 +92,8 @@ export function createMachinePushEvaluator(spec: MachinePushSpec): ExerciseEvalu
       }
       // Handles turned fore and aft, their brackets running forward to the lever
       arm.rotation.y = -s * (Math.PI / 2);
+      // The hand holds the near end, so the forearm behind it stays clear of the handle
+      if (machine === 'chest') arm.position.z += 0.05;
       gripWithThumb(pose, side, machine === 'dip' ? v(0, 0, 1) : v(0, 0, -1));
       positionSegmentBetween(
         mach[`strut${side}`],
@@ -130,12 +147,19 @@ function restOnThigh(pose: RigPose, side: Side) {
 
 const PEC_ARM = 0.44;
 
-function createPecDeck({ sides = 'both', hold }: MachinePushSpec): ExerciseEvaluator {
-  return ({ eq, depth, phaseIndex, cycle01 }) => {
+function createPecDeck({
+  sides = 'both',
+  hold,
+  range = [0, 1],
+}: MachinePushSpec): ExerciseEvaluator {
+  return (ctx) => {
+    const { eq, cycle01 } = ctx;
+    const p = pressWaves(ctx, sides, 'locked');
     const deck = eq.use('pecDeck');
     const pose = makeSeatedBase(0.58, 0.14, 0.005, 0.54, 0.2);
     for (const side of SIDES) pose[`foot${side}`].y = 0.056;
-    const squeeze = hold ? 0.95 + 0.006 * breath(cycle01) : 1 - depth;
+    const at = (side: Side) =>
+      hold ? 0.95 + 0.006 * breath(cycle01) : mix(range[0], range[1], p[side]);
     const single = sides === 'right';
     const place = (side: Side, sweep: number) => {
       const s = side === 'L' ? 1 : -1;
@@ -149,10 +173,10 @@ function createPecDeck({ sides = 'both', hold }: MachinePushSpec): ExerciseEvalu
       pose[`elbowPole${side}`].copy(on(side, v(0.75, -0.35, -0.56))).normalize();
     };
     // One arm alone can carry its handle past the middle
-    place('R', mix(0.94, single ? -0.62 : -0.24, squeeze));
-    place('L', single ? 0.94 : mix(0.94, -0.24, squeeze));
+    place('R', mix(0.94, single ? -0.62 : -0.24, at('R')));
+    place('L', single ? 0.94 : mix(0.94, -0.24, at('L')));
     if (single) restOnThigh(pose, 'L');
-    return { pose, phaseIndex, contraction01: squeeze, cycle01 };
+    return { pose, phaseIndex: p.phase, contraction01: (at('L') + at('R')) / 2, cycle01 };
   };
 }
 

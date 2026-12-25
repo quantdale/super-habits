@@ -4,6 +4,10 @@ import {
   type HorizontalPushSpec,
 } from '@/reboot/workout/studio3d/animations/builders/push/horizontal';
 import {
+  createFrontLoadPushEvaluator,
+  type FrontLoadPushSpec,
+} from '@/reboot/workout/studio3d/animations/builders/push/frontLoad';
+import {
   createMachinePushEvaluator,
   type MachinePushSpec,
 } from '@/reboot/workout/studio3d/animations/builders/push/machines';
@@ -47,6 +51,7 @@ export type PushMotionSpec =
   | OverheadPushSpec
   | LandminePushSpec
   | HorizontalPushSpec
+  | FrontLoadPushSpec
   | MachinePushSpec
   | PushUpSpec
   | PlyoPushUpSpec
@@ -66,6 +71,8 @@ export function createPushEvaluator(spec: PushMotionSpec): ExerciseEvaluator {
       return createOverheadPushEvaluator(spec);
     case 'landmine':
       return createLandminePushEvaluator(spec);
+    case 'front_load':
+      return createFrontLoadPushEvaluator(spec);
     case 'horizontal':
       return createHorizontalPushEvaluator(spec);
     case 'machine':

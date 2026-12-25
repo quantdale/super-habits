@@ -372,3 +372,24 @@ export function wearSling(eq: EquipmentSet, pose: RigPose) {
     [r, at.R.clone().add(edge).add(rise)],
   ]);
 }
+
+/** Turns a finished pose about the vertical axis; positive turns toward the left. */
+export function turnPose(pose: RigPose, angle: number) {
+  const up = new THREE.Vector3(0, 1, 0);
+  const seen = new Set<THREE.Vector3>();
+  for (const value of Object.values(pose)) {
+    if (!(value instanceof THREE.Vector3) || seen.has(value)) continue;
+    seen.add(value);
+    value.applyAxisAngle(up, angle);
+  }
+}
+
+/** Holds a steel mace level across the body, its ball hanging out past the left hand. */
+export function holdMaceLevel(eq: EquipmentSet, pose: RigPose) {
+  const kit = showPressArmKit(eq.use('pressArmKit'), ['maceL']);
+  const along = pose.handL.clone().sub(pose.handR).normalize();
+  kit.maceL.position.copy(pose.handR);
+  kit.maceL.quaternion.setFromUnitVectors(v(0, 1, 0), along);
+  pose.handGripAxisL = along;
+  pose.handGripAxisR = along.clone();
+}

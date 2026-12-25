@@ -2601,60 +2601,41 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     pelvis: [0, -0.015, 0],
     chest: [0, -0.015, 0],
   },
+  landmine_explosive_step_chest_punch: {
+    chest: [0.015, 0.007, -0.045],
+    pelvis: [0.015, 0, 0],
+  },
   kettlebell_crush_squeeze_floor_press: {
     handL: [0.015, 0, 0],
     handR: [-0.015, 0, 0],
   },
-  med_ball_kneeling_explosive_chest_pass: {
-    chest: [0, 0.007, -0.06],
+  seated_high_to_low_cable_chest_press: {
+    pelvis: [0, 0.015, 0.045],
   },
-  med_ball_half_kneeling_chest_pass: {
-    chest: [0, 0.007, -0.06],
+  seated_low_to_high_cable_chest_press: {
+    pelvis: [0, 0.045, 0.045],
+    chest: [0, 0.03, -0.03],
   },
-  med_ball_seated_wall_chest_shot: {
-    chest: [0, 0.03, -0.06],
-    head: [0, -0.053, 0],
-    pelvis: [0, 0.023, 0.015],
+  seated_mid_cable_converging_press: {
+    pelvis: [0, 0.015, 0.045],
   },
   seated_single_arm_cable_chest_press: {
-    footL: [0, 0.06, 0.038],
-    footR: [0, 0.06, 0.038],
+    pelvis: [0, 0.015, 0.045],
   },
   seated_single_arm_cable_chest_fly: {
-    footL: [0, 0.06, 0.038],
-    footR: [0, 0.06, 0.038],
+    pelvis: [0, 0.015, 0.045],
   },
   half_kneeling_single_arm_cable_fly: {
     elbowL: [0, 0.38, 0],
     pelvis: [-0.03, -0.008, 0.022],
     chest: [-0.03, 0.007, 0.007],
   },
-  half_kneeling_dual_cable_chest_press: {
-    chest: [0, 0, 0.031],
-  },
   decline_bench_cable_chest_fly: {
     pelvis: [0, 0, 0.03],
     chest: [0, 0, 0.015],
   },
   cross_body_single_arm_low_cable_adduction: {
-    pelvis: [-0.015, -0.03, 0.06],
-    chest: [-0.015, -0.015, 0],
-    footL: [0.008, 0, 0.045],
-  },
-  cross_body_single_arm_mid_cable_adduction: {
-    elbowL: [0, 0.38, 0],
-    pelvis: [-0.03, -0.008, 0.022],
-    chest: [-0.03, 0.007, 0.007],
-  },
-  pec_tendon_mid_abduction_band_iso: {
-    pelvis: [0, -0.023, 0],
-    chest: [0, -0.038, 0],
-    elbowL: [-0.6, 0, 0],
-    elbowR: [0.6, 0, 0],
-  },
-  serratus_standing_band_scapular_punch: {
-    elbowL: [-0.3, 0, 0],
-    elbowR: [0.3, 0, 0],
+    elbowR: [0.15, 0, 0],
   },
   ring_commando_pull_up: {
     elbowR: [0, 0.45, 0],
@@ -2728,6 +2709,11 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   side_lying_supraspinatus_abduction_30: {
     pelvis: [0, 0, 0.016],
     chest: [0, -0.007, 0.031],
+  },
+  strongman_circus_dumbbell_press: {
+    pelvis: [0, 0, -0.053],
+    chest: [0, -0.03, 0.06],
+    handR: [-0.023, 0, 0],
   },
   wrist_height_cuffed_cable_lateral: {
     elbowR: [0, 0.3, 0],
@@ -3128,10 +3114,88 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     handR: [-0.053, 0, 0],
     chest: [0, 0.008, 0],
   },
+  standing_braced_clavicular_30_cable_press_around: {
+    pelvis: [0, 0, -0.023],
+    elbowR: [-0.6, 0, 0],
+  },
+  seated_upright_bench_clavicular_30_press_around: {
+    pelvis: [0, 0.023, 0.06],
+    elbowR: [-0.53, 0, 0],
+  },
+  seated_upright_bench_sternal_cable_press_around: {
+    pelvis: [0, 0.023, 0.06],
+  },
+  seated_upright_bench_costal_cable_press_around: {
+    pelvis: [0, 0.03, 0.053],
+  },
+  half_kneeling_braced_clavicular_cable_press_around: {
+    elbowR: [-0.46, 0, 0],
+  },
+  cuffed_seated_upright_bench_sternal_pec_fly: {
+    pelvis: [0, 0.015, 0.045],
+  },
+  bench_braced_75_deg_dual_clavicular_cable_press: {
+    pelvis: [0, 0.015, 0.045],
+    elbowL: [0, 0.3, 0],
+    elbowR: [0, 0.3, 0],
+  },
+  bench_braced_80_deg_upright_sternal_cable_press: {
+    pelvis: [0, 0.015, 0.045],
+  },
+  bench_braced_80_deg_high_pulley_costal_cable_press: {
+    pelvis: [0, 0.015, 0.045],
+  },
   bench_braced_incline_lengthened_partial_cable_fly: {
     footL: [0.03, 0, 0],
     footR: [-0.03, 0, 0],
     elbowL: [-0.46, 0, 0],
     elbowR: [0.46, 0, 0],
+  },
+  seated_backrest_braced_low_to_high_clavicular_fly: {
+    pelvis: [0, 0.015, 0.045],
+    elbowL: [0.45, 0, 0],
+    elbowR: [-0.45, 0, 0],
+  },
+  seated_backrest_braced_high_to_low_costal_fly: {
+    pelvis: [0, 0.015, 0.045],
+  },
+  standing_staggered_clavicular_30_dual_cable_press: {
+    elbowL: [0.38, 0, 0],
+    elbowR: [-0.38, 0, 0],
+  },
+  side_angled_cross_body_converging_machine_press: {
+    pelvis: [0.045, 0, 0.03],
+    chest: [0.045, -0.007, 0],
+  },
+  half_kneeling_band_serratus_uppercut_protraction: {
+    elbowR: [-0.08, 0.53, 0.25],
+  },
+  high_incline_75deg_smith_machine_shoulder_press: {
+    pelvis: [0, 0.015, 0.045],
+  },
+  bench_braced_single_arm_low_cable_shoulder_press: {
+    pelvis: [0, 0.015, 0.045],
+  },
+  side_seated_single_arm_converging_machine_press: {
+    pelvis: [0, 0, 0.023],
+    chest: [0, -0.007, 0.03],
+  },
+  double_mace_parallel_torch_overhead_press: {
+    elbowL: [-0.08, 0.38, -0.83],
+    elbowR: [0.08, 0.38, -0.83],
+    chest: [0, 0.022, -0.044],
+    pelvis: [0, 0.015, 0],
+  },
+  double_mace_seesaw_spear_overhead_press: {
+    elbowL: [-0.08, 0.38, -0.83],
+    elbowR: [0.08, 0.38, -0.83],
+    chest: [0, 0.022, -0.044],
+    pelvis: [0, 0.015, 0],
+  },
+  steel_mace_half_kneeling_spear_overhead_press: {
+    pelvis: [-0.023, 0.015, -0.06],
+    chest: [-0.023, 0.03, -0.045],
+    elbowR: [-0.53, 0, 0],
+    footL: [0, 0.008, -0.015],
   },
 };
