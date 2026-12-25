@@ -656,36 +656,31 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     handR: [-0.067, 0, 0],
   },
   single_arm_low_to_high_cable_fly: {
-    pelvis: [0.03, -0.045, 0.06],
-    chest: [0.03, -0.031, -0.023],
-    footL: [0.045, 0, 0.075],
+    elbowR: [0.23, 0, 0],
   },
-  single_arm_mid_cable_fly: {
-    elbowR: [0, 0.45, 0],
-    pelvis: [0.037, 0, -0.007],
-    chest: [0.037, 0.015, 0],
-    footR: [0.023, 0, 0],
+  half_kneeling_single_arm_cable_press: {
+    pelvis: [0, 0.045, 0],
+    chest: [0, 0.06, 0],
+    elbowR: [0.6, 0.68, 0],
   },
-  tall_kneeling_dual_cable_press: {
-    chest: [0, 0, 0.03],
+  standing_banded_chest_press: {
+    elbowL: [0.38, 0, 0],
+    elbowR: [-0.38, 0, 0],
   },
   split_stance_banded_chest_press: {
-    elbowL: [-0.45, 0, 0],
-    elbowR: [0.45, 0, 0],
+    chest: [0, 0.045, -0.007],
+    pelvis: [0, 0.03, 0.023],
+    footR: [0, 0.03, 0.008],
   },
   single_arm_banded_chest_press: {
-    elbowR: [-0.08, 0, 0],
-    chest: [0.015, 0.015, 0],
-    pelvis: [0.015, 0, 0],
-    footR: [0.015, 0, 0],
+    elbowR: [0, 0.15, 0],
+    pelvis: [-0.007, 0.008, 0],
+    chest: [-0.007, 0.023, 0],
   },
   standing_banded_chest_fly: {
-    pelvis: [0.001, -0.038, 0],
-    chest: [0.001, -0.053, 0],
-    elbowL: [-0.6, 0, 0],
-    elbowR: [0.6, 0, 0],
-    footL: [0, 0, 0.017],
-    footR: [0, 0, -0.016],
+    pelvis: [0, -0.053, -0.046],
+    chest: [0, -0.076, 0.007],
+    footL: [0, 0, 0.053],
   },
   close_grip_chin_up: {
     elbowL: [0, 0.53, 0],
@@ -806,14 +801,12 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     handR: [-0.06, 0, 0],
   },
   banded_serratus_punch: {
-    elbowL: [-0.23, 0, 0],
-    elbowR: [0.23, 0, 0],
+    pelvis: [0, -0.03, -0.082],
+    chest: [0, -0.06, -0.007],
   },
   cable_serratus_punch: {
-    elbowR: [0, 0.6, 0],
-    chest: [0.015, 0.015, 0],
-    pelvis: [0.015, 0, 0],
-    footR: [0.015, 0, 0],
+    chest: [0, 0, 0.03],
+    elbowR: [0.3, -0.3, 0],
   },
   barbell_spider_curl: {
     pelvis: [0, 0.067, 0.06],
@@ -970,6 +963,12 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   banded_overhead_triceps_ext: {
     chest: [0, 0.015, 0.068],
     pelvis: [0, 0.015, 0],
+  },
+  seated_machine_triceps_ext: {
+    pelvis: [0, 0.06, 0],
+    chest: [0, 0.06, 0.03],
+    footL: [0, 0.045, 0],
+    footR: [0, 0.045, 0],
   },
   bar_bodyweight_skull_crusher: {
     chest: [0, 0, 0.008],

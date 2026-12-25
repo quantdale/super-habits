@@ -4385,7 +4385,7 @@ export const ARMS_EXPANDED_SPECS = [
     tempo: '3-1-1-1',
     tags: ['triceps', 'machine', 'compound', 'hypertrophy'],
     description:
-      'Selectorized or plate-loaded seated dip machine keeping the torso locked upright so you can overload all three triceps heads heavily with zero balance limit.',
+      'Seated dip machine press. The back pad keeps the torso upright so the triceps can be loaded heavily without any balancing.',
     formCues: [
       'Sit upright against the backrest with shoulder blades depressed and handles in narrow position.',
       'Press handles smoothly downward until elbows reach clean, controlled lockout.',
@@ -4396,15 +4396,7 @@ export const ARMS_EXPANDED_SPECS = [
     phaseLabels: ['CONTROL UP', '90° LOAD', 'MACHINE DIP', 'TRICEP LOCK'],
     focusY: 1.02,
     cameraRadius: 3.35,
-    motion: {
-      family: 'push',
-      posture: 'machine_chest',
-      equip: 'none',
-      grip: 'neutral',
-      width: 0.26,
-      rom: 1.0,
-      archetype: 'hypertrophy_stretch',
-    },
+    motion: { family: 'push', kind: 'machine', machine: 'dip' },
   },
   {
     id: 'seated_machine_triceps_ext',
@@ -4435,15 +4427,7 @@ export const ARMS_EXPANDED_SPECS = [
     phaseLabels: ['CONTROL BACK', 'FULL FOLD', 'CAM EXTEND', 'PEAK LOCK'],
     focusY: 1.02,
     cameraRadius: 3.35,
-    motion: {
-      family: 'push',
-      posture: 'machine_chest',
-      equip: 'none',
-      grip: 'neutral',
-      width: 0.22,
-      rom: 0.9,
-      archetype: 'hypertrophy_stretch',
-    },
+    motion: { family: 'push', kind: 'machine', machine: 'triceps_extension' },
   },
   {
     id: 'upright_triceps_dip',

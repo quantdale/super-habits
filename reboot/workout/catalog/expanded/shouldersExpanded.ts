@@ -1685,14 +1685,7 @@ export const SHOULDERS_EXPANDED_SPECS = [
     phaseLabels: ['SLOW LOWER', 'TENSION BASE', 'DRIVE HANDLES UP', 'TOP SQUEEZE'],
     focusY: 1.08,
     cameraRadius: 3.4,
-    motion: {
-      family: 'push',
-      posture: 'machine_shoulder',
-      equip: 'none',
-      grip: 'neutral',
-      rom: 1,
-      archetype: 'hypertrophy_stretch',
-    },
+    motion: { family: 'push', kind: 'machine', machine: 'shoulder', neutral: true },
   },
   {
     id: 'single_arm_machine_shoulder_press',
@@ -1711,7 +1704,7 @@ export const SHOULDERS_EXPANDED_SPECS = [
     description:
       'Unilateral iso-lateral machine shoulder press allowing laser-focused deltoid output and symmetry correction with full torso support.',
     formCues: [
-      'Brace your back into the pad and hold the opposite handle or seat edge for stability.',
+      'Brace your back into the pad and rest the free hand on your thigh for stability.',
       'Press one machine arm cleanly overhead without shrugging or tilting your torso.',
       'Lower slowly to full shoulder stretch before initiating the next rep.',
     ],
@@ -1720,15 +1713,7 @@ export const SHOULDERS_EXPANDED_SPECS = [
     phaseLabels: ['LOWER SLOWLY', 'DEEP STRETCH', 'SINGLE DRIVE', 'CONTROLLED LOCK'],
     focusY: 1.08,
     cameraRadius: 3.4,
-    motion: {
-      family: 'push',
-      posture: 'machine_shoulder',
-      equip: 'none',
-      sideMode: 'right',
-      grip: 'neutral',
-      rom: 1,
-      archetype: 'hypertrophy_stretch',
-    },
+    motion: { family: 'push', kind: 'machine', machine: 'shoulder', sides: 'right' },
   },
   {
     id: 'sandbag_overhead_press',
@@ -5872,7 +5857,7 @@ export const SHOULDERS_EXPANDED_SPECS = [
     tempo: '2-1-1-1',
     tags: ['bands', 'serratus-anterior', 'protraction', 'scapular-control'],
     description:
-      'Standing resistance-band serratus punch isolating clean forward scapular protraction to cure scapular winging and build punching reach.',
+      'Straight-arm reach against a band. Only the shoulder blades move, sliding forward around the ribs, which trains the serratus anterior.',
     formCues: [
       'Face away from a chest-height band anchor holding handles straight ahead with locked elbows.',
       'Keep arms straight and glide your shoulder blades forward around your ribs to reach extra inches.',
@@ -5886,10 +5871,12 @@ export const SHOULDERS_EXPANDED_SPECS = [
     cameraRadius: 3.2,
     motion: {
       family: 'push',
-      posture: 'standing_horizontal',
-      equip: 'band_mid',
-      grip: 'neutral',
-      rom: 0.55,
+      kind: 'horizontal',
+      base: 'stand',
+      load: 'band',
+      move: 'punch',
+      from: 1.24,
+      lean: 0.04,
     },
   },
   {
@@ -5924,12 +5911,13 @@ export const SHOULDERS_EXPANDED_SPECS = [
     cameraRadius: 3.3,
     motion: {
       family: 'push',
-      posture: 'split_stance_press',
-      equip: 'cable_d',
-      sideMode: 'right',
-      grip: 'neutral',
-      rom: 0.65,
-      pulleyY: 1.24,
+      kind: 'horizontal',
+      base: 'stagger',
+      load: 'cable',
+      move: 'punch',
+      from: 1.2,
+      sides: 'right',
+      lean: 0.05,
     },
   },
   {

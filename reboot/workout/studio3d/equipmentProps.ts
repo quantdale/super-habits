@@ -1059,10 +1059,12 @@ export type PressKitProp = {
   camberBar: THREE.Group;
   /** Webbing belt with its front ring at local (0, 0, 0.15). */
   belt: THREE.Group;
+  /** Strap lying flat across the upper back. */
+  backBand: THREE.Group;
 };
 
 export type PressKitPart =
-  'rack' | 'barStand' | 'board' | 'blocks' | 'chains' | 'camberBar' | 'belt';
+  'rack' | 'barStand' | 'board' | 'blocks' | 'chains' | 'camberBar' | 'belt' | 'backBand';
 
 export function buildPressKit(m: EquipmentMaterials): PressKitProp {
   const root = new THREE.Group();
@@ -1150,7 +1152,10 @@ export function buildPressKit(m: EquipmentMaterials): PressKitProp {
   const strap = new THREE.CylinderGeometry(0.148, 0.148, 0.075, 28, 1, true);
   addPart(belt, strap, m.rubberMat).scale.set(1, 1, 0.82);
 
-  root.add(rack, barStand, board, blockL, blockR, camberBar, belt);
+  const backBand = new THREE.Group();
+  addPart(backBand, createSmoothRoundedBox(0.35, 0.05, 0.014, 0.005, 2), m.bandMat);
+
+  root.add(rack, barStand, board, blockL, blockR, camberBar, belt, backBand);
   return {
     root,
     rack,
@@ -1164,6 +1169,7 @@ export function buildPressKit(m: EquipmentMaterials): PressKitProp {
     chainR,
     camberBar,
     belt,
+    backBand,
   };
 }
 
@@ -1174,6 +1180,7 @@ export function showPressKit(kit: PressKitProp, parts: readonly PressKitPart[]):
   kit.board.visible = parts.includes('board');
   kit.camberBar.visible = parts.includes('camberBar');
   kit.belt.visible = parts.includes('belt');
+  kit.backBand.visible = parts.includes('backBand');
   kit.blockL.visible = parts.includes('blocks');
   kit.blockR.visible = parts.includes('blocks');
   for (const link of [...kit.chainL, ...kit.chainR]) link.visible = false;
