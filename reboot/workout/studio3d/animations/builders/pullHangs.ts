@@ -331,7 +331,10 @@ export function evaluatePullUp(
       const hand = pose[`hand${helper}`];
       hand.set(s * (width + reach), BAR_Y + strap - Math.sqrt(strap * strap - reach * reach), 0);
       hand.copy(solveArm(pose, helper).hand);
-      pose[`elbowPole${helper}`].set(s * 0.2, -0.9, -0.3).normalize();
+      pose[`elbowPole${helper}`]
+        .normalize()
+        .lerp(v(s * 0.2, -0.9, -0.3).normalize(), THREE.MathUtils.smoothstep(pull, 0, 0.6))
+        .normalize();
       turn = pull;
     }
     hangRings(eq, pose, turn, width);

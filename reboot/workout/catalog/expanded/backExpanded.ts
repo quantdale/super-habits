@@ -6454,7 +6454,7 @@ export const BACK_EXPANDED_SPECS = [
   {
     id: 'dryland_butterfly_band_pull',
     name: 'Dryland Butterfly Swim Band Pull',
-    aliases: ['swimmer double-arm band pull', 'dryland swim cord pull'],
+    aliases: ['swimmer butterfly band pull', 'dryland swim cord pull'],
     bodyPart: 'back',
     equipment: 'bands',
     trainingStyle: 'Conditioning',

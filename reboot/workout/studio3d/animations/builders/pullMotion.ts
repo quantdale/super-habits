@@ -144,13 +144,10 @@ export type PullMotionSpec = {
   sideMode?: SideMode;
   grip?: 'pronated' | 'supinated' | 'neutral' | 'mixed';
   width?: number;
-  rom?: number;
+  /** Free-weight rows: how far the trunk leans, in radians from upright. */
   torsoLean?: number;
-  archerShift?: number;
   isHold?: boolean;
   scapularOnly?: boolean;
-  /** Pull height bias (e.g. +0.12 for high row/face pull, -0.08 for low lat-pocket row) */
-  pullHeightBias?: number;
   /** Tuck / straddle / full body posture for levers & L-sit pull-ups */
   legMode?: 'straight' | 'tuck' | 'open_tuck' | 'l_sit' | 'single_leg' | 'straddle';
   /** Pull-ups: how the body travels, from a plain chin-over-bar rep to timed lock-offs. */
@@ -165,10 +162,6 @@ export type PullMotionSpec = {
   ringTurn?: boolean;
   /** One-arm hang: the helping hand holds a strap below the bar instead of the bar. */
   assistLow?: boolean;
-  /** Rotational trunk twist on pull */
-  rotational?: boolean;
-  /** Pulley height for cable rows/pulldowns */
-  pulleyY?: number;
 };
 
 export function createPullEvaluator(spec: PullMotionSpec): ExerciseEvaluator {

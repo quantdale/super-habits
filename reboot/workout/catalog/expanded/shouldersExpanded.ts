@@ -4871,7 +4871,7 @@ export const SHOULDERS_EXPANDED_SPECS = [
   {
     id: 'ring_rear_delt_face_pull',
     name: 'Gymnastic Ring Rear Delt Face Pull',
-    aliases: ['ring face pull', 'suspension rear delt pull', 'trx face pull'],
+    aliases: ['ring face pull', 'suspension rear delt pull', 'ring external rotation face pull'],
     bodyPart: 'shoulders',
     equipment: 'rings',
     trainingStyle: 'Calisthenics',
@@ -5130,7 +5130,11 @@ export const SHOULDERS_EXPANDED_SPECS = [
   {
     id: 'kettlebell_two_hand_upright_row',
     name: 'Two-Hand Kettlebell Upright Row',
-    aliases: ['kb upright row', 'two hand kettlebell high pull', 'kettlebell upright row'],
+    aliases: [
+      'kb upright row',
+      'two hand kettlebell high pull',
+      'kettlebell close-grip upright row',
+    ],
     bodyPart: 'shoulders',
     equipment: 'kettlebell',
     trainingStyle: 'Hypertrophy',
