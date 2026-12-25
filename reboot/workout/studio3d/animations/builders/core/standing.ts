@@ -231,7 +231,7 @@ export const pallofMove =
         [0.92, 0],
         [1, 0],
       ]);
-      yaw = 0.27 * Math.sin(angle);
+      yaw = -0.27 * Math.sin(angle);
       rise = level + 0.27 * Math.cos(angle) - 0.02;
       phase = c < 0.42 ? 0 : c < 0.5 ? 1 : c < 0.92 ? 2 : 3;
     }

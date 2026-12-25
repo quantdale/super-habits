@@ -2174,7 +2174,7 @@ export const CORE_EXPANDED_SPECS = [
     ],
     breathingCue: 'Breathe steadily behind a braced abdominal wall throughout the timed hold.',
     commonMistake: 'Holding your breath or letting the shoulders creep upward as fatigue sets in.',
-    phaseLabels: ['Press to Lockout', 'Center Midline', 'Hold Anti-Twist', 'Bring In'],
+    phaseLabels: ['Lock Arms Long', 'Center Midline', 'Hold Anti-Twist', 'Keep Breathing'],
     focusY: 0.9,
     cameraRadius: 3.7,
     motion: { family: 'core_carry', posture: 'pallof_hold_cable', isHold: true },
@@ -2379,7 +2379,7 @@ export const CORE_EXPANDED_SPECS = [
     description:
       'High-anchored resistance band woodchopper developing crisp rotational acceleration and diagonal oblique deceleration.',
     formCues: [
-      'Anchor the band high overhead and grip firmly with both hands at shoulder width.',
+      'Anchor the band high overhead and grip it firmly with both hands together.',
       'Pivot the near foot and drive the torso diagonally down across your far hip.',
       'Keep arms relatively long so your hips and obliques—not your triceps—power the chop.',
     ],
@@ -2558,9 +2558,9 @@ export const CORE_EXPANDED_SPECS = [
     tags: ['landmine', 'rotation', 'half-kneeling', 'obliques'],
     spatialMotion: 'rotational',
     description:
-      'Half-kneeling landmine arc sweeping the barbell end from shoulder to opposite hip while holding a rock-solid kneeling lower body.',
+      'Half-kneeling landmine arc sweeping the barbell end from hip to hip while holding a rock-solid kneeling lower body.',
     formCues: [
-      'Take a balanced half-kneeling stance holding the barbell sleeve overhead with long arms.',
+      'Take a balanced half-kneeling stance holding the barbell sleeve in both hands at head height.',
       'Arc the bar smoothly down toward your hip while rotating the upper torso under strict control.',
       'Drive the bar back up and over to the opposite side without swaying your hips.',
     ],
