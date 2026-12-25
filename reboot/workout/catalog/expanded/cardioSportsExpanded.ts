@@ -3189,7 +3189,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Left Drive', 'Split Flight', 'Right Drive', 'Split Flight'],
     focusY: 0.94,
     cameraRadius: 5.0,
-    motion: { family: 'spatial_athletic', kind: 'sprint_bounding', span: 1.15, loopSec: 1.6 },
+    motion: { family: 'spatial_athletic', kind: 'alternate_leg_power_bounding', loopSec: 1.12 },
   },
   {
     id: 'lateral_skater_bound_stick',
@@ -4378,7 +4378,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Knee Lift', 'Shin Extend', 'Active Paw-Back', 'Skip Contact'],
     focusY: 0.94,
     cameraRadius: 4.8,
-    motion: { family: 'spatial_athletic', kind: 'sprint_b_skip', span: 1.0, loopSec: 1.4 },
+    motion: { family: 'spatial_athletic', kind: 'b_skip_drill', loopSec: 1.4 },
   },
   {
     id: 'c_skip_drill',
@@ -4406,7 +4406,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Knee Up', 'Open Hip', 'Return Center', 'Skip Strike'],
     focusY: 0.94,
     cameraRadius: 4.8,
-    motion: { family: 'spatial_athletic', kind: 'sprint_a_skip', span: 1.0, loopSec: 1.5 },
+    motion: { family: 'spatial_athletic', kind: 'c_skip_drill', loopSec: 1.6 },
   },
   {
     id: 'straight_leg_scissor_bound',
@@ -4434,12 +4434,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Left Sweep', 'Under-Hip Strike', 'Right Sweep', 'Strike'],
     focusY: 0.94,
     cameraRadius: 4.9,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'sprint_straight_leg_scissors',
-      span: 1.05,
-      loopSec: 1.3,
-    },
+    motion: { family: 'spatial_athletic', kind: 'straight_leg_scissor_bound', loopSec: 0.8 },
   },
   {
     id: 'wall_sprint_march',
@@ -4465,9 +4460,11 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     breathingCue: 'Exhale calmly on every high knee drive while keeping the core braced.',
     commonMistake: 'Breaking at the hips or letting the lower back sag toward the wall.',
     phaseLabels: ['Set 45 Lean', 'Left Knee Lock', 'Punch Down', 'Right Knee Lock'],
-    focusY: 0.92,
-    cameraRadius: 4.6,
-    motion: { family: 'spatial_athletic', kind: 'sprint_wall_drive', loopSec: 2.0 },
+    focusY: 0.85,
+    cameraRadius: 4.9,
+    threeQuarterTheta: 1.95,
+    frontTheta: 2.5,
+    motion: { family: 'spatial_athletic', kind: 'wall_sprint_march', loopSec: 3.2 },
   },
   {
     id: 'wall_sprint_single_switch',
@@ -4497,9 +4494,11 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     breathingCue: 'Fire a sharp percussive exhale on the explosive leg exchange.',
     commonMistake: 'Shifting hips up and down or rounding the lumbar spine during the switch.',
     phaseLabels: ['Locked Load', 'Snap Exchange', 'Triple-Ext Stick', 'Reset'],
-    focusY: 0.92,
-    cameraRadius: 4.6,
-    motion: { family: 'spatial_athletic', kind: 'sprint_wall_drive', loopSec: 1.5 },
+    focusY: 0.85,
+    cameraRadius: 4.9,
+    threeQuarterTheta: 1.95,
+    frontTheta: 2.5,
+    motion: { family: 'spatial_athletic', kind: 'wall_sprint_single_switch', loopSec: 3.4 },
   },
   {
     id: 'wall_sprint_triple_switch',
@@ -4529,9 +4528,11 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     breathingCue: 'Exhale forcefully across the rapid three-switch burst.',
     commonMistake: 'Letting the feet drift too far behind the wall line and losing shin angle.',
     phaseLabels: ['Switch One', 'Switch Two', 'Switch Three', 'Locked Stick'],
-    focusY: 0.92,
-    cameraRadius: 4.6,
-    motion: { family: 'spatial_athletic', kind: 'sprint_wall_drive', loopSec: 1.1 },
+    focusY: 0.85,
+    cameraRadius: 4.9,
+    threeQuarterTheta: 1.95,
+    frontTheta: 2.5,
+    motion: { family: 'spatial_athletic', kind: 'wall_sprint_triple_switch', loopSec: 4.4 },
   },
   {
     id: 'falling_acceleration_start',
@@ -4560,7 +4561,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Tall Lean', 'Tipping Point', 'Explosive Catch', 'Drive Phase'],
     focusY: 0.92,
     cameraRadius: 5.0,
-    motion: { family: 'spatial_athletic', kind: 'sprint_high_knees', span: 1.1, loopSec: 1.2 },
+    motion: { family: 'spatial_athletic', kind: 'falling_acceleration_start', loopSec: 4.6 },
   },
   {
     id: 'three_point_sprint_start',
@@ -4588,7 +4589,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Set Stance', 'Arm Rip', 'Low Drive', 'Accelerate'],
     focusY: 0.9,
     cameraRadius: 5.0,
-    motion: { family: 'spatial_athletic', kind: 'sprint_bounding', span: 1.15, loopSec: 1.3 },
+    motion: { family: 'spatial_athletic', kind: 'three_point_sprint_start', loopSec: 5.6 },
   },
   {
     id: 'high_knee_bounds',
@@ -4616,13 +4617,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Left Punch', 'Apex Hang', 'Right Punch', 'Apex Hang'],
     focusY: 0.96,
     cameraRadius: 5.0,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'sprint_bounding',
-      span: 1.05,
-      jumpHeight: 1.15,
-      loopSec: 1.5,
-    },
+    motion: { family: 'spatial_athletic', kind: 'high_knee_bounds', loopSec: 1.2 },
   },
   {
     id: 'quick_cadence_butt_kicks',
@@ -4650,7 +4645,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Left Fold', 'Strike', 'Right Fold', 'Strike'],
     focusY: 0.92,
     cameraRadius: 4.7,
-    motion: { family: 'spatial_athletic', kind: 'sprint_butt_kicks', span: 1.0, loopSec: 1.2 },
+    motion: { family: 'spatial_athletic', kind: 'quick_cadence_butt_kicks', loopSec: 0.52 },
   },
   {
     id: 'carioca_high_knee_grapevine',
@@ -4679,7 +4674,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['High Cross Front', 'Step Wide', 'Cross Behind', 'Step Wide'],
     focusY: 0.92,
     cameraRadius: 4.9,
-    motion: { family: 'spatial_athletic', kind: 'sprint_carioca', span: 1.1, loopSec: 1.5 },
+    motion: { family: 'spatial_athletic', kind: 'carioca_high_knee_grapevine', loopSec: 1.68 },
   },
   {
     id: 'quick_step_carioca',
@@ -4707,7 +4702,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Snap Front', 'Quick Out', 'Snap Back', 'Quick Out'],
     focusY: 0.9,
     cameraRadius: 4.9,
-    motion: { family: 'spatial_athletic', kind: 'sprint_carioca', span: 0.95, loopSec: 1.2 },
+    motion: { family: 'spatial_athletic', kind: 'quick_step_carioca', loopSec: 0.88 },
   },
   {
     id: 'backward_run_mechanics',
@@ -4763,7 +4758,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Ankle Lift', 'Dorsiflex', 'Under-Hip Pop', 'Cycle'],
     focusY: 0.92,
     cameraRadius: 4.7,
-    motion: { family: 'spatial_athletic', kind: 'sprint_a_skip', span: 0.85, loopSec: 1.3 },
+    motion: { family: 'spatial_athletic', kind: 'ankle_dorsiflexion_mini_skip', loopSec: 0.56 },
   },
   {
     id: 'barbell_hang_power_clean',
@@ -5588,7 +5583,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Left Tap', 'Spring Hop', 'Right Tap', 'Cycle'],
     focusY: 0.9,
     cameraRadius: 4.5,
-    motion: { family: 'spatial_athletic', kind: 'sprint_high_knees', span: 0.85, loopSec: 1.2 },
+    motion: { family: 'spatial_athletic', kind: 'soccer_rapid_toe_tap_footwork', loopSec: 0.6 },
   },
   {
     id: 'soccer_lateral_shuffling_recovery',
@@ -6925,7 +6920,11 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Left Whip', 'Wave Travel', 'Right Whip', 'Anchor Ripple'],
     focusY: 0.9,
     cameraRadius: 4.8,
-    motion: { family: 'spatial_athletic', kind: 'battle_ropes_variant', variant: 0, loopSec: 1.4 },
+    motion: {
+      family: 'spatial_athletic',
+      kind: 'battle_rope_rapid_alternating_waves',
+      loopSec: 0.4,
+    },
   },
   {
     id: 'battle_rope_double_arm_slams',
@@ -6953,7 +6952,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Dual Rise', 'Peak Arc', 'Power Slam', 'Rebound'],
     focusY: 0.9,
     cameraRadius: 4.8,
-    motion: { family: 'spatial_athletic', kind: 'battle_ropes_variant', variant: 1, loopSec: 1.7 },
+    motion: { family: 'spatial_athletic', kind: 'battle_rope_double_arm_slams', loopSec: 1 },
   },
   {
     id: 'battle_rope_power_slams_squat',
@@ -6981,7 +6980,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Tall Heave', 'Overhead Apex', 'Squat Slam', 'Rebound Up'],
     focusY: 0.88,
     cameraRadius: 4.8,
-    motion: { family: 'spatial_athletic', kind: 'battle_ropes_variant', variant: 1, loopSec: 2.0 },
+    motion: { family: 'spatial_athletic', kind: 'battle_rope_power_slams_squat', loopSec: 1.6 },
   },
   {
     id: 'battle_rope_jumping_jacks',
@@ -7009,7 +7008,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Sweep Wide', 'Top Clap', 'Pull Down', 'Feet Close'],
     focusY: 0.94,
     cameraRadius: 4.8,
-    motion: { family: 'spatial_athletic', kind: 'battle_ropes_variant', variant: 1, loopSec: 1.6 },
+    motion: { family: 'spatial_athletic', kind: 'battle_rope_jumping_jacks', loopSec: 1 },
   },
   {
     id: 'battle_rope_inward_circles',
@@ -7037,7 +7036,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Sweep Out', 'Top Inward', 'Drive Center', 'Bottom Loop'],
     focusY: 0.9,
     cameraRadius: 4.8,
-    motion: { family: 'spatial_athletic', kind: 'battle_ropes_variant', variant: 2, loopSec: 1.6 },
+    motion: { family: 'spatial_athletic', kind: 'battle_rope_inward_circles', loopSec: 0.8 },
   },
   {
     id: 'battle_rope_outward_circles',
@@ -7069,7 +7068,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Lift Center', 'Open Wide', 'Sweep Down', 'Gather In'],
     focusY: 0.9,
     cameraRadius: 4.8,
-    motion: { family: 'spatial_athletic', kind: 'battle_ropes_variant', variant: 3, loopSec: 1.6 },
+    motion: { family: 'spatial_athletic', kind: 'battle_rope_outward_circles', loopSec: 0.8 },
   },
   {
     id: 'battle_rope_floor_snakes',
@@ -7097,7 +7096,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Snap Together', 'Horizontal Ripple', 'Whip Wide', 'Cycle'],
     focusY: 0.88,
     cameraRadius: 4.8,
-    motion: { family: 'spatial_athletic', kind: 'battle_ropes_variant', variant: 1, loopSec: 1.5 },
+    motion: { family: 'spatial_athletic', kind: 'battle_rope_floor_snakes', loopSec: 0.7 },
   },
   {
     id: 'battle_rope_kneeling_waves',
@@ -7125,7 +7124,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Tall Brace', 'Left Wave', 'Right Wave', 'Hold Stack'],
     focusY: 0.78,
     cameraRadius: 4.7,
-    motion: { family: 'spatial_athletic', kind: 'battle_ropes_variant', variant: 0, loopSec: 1.5 },
+    motion: { family: 'spatial_athletic', kind: 'battle_rope_kneeling_waves', loopSec: 0.5 },
   },
   {
     id: 'battle_rope_lateral_shuffle_waves',
@@ -7153,13 +7152,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Wave & Slide Left', 'Outside Plant', 'Wave & Slide Right', 'Plant'],
     focusY: 0.88,
     cameraRadius: 4.9,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'battle_ropes_variant',
-      variant: 0,
-      lateral: true,
-      loopSec: 1.6,
-    },
+    motion: { family: 'spatial_athletic', kind: 'battle_rope_lateral_shuffle_waves', loopSec: 2.4 },
   },
   {
     id: 'jump_rope_boxer_step',
@@ -7187,13 +7180,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Shift Left', 'Rope Pass', 'Shift Right', 'Rope Pass'],
     focusY: 0.94,
     cameraRadius: 4.5,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'jump_rope_variant',
-      variant: 1,
-      jumpHeight: 0.85,
-      loopSec: 1.3,
-    },
+    motion: { family: 'spatial_athletic', kind: 'jump_rope_boxer_step', loopSec: 1 },
   },
   {
     id: 'jump_rope_alternate_foot_run',
@@ -7221,13 +7208,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Left Step', 'Rope Under', 'Right Step', 'Rope Under'],
     focusY: 0.94,
     cameraRadius: 4.5,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'jump_rope_variant',
-      variant: 1,
-      jumpHeight: 0.9,
-      loopSec: 1.1,
-    },
+    motion: { family: 'spatial_athletic', kind: 'jump_rope_alternate_foot_run', loopSec: 0.72 },
   },
   {
     id: 'jump_rope_high_knees',
@@ -7255,13 +7236,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Left Knee High', 'Rope Pass', 'Right Knee High', 'Rope Pass'],
     focusY: 0.94,
     cameraRadius: 4.5,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'jump_rope_variant',
-      variant: 1,
-      jumpHeight: 1.15,
-      loopSec: 1.0,
-    },
+    motion: { family: 'spatial_athletic', kind: 'jump_rope_high_knees', loopSec: 0.68 },
   },
   {
     id: 'jump_rope_double_unders',
@@ -7289,13 +7264,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Tall Pogo', 'First Spin', 'Second Spin', 'Elastic Catch'],
     focusY: 0.96,
     cameraRadius: 4.6,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'jump_rope_variant',
-      variant: 0,
-      jumpHeight: 1.45,
-      loopSec: 1.1,
-    },
+    motion: { family: 'spatial_athletic', kind: 'jump_rope_double_unders', loopSec: 0.8 },
   },
   {
     id: 'jump_rope_criss_cross',
@@ -7324,13 +7293,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Open Bounce', 'Cross Arms', 'Clear Loop', 'Uncross'],
     focusY: 0.94,
     cameraRadius: 4.5,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'jump_rope_variant',
-      variant: 0,
-      jumpHeight: 1.0,
-      loopSec: 1.3,
-    },
+    motion: { family: 'spatial_athletic', kind: 'jump_rope_criss_cross', loopSec: 1.1 },
   },
   {
     id: 'jump_rope_side_to_side_ski',
@@ -7358,14 +7321,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Ski Left', 'Rope Pass', 'Ski Right', 'Rope Pass'],
     focusY: 0.94,
     cameraRadius: 4.5,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'jump_rope_variant',
-      variant: 0,
-      lateral: true,
-      jumpHeight: 0.95,
-      loopSec: 1.2,
-    },
+    motion: { family: 'spatial_athletic', kind: 'jump_rope_side_to_side_ski', loopSec: 0.9 },
   },
   {
     id: 'jump_rope_front_to_back_bell',
@@ -7393,13 +7349,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Hop Forward', 'Rope Pass', 'Hop Back', 'Rope Pass'],
     focusY: 0.94,
     cameraRadius: 4.5,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'jump_rope_variant',
-      variant: 0,
-      jumpHeight: 0.95,
-      loopSec: 1.2,
-    },
+    motion: { family: 'spatial_athletic', kind: 'jump_rope_front_to_back_bell', loopSec: 0.9 },
   },
   {
     id: 'jump_rope_single_leg_hop',
@@ -7428,13 +7378,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Single Hop', 'Rope Under', 'Elastic Rebound', 'Switch Leg'],
     focusY: 0.94,
     cameraRadius: 4.5,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'jump_rope_variant',
-      singleLeg: true,
-      jumpHeight: 0.95,
-      loopSec: 1.2,
-    },
+    motion: { family: 'spatial_athletic', kind: 'jump_rope_single_leg_hop', loopSec: 3.36 },
   },
   {
     id: 'jump_rope_mummy_kicks',
@@ -7462,13 +7406,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     phaseLabels: ['Left Kick', 'Rope Pass', 'Right Kick', 'Rope Pass'],
     focusY: 0.94,
     cameraRadius: 4.5,
-    motion: {
-      family: 'spatial_athletic',
-      kind: 'jump_rope_variant',
-      variant: 1,
-      jumpHeight: 0.9,
-      loopSec: 1.1,
-    },
+    motion: { family: 'spatial_athletic', kind: 'jump_rope_mummy_kicks', loopSec: 0.8 },
   },
   {
     id: 'treadmill_sprint_intervals',

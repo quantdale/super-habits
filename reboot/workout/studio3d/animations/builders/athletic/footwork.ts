@@ -32,7 +32,7 @@ export type Mark = {
   /** Height of the surface it lands on, or of the hanging foot. */
   y: number;
   air: boolean;
-  /** Toe direction, radians from +Z toward +X; follows the hips when left out. */
+  /** Toe direction, radians from +Z toward +X; from the hips in the air or when left out. */
   yaw?: number;
   /** Beats spent moving there. */
   swing: number;
@@ -165,6 +165,8 @@ export type Drill = {
   armGain?: number;
   /** Turns running arms (0) into a low ready position (1). */
   guarded?: Track;
+  /** Turns running arms into a held position: `[raise, flex, out]` for each arm. */
+  held?: { weight: Track; L: Vec3; R: Vec3 };
   swing?: Track;
   elbow?: Track;
   /** How far swinging arms spread sideways, radians. */
@@ -586,11 +588,13 @@ export function runDrill(drill: Drill): ExerciseEvaluator {
   const turned = (beat: number) => at(drill.yaw, beat) + Math.floor(beat / beats) * lapTurn;
   /** Toes relative to the hips. A planted foot stays put until the hips twist past it. */
   const toesLanding = (side: Side, { m, t }: Around['from']) =>
-    m.air || m.yaw === undefined ? toeOut(side) : mod(m.yaw - turned(t) + Math.PI, TAU) - Math.PI;
+    m.air || m.yaw === undefined
+      ? ((m.air ? m.yaw : undefined) ?? toeOut(side))
+      : mod(m.yaw - turned(t) + Math.PI, TAU) - Math.PI;
   const toesAt = (side: Side, a: Around, u: number, beat: number) => {
     const planted = (when: number) =>
       a.from.m.air
-        ? toeOut(side)
+        ? (a.from.m.yaw ?? toeOut(side))
         : clamp(toesLanding(side, a.from) + turned(a.from.t) - turned(when), -1.1, 1.1);
     if (u <= 0) return turned(beat) + planted(beat);
     const left = planted(a.to.t - swingOf(a));
@@ -778,14 +782,16 @@ export function runDrill(drill: Drill): ExerciseEvaluator {
       switch (drill.arms ?? 'pump') {
         case 'pump': {
           const g = at(drill.guarded, beat);
+          const h = at(drill.held?.weight, beat);
+          const [raise, flex, out] = drill.held?.[side] ?? [0, 0, 0];
           setArm(
             pose,
             side,
             chestYaw,
-            lerp(0.02 + s * 0.8, 0.4 + s * 0.12, g),
-            lerp(1.5 + s * 0.25, 1.15, g),
-            lerp(0.16, 0.42, g),
-            lerp(0.12, 0, g),
+            lerp(lerp(0.02 + s * 0.8, 0.4 + s * 0.12, g), raise, h),
+            lerp(lerp(1.5 + s * 0.25, 1.15, g), flex, h),
+            lerp(lerp(0.16, 0.42, g), out, h),
+            lerp(lerp(0.12, 0, g), 0, h),
           );
           break;
         }
