@@ -6616,14 +6616,9 @@ export const BACK_EXPANDED_SPECS = [
     breathingCue: 'Deep braced inhale before pulling, exhale powerfully past lockout.',
     commonMistake: 'Avoid bouncing the bar off the safety pins or leaning far back at top.',
     phaseLabels: ['CONTROLLED LOWER', 'PIN RESET', 'WIDE LOCKOUT DRIVE', 'TALL TOP'],
-    focusY: 0.92,
-    cameraRadius: 3.25,
-    motion: {
-      family: 'lower',
-      posture: 'hinge_deadlift',
-      equip: 'barbell',
-      rom: 0.72,
-    },
+    focusY: 0.9,
+    cameraRadius: 3.0,
+    motion: { family: 'lower', posture: 'deadlift', grip: 0.44, from: 'pins' },
   },
   {
     id: 'isometric_row_mid_range_hold',

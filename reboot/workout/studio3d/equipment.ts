@@ -68,6 +68,7 @@ import {
   buildTowel,
   buildTurfTrack,
   buildWeightPlate,
+  buildWoodBlocks,
   buildYogaBlock,
   type AbWheelProp,
   type AgilityConesProp,
@@ -96,6 +97,7 @@ import {
   type TowelProp,
   type TurfTrackProp,
   type WeightPlateProp,
+  type WoodBlocksProp,
   type YogaBlockProp,
 } from '@/reboot/workout/studio3d/equipmentProps';
 
@@ -145,6 +147,7 @@ export type LazyStations = {
   lacrosseBall: LacrosseBallProp;
   yogaBlock: YogaBlockProp;
   sandbag: SandbagProp;
+  woodBlocks: WoodBlocksProp;
 };
 
 export type LazyStationKey = keyof LazyStations;
@@ -258,6 +261,7 @@ const ALL_LAZY_KEYS: readonly LazyStationKey[] = [
   'lacrosseBall',
   'yogaBlock',
   'sandbag',
+  'woodBlocks',
 ];
 
 function createLazyStation<K extends LazyStationKey>(
@@ -352,6 +356,8 @@ function createLazyStation<K extends LazyStationKey>(
       return buildYogaBlock(m) as LazyStations[K];
     case 'sandbag':
       return buildSandbag(m) as LazyStations[K];
+    case 'woodBlocks':
+      return buildWoodBlocks(m) as LazyStations[K];
   }
 }
 
@@ -2166,6 +2172,7 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
       lazyCache.smithRack.bar.rotation.set(0, 0, 0);
       lazyCache.smithRack.plates.visible = true;
       lazyCache.smithRack.safetyPins.visible = false;
+      lazyCache.smithRack.safetyPins.position.set(0, 0, 0);
     }
     if (lazyCache.pecDeck) {
       lazyCache.pecDeck.armL.rotation.set(0, 0, 0);

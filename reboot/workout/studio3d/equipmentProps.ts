@@ -77,6 +77,8 @@ export type MobilityDowelProp = { root: THREE.Group };
 export type LacrosseBallProp = { root: THREE.Group };
 export type YogaBlockProp = { root: THREE.Group };
 export type SandbagProp = { root: THREE.Group };
+/** `blocks` are unit cubes; the animation scales each to its size and rests it on the floor. */
+export type WoodBlocksProp = { root: THREE.Group; blocks: readonly [THREE.Mesh, THREE.Mesh] };
 
 /** 1. Authentic Cambered EZ-Curl Bar (W-shaped shaft along local X + compact plates) */
 export function buildEzBar(m: EquipmentMaterials): EzBarProp {
@@ -1033,4 +1035,15 @@ export function buildSandbag(m: EquipmentMaterials): SandbagProp {
     addPart(root, createSmoothRoundedBox(0.032, 0.02, 0.245, 0.005, 1), m.stitchMat, sx, 0.116, 0);
   }
   return { root };
+}
+
+/** 29. Two loose wood blocks that an animation sizes and places: low platforms, pull blocks, wedges. */
+export function buildWoodBlocks(m: EquipmentMaterials): WoodBlocksProp {
+  const root = new THREE.Group();
+  const makeBlock = () => {
+    const block = addPart(root, new THREE.BoxGeometry(1, 1, 1), m.woodMat, 0, 0.5, 0);
+    addPart(block, new THREE.BoxGeometry(0.94, 0.06, 0.94), m.rubberMat, 0, 0.475, 0);
+    return block;
+  };
+  return { root, blocks: [makeBlock(), makeBlock()] };
 }
