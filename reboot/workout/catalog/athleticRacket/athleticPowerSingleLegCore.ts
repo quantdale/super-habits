@@ -3845,15 +3845,10 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
       'Inhale hinging into a flat horizontal T-line and exhale driving the hips through to tall posture.',
     commonMistake:
       'Opening the airborne hip outward toward the ceiling instead of keeping both rear toes pointed straight down.',
-    phaseLabels: ['Unilateral Set', 'Arabesque Hinge', 'Square-Hip Stretch', 'Glute Snap Tall'],
+    phaseLabels: ['Arabesque Hinge', 'Square-Hip Stretch', 'Glute Snap Tall', 'Unilateral Set'],
     focusY: 0.86,
-    cameraRadius: 4.2,
-    motion: {
-      family: 'old_lower',
-      posture: 'hinge_single_leg_rdl',
-      equip: 'kettlebell_single',
-      sideMode: 'right',
-    },
+    cameraRadius: 3.6,
+    motion: { family: 'lower', posture: 'single_leg_hinge', load: 'kettlebell', side: 'R' },
   },
 ] as const satisfies readonly AthleticRacketExerciseSpec[];
 

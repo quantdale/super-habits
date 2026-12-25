@@ -992,8 +992,15 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
       'Tall Knee-Drive Catch',
     ],
     focusY: 0.9,
-    cameraRadius: 3.2,
-    motion: { family: 'old_lower', posture: 'hinge_single_leg_rdl', equip: 'medicine_ball' },
+    cameraRadius: 4.3,
+    sideTheta: -1.57,
+    threeQuarterTheta: 0.35,
+    motion: {
+      family: 'lower',
+      posture: 'hinge_scoop_toss',
+      loopSec: 4.6,
+      archetype: 'explosive_ballistic',
+    },
   },
   {
     id: 'mb_rot_b_stance_kickstand_rotational_throw',

@@ -77,6 +77,14 @@ export type LowerLoad =
   /** One dumbbell lying across the hips. */
   | 'lap_dumbbell'
   | 'trap_bar'
+  /** Hands on the flat frame rails, or out on the sleeves, instead of the raised handles. */
+  | 'trap_bar_low'
+  | 'trap_bar_wide'
+  /** Fingers over the rims of the barbell plates. */
+  | 'plate_rims'
+  /** Light rod in front of the thighs, or held along the spine. */
+  | 'dowel'
+  | 'spine_dowel'
   | 'landmine_chest'
   | 'landmine_shoulder'
   /** Landmine held off the chest on longer arms at the top; the second one in a single hand. */
@@ -427,6 +435,23 @@ export function applyLoad(
       landmineTo(eq, onChest(pose, s * 0.15, 0.0, 0.18));
       break;
     }
+    case 'spine_dowel': {
+      // Touches the back of the head, the upper back and the tailbone.
+      const { root } = eq.use('mobilityDowel');
+      const spine = pose.ribcage.clone().sub(pose.pelvis).normalize();
+      root.position.copy(onChest(pose, 0, -0.1, -0.165));
+      root.scale.x = 0.82;
+      root.quaternion.setFromUnitVectors(v(1, 0, 0), spine);
+      setHand(pose, 'R', onChest(pose, -0.02, 0.145, -0.165), v(-1, 0.35, 0.1));
+      setHand(pose, 'L', onChest(pose, 0.02, -0.33, -0.165), v(0.9, -0.1, -0.6));
+      pose.handGripAxisR = spine.clone();
+      pose.handGripAxisL = spine.clone().negate();
+      break;
+    }
+    case 'trap_bar_low':
+    case 'trap_bar_wide':
+    case 'plate_rims':
+    case 'dowel':
     case 'bar':
     case 'dumbbells_front':
     case 'kettlebells_front':

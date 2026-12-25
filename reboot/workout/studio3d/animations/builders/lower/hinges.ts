@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {
   applyBarGrip,
+  applyThumbGrip,
   easeInOut,
   keyframes,
   positionCableRope,
@@ -13,6 +14,13 @@ import {
   clampPoseArms,
   mountHeldEquipment,
 } from '@/reboot/workout/studio3d/animations/builders/common';
+import { showPressKit } from '@/reboot/workout/studio3d/equipmentProps';
+import { cableToHand, placeTower } from '@/reboot/workout/studio3d/animations/builders/core/kit';
+import {
+  bandsFromAbove,
+  chainsFromBar,
+} from '@/reboot/workout/studio3d/animations/builders/lower/extraLoads';
+import { repOf } from '@/reboot/workout/studio3d/animations/builders/lower/squats';
 import type { EquipmentSet } from '@/reboot/workout/studio3d/equipment';
 import type { LowerSpec } from '@/reboot/workout/studio3d/animations/builders/lowerMotion';
 import {
@@ -38,7 +46,7 @@ import {
   type Phase,
   v,
 } from '@/reboot/workout/studio3d/animations/builders/lower/shared';
-import type { RigPose } from '@/reboot/workout/studio3d/rigTypes';
+import type { RigPose, Side } from '@/reboot/workout/studio3d/rigTypes';
 
 const SIDES = ['L', 'R'] as const;
 /** Long arms with the elbow just short of straight. */
@@ -88,6 +96,16 @@ function heldLoad(load: LowerLoad, grip?: number): HeldLoad {
       return { grip: 0.05, rest: 0.196, z: [0.12, 0.05] };
     case 'trap_bar':
       return { grip: 0.34, rest: 0.292, z: [0.03, 0.05] };
+    case 'trap_bar_low':
+      return { grip: 0.34, rest: 0.207, z: [0.03, 0.05] };
+    case 'trap_bar_wide':
+      return { grip: 0.45, rest: 0.207, z: [0.03, 0.05] };
+    case 'plate_rims':
+      return { grip: 0.63, rest: 0.402, z: [0.12, 0.17] };
+    case 'dumbbell':
+      return { grip: 0.31, rest: 0.09, z: [0.03, 0.06] };
+    case 'kettlebell':
+      return { grip: 0.31, rest: 0.208, z: [0.02, 0.04] };
     case 'sandbag':
       return { grip: 0.2, rest: 0.225, z: [0.2, 0.23] };
     default:
@@ -95,8 +113,36 @@ function heldLoad(load: LowerLoad, grip?: number): HeldLoad {
   }
 }
 
-function mountHeld(eq: EquipmentSet, pose: RigPose, load: LowerLoad) {
+function mountHeld(eq: EquipmentSet, pose: RigPose, load: LowerLoad, side: Side = 'R') {
   switch (load) {
+    case 'dumbbell':
+    case 'kettlebell': {
+      // One weight outside the hip; the other arm balances out to its own side.
+      const free = side === 'L' ? 'R' : 'L';
+      const s = signOf(free);
+      setHand(pose, free, onChest(pose, s * 0.55, -0.22, 0.04), v(s * 0.3, -0.5, -0.8));
+      pose[`handPosture${free}`] = 'fist';
+      mountHeldEquipment(eq, pose, load === 'dumbbell' ? 'dumbbell_single' : 'kettlebell_single', {
+        grip: 'neutral',
+        activeSide: side,
+      });
+      return;
+    }
+    case 'trap_bar_low':
+    case 'trap_bar_wide':
+      eq.use('trapBar').root.position.copy(pose.handL).lerp(pose.handR, 0.5);
+      if (load === 'trap_bar_low') applyThumbGrip(pose, v(0, 0, -1), v(0, 0, 1));
+      else applyBarGrip(pose, 'pronated');
+      return;
+    case 'plate_rims':
+      clampPoseArms(pose);
+      eq.barbell.visible = true;
+      eq.barbell.position.set(0, pose.handL.y - 0.19, pose.handL.z);
+      applyBarGrip(pose, 'pronated');
+      return;
+    case 'dowel':
+      mountHeldEquipment(eq, pose, 'dowel');
+      return;
     case 'dumbbells_front':
       mountHeldEquipment(eq, pose, 'dumbbells', { grip: 'pronated' });
       return;
@@ -138,13 +184,13 @@ function mountHeld(eq: EquipmentSet, pose: RigPose, load: LowerLoad) {
 }
 
 /** Lower, reach the floor, break it by a few centimetres, wait there, then finish the pull. */
-function pausedPull(t: number): { depth: number; phaseIndex: Phase } {
+function pausedPull(t: number, at: number): { depth: number; phaseIndex: Phase } {
   const depth = keyframes(t, [
     [0, 0],
     [0.3, 1],
     [0.36, 1],
-    [0.45, 0.83],
-    [0.7, 0.83],
+    [0.45, at],
+    [0.7, at],
     [0.86, 0],
   ]);
   return { depth, phaseIndex: t < 0.4 ? 0 : t < 0.7 ? 1 : t < 0.87 ? 2 : 3 };
@@ -153,18 +199,28 @@ function pausedPull(t: number): { depth: number; phaseIndex: Phase } {
 /** Pulls from a dead stop on the floor, on blocks or on rack pins. */
 export function evalDeadlift(spec: LowerSpec, ctx: ExerciseAnimContext) {
   const { eq } = ctx;
-  const { depth: d, phaseIndex } = spec.pausedPull ? pausedPull(ctx.cycle01) : ctx;
+  // An isometric pull stays at the bottom, against pins that will not move.
+  const hold = spec.isHold ?? false;
+  const { depth: d, phaseIndex } = hold
+    ? repOf(spec, ctx)
+    : spec.pausedPull
+      ? pausedPull(ctx.cycle01, spec.pausedPull === 'knee' ? 0.52 : 0.83)
+      : ctx;
   const load = spec.load ?? 'bar';
   const held = heldLoad(load, spec.grip);
   const riser = spec.platform ? RISER : 0;
   const stance = spec.stanceHalf ?? 0.15;
   const sumo = stance > 0.3;
+  const semi = !sumo && stance > 0.22;
   // Where the load comes to rest, and how low and far back the hips sit to reach it.
-  const stop = spec.from === 'pins' ? 0.59 : spec.from === 'blocks' ? 0.4 : held.rest;
+  const stops = { pins: 0.59, blocks: 0.4, low_blocks: 0.32, high_blocks: 0.545 };
+  const stop = hold ? 0.335 : spec.from ? stops[spec.from] : held.rest;
+  const onBlocks = !!spec.from && spec.from !== 'pins';
   const reach = stop - riser + hangDrop(held.grip) - (0.212 + hangDrop(0.25));
-  const floorHips = sumo ? 0.47 : riser ? 0.55 : 0.525;
+  const floorHips = spec.stiff ? 0.68 : sumo ? 0.47 : riser ? 0.55 : semi ? 0.5 : 0.525;
   const hips = riser + Math.min(0.745, floorHips + 0.62 * reach);
-  const back = (sumo ? -0.2 : load === 'bar' ? -0.27 : -0.22) + 0.25 * Math.max(0, reach);
+  const barLike = load === 'bar' || load === 'plate_rims';
+  const back = (sumo ? -0.2 : semi ? -0.23 : barLike ? -0.27 : -0.22) + 0.25 * Math.max(0, reach);
   const top = riser + standHeight(stance);
 
   // Trunk angle that puts the hands exactly on the load at the bottom.
@@ -176,12 +232,25 @@ export function evalDeadlift(spec: LowerSpec, ctx: ExerciseAnimContext) {
   }
 
   const pose = trunkPose(lerp(top, hips, d), -0.01 + (back + 0.01) * d, 0.03 + (lean - 0.03) * d);
-  setStance(pose, stance, 0, sumo ? 0.62 : 0.12, riser);
+  setStance(pose, stance, 0, sumo ? 0.62 : semi ? 0.42 : 0.12, riser);
   hangHands(pose, held.grip, lerp(held.z[0], held.z[1] + (riser && !sumo ? 0.02 : 0), d ** 0.7));
+  if (stance > 0.425) {
+    // Very wide knees point at the plates, so the bar swings round them on the way past.
+    for (const side of SIDES) pose[`hand${side}`].z += 0.03 * Math.sin(Math.PI * d);
+  }
   if (riser)
     placeBlocks(eq, [{ x: 0, z: 0.05, top: riser, width: sumo ? 1.04 : 0.56, depth: 0.4 }]);
 
-  if (spec.from === 'pins') {
+  if (hold) {
+    // Bar pressed up against the underside of the pins.
+    const rack = eq.use('smithRack');
+    rack.safetyPins.visible = true;
+    rack.bar.position.y = pose.handL.y;
+    rack.root.position.z = held.z[1] - 0.04;
+    rack.safetyPins.position.y = pose.handL.y - 0.525;
+    for (const side of SIDES) pose[`hand${side}`].z = held.z[1];
+    applyBarGrip(pose, 'pronated');
+  } else if (spec.from === 'pins') {
     // Same rack and pins as the other rack pulls.
     const rack = eq.use('smithRack');
     rack.safetyPins.visible = true;
@@ -189,14 +258,22 @@ export function evalDeadlift(spec: LowerSpec, ctx: ExerciseAnimContext) {
     rack.root.position.z = held.z[1] - 0.04;
     for (const side of SIDES) pose[`hand${side}`].z = held.z[1];
     applyBarGrip(pose, 'pronated');
-  } else mountHeld(eq, pose, load);
-  if (spec.from === 'blocks') {
+  } else mountHeld(eq, pose, load, spec.side);
+  if (onBlocks) {
     placeBlocks(
       eq,
-      [1, -1].map((s) => ({ x: s * 0.72, z: held.z[1], top: 0.193, width: 0.24, depth: 0.36 })),
+      [1, -1].map((s) => ({
+        x: s * 0.72,
+        z: held.z[1],
+        top: stop - 0.207,
+        width: 0.24,
+        depth: 0.36,
+      })),
     );
   }
   if (spec.barBands) bandsFromBar(eq, eq.barbell.position, held.z[1]);
+  if (spec.chains) chainsFromBar(eq, eq.barbell.position);
+  if (spec.reverseBands) bandsFromAbove(eq, eq.barbell.position, 0);
   return { pose, phaseIndex, contraction01: 1 - d, cycle01: ctx.cycle01 };
 }
 
@@ -213,11 +290,13 @@ export function evalRdl(spec: LowerSpec, ctx: ExerciseAnimContext) {
   const back = stiff ? -0.21 : riser ? -0.31 : -0.28;
   // Near-straight legs leave the hips on an arc over the ankles.
   const hipDrop = stiff ? 0.875 - 0.058 - Math.sqrt(0.815 ** 2 - (back - 0.02) ** 2) : 0.09;
-  const pose = trunkPose(riser + 0.875 - hipDrop * d, back * d, 0.03 + (lean - 0.03) * d);
-  setStance(pose, stance, 0, 0.08, riser);
+  const wide = stance > 0.3 ? 0.055 : 0;
+  const pose = trunkPose(riser + 0.875 - wide - hipDrop * d, back * d, 0.03 + (lean - 0.03) * d);
+  setStance(pose, stance, 0, stance > 0.3 ? 0.6 : 0.08, riser);
   if (riser) placeBlocks(eq, [{ x: 0, z: 0.05, top: riser, width: 0.5, depth: 0.4 }]);
   hangHands(pose, held.grip, lerp(held.z[0], held.z[1] - (load === 'bar' ? 0.03 : 0), d));
   mountHeld(eq, pose, load);
+  if (spec.barBands) bandsFromBar(eq, eq.barbell.position, 0.1);
   return { pose, phaseIndex, contraction01: 1 - d, cycle01: ctx.cycle01 };
 }
 
@@ -261,22 +340,37 @@ export function evalLandmineRdl(_spec: LowerSpec, ctx: ExerciseAnimContext) {
   return { pose, phaseIndex, contraction01: 1 - d, cycle01: ctx.cycle01 };
 }
 
+/** Band from under the left foot up to both hands. */
+function bandUnderfoot(eq: EquipmentSet, pose: RigPose) {
+  clampPoseArms(pose);
+  const under = (s: number) => pose.footL.clone().add(v(s * 0.05, 0.012, 0.05));
+  bandThrough(eq, [pose.handL, under(1), under(-1), pose.handR]);
+  applyBarGrip(pose, 'pronated');
+}
+
 /** Weight on the flat left foot, right foot a half step back on its toes. */
 export function evalStaggeredHinge(spec: LowerSpec, ctx: ExerciseAnimContext) {
   const { eq } = ctx;
   const { depth: d, phaseIndex } = ctx;
   const load = spec.load ?? 'bar';
   const onBack = load === 'back_bar';
+  const landmine = load === 'landmine_hang';
+  // The landmine is anchored ahead, so the figure stands further back.
+  const base = landmine ? -0.2 : 0;
   const pose = trunkPose(
     0.868 - 0.095 * d,
-    0.02 - 0.27 * d,
+    base + 0.02 - 0.27 * d,
     0.04 + (onBack ? 1.1 : 1.14) * d,
     0.02,
   );
-  setFoot(pose, 'L', v(0.11, 0, 0.05), v(0.03, 0, 1), v(0.03, 0.1, 1));
-  const back = onToes(-0.12, onBack ? -0.06 : 0.0, 0.62);
+  setFoot(pose, 'L', v(0.11, 0, base + 0.05), v(0.03, 0, 1), v(0.03, 0.1, 1));
+  const back = onToes(-0.12, base + (onBack ? -0.06 : 0.0), 0.62);
   setFoot(pose, 'R', back.at, back.toe, v(0, 0.05, 1));
-  if (onBack || spec.side) applyLoad(eq, pose, load, { side: spec.side });
+  if (landmine) holdLandmine(eq, pose, 1.4, 0.05, 2);
+  else if (load === 'band_anchor') {
+    hangHands(pose, 0.12, lerp(0.14, 0.2, d));
+    bandUnderfoot(eq, pose);
+  } else if (onBack || spec.side) applyLoad(eq, pose, load, { side: spec.side });
   else {
     const held = heldLoad(load, spec.grip);
     hangHands(pose, held.grip, lerp(held.z[0], held.z[1], d) + 0.03);
@@ -306,7 +400,29 @@ export function evalSingleLegHinge(spec: LowerSpec, ctx: ExerciseAnimContext) {
   );
   if (spec.pad) eq.use('balancePad').root.position.set(0.1, 0, base + 0.04);
 
-  if (landmine) {
+  if (spec.on === 'wall') {
+    // The free sole stays pressed on one spot of a wall behind.
+    pose.pelvis.z += 0.1 * d;
+    pose.ribcage.z += 0.1 * d;
+    pose.head.z += 0.1 * d;
+    const faceZ = -0.79;
+    setFoot(pose, 'R', v(-0.09, 0.42, faceZ + 0.012), v(0, -1, 0.02), v(0, -0.7, 0.7));
+    eq.use('studioWall').root.position.z = faceZ + 0.395;
+  }
+  if (load === 'band_anchor') {
+    hangHands(pose, 0.1, lerp(0.13, 0.17, d));
+    bandUnderfoot(eq, pose);
+  } else if (load === 'cable_rope') {
+    // One handle on a low pulley ahead, held in the hand opposite the standing leg.
+    const shoulder = onChest(pose, -SHOULDER_HALF, -0.022, 0);
+    placeTower(eq, 'front', v(-0.1, 0, 0.3), 0.15 + 0.3 * (1 - d));
+    const pull = v(-0.1, 0.25, 1.28).sub(shoulder).normalize();
+    setHand(pose, 'R', shoulder.addScaledVector(pull, 0.505), v(-0.4, -0.6, -0.4));
+    setHand(pose, 'L', onChest(pose, 0.42, -0.36, 0.02), v(0.5, -0.2, -0.8));
+    pose.handPostureL = 'neutral';
+    pose.handGripAxisR = v(1, 0, 0);
+    cableToHand(eq, 0.2, pose.handR);
+  } else if (landmine) {
     holdLandmine(eq, pose, 1.4, -0.12, 1);
     setHand(pose, 'L', onChest(pose, 0.44, -0.3, 0.02), v(0.5, -0.2, -0.8));
     pose.handPostureL = 'neutral';
@@ -334,7 +450,7 @@ export function evalGoodMorning(spec: LowerSpec, ctx: ExerciseAnimContext) {
   const { depth: d, phaseIndex } = ctx;
   const load = spec.load ?? 'hands_behind_head';
   const banded = load === 'band_neck';
-  const lean = load === 'zercher_bar' ? 1.02 : 1.22;
+  const lean = spec.torsoLean ?? (load === 'zercher_bar' ? 1.02 : 1.22);
   const pose = trunkPose(0.872 - 0.09 * d, -0.29 * d, 0.03 + (lean - 0.03) * d);
   setStance(pose, spec.stanceHalf ?? 0.16, 0, 0.12);
   if (banded) {
@@ -351,6 +467,13 @@ export function evalGoodMorning(spec: LowerSpec, ctx: ExerciseAnimContext) {
     }
     clampPoseArms(pose);
   } else applyLoad(eq, pose, load);
+  if (spec.pins) {
+    // A power rack whose pins hold the bar still at the bottom of every rep.
+    const kit = showPressKit(eq.use('pressKit'), ['rack']);
+    const low = onChest(trunkPose(0.782, -0.29, lean), 0, 0, -0.05);
+    kit.pins.position.y = low.y - 0.05;
+    kit.rack.position.z = -0.08;
+  }
   return { pose, phaseIndex, contraction01: 1 - d, cycle01: ctx.cycle01 };
 }
 
@@ -441,7 +564,7 @@ export function evalSwing(spec: LowerSpec, ctx: ExerciseAnimContext) {
   setTrunk(pose, pose.pelvis.y + lift, pose.pelvis.z + 0.02 * rise, 0.02 + 0.98 * fold);
   for (const side of SIDES) {
     const s = signOf(side);
-    const foot = onToes(s * 0.24, 0.207, pitch);
+    const foot = onToes(s * (style === 'double' ? 0.34 : 0.24), 0.207, pitch);
     setFoot(pose, side, foot.at, foot.toe.add(v(s * 0.24, 0, 0)), v(s * 0.3, 0.12, 1));
   }
 
@@ -457,7 +580,12 @@ export function evalSwing(spec: LowerSpec, ctx: ExerciseAnimContext) {
   for (const side of SIDES) {
     const s = signOf(side);
     if (!single) {
-      setHand(pose, side, hand.clone().add(v(s * 0.055, 0, 0)), v(s * 0.5, -0.5, 0.6 - overhead));
+      setHand(
+        pose,
+        side,
+        hand.clone().add(v(s * (style === 'double' ? 0.12 : 0.055), 0, 0)),
+        v(s * 0.5, -0.5, 0.6 - overhead),
+      );
       continue;
     }
     const at = v(s * 0.02, hand.y, hand.z);
@@ -481,7 +609,15 @@ export function evalSwing(spec: LowerSpec, ctx: ExerciseAnimContext) {
     : pose.handL.clone().lerp(pose.handR, 0.5);
   const up = shoulder.clone().sub(grip).normalize();
   const ahead = v(0, up.z, -up.y).multiplyScalar(-1);
-  if (style === 'dumbbell') {
+  if (style === 'double') {
+    eq.kettlebell.visible = true;
+    const right = eq.use('kettlebellR').root;
+    for (const side of SIDES) {
+      const bell = side === 'L' ? eq.kettlebell : right;
+      positionKettlebellAtHand(bell, pose[`hand${side}`], up, ahead);
+    }
+    applyBarGrip(pose, 'pronated');
+  } else if (style === 'dumbbell') {
     eq.dumbbellL.visible = true;
     eq.dumbbellL.position.copy(grip).addScaledVector(up, -0.08);
     eq.dumbbellL.quaternion.setFromUnitVectors(v(1, 0, 0), up);

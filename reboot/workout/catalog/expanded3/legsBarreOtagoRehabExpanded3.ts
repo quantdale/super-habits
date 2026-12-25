@@ -4877,17 +4877,12 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     commonMistake:
       'Reaching the dowel toward the floor by rounding the mid-back instead of pushing the pelvis back.',
     phaseLabels: [
-      'Neutral Spine Lock',
       'Pure Hip Push-Back',
       'Vertical-Shin Stretch',
       'Glute-Driven Lockout',
+      'Neutral Spine Lock',
     ],
-    motion: {
-      family: 'old_lower',
-      posture: 'hinge_rdl',
-      equip: 'dowel',
-      rom: 0.78,
-    },
+    motion: { family: 'lower', posture: 'rdl', load: 'dowel', torsoLean: 1.0 },
   },
   {
     id: 'liftmor_spine_safe_barbell_deadlift',
@@ -4918,17 +4913,14 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     commonMistake:
       'Initiating the pull with a rounded cat-back or hyperextending backward at the top.',
     phaseLabels: [
+      'Hinged Spine-Safe Return',
       'Pull Slack & Brace',
       'Leg-Driven Floor Push',
       'Tall Neutral Lockout',
-      'Hinged Spine-Safe Return',
     ],
-    motion: {
-      family: 'old_lower',
-      posture: 'hinge_deadlift',
-      equip: 'barbell',
-      rom: 0.85,
-    },
+    cameraRadius: 3.6,
+    focusY: 0.78,
+    motion: { family: 'lower', posture: 'deadlift' },
   },
   {
     id: 'liftmor_spine_safe_high_handle_trap_bar_deadlift',
@@ -4959,17 +4951,14 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     commonMistake:
       'Squatting knees excessively forward into the front frame bar instead of balancing hip and knee bend.',
     phaseLabels: [
+      'Controlled Frame Set',
       'Centered Hex Brace',
       'Vertical Leg-Hip Drive',
       'Proud Neutral Stand',
-      'Controlled Frame Set',
     ],
-    motion: {
-      family: 'old_lower',
-      posture: 'hinge_deadlift',
-      equip: 'trap_bar',
-      rom: 0.82,
-    },
+    cameraRadius: 3.6,
+    focusY: 0.78,
+    motion: { family: 'lower', posture: 'deadlift', load: 'trap_bar' },
   },
   {
     id: 'liftmor_spine_safe_isometric_quarter_squat_hold',
@@ -7383,17 +7372,12 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     commonMistake:
       'Allowing the pelvis to rotate internally over the lead femur, creating torsional labral shear.',
     phaseLabels: [
-      'Square Kickstand Brace',
       '3-Sec Centered Hinge',
       'Pinch-Free Mid-Shin',
       'Neutral Glute Lockout',
+      'Square Kickstand Brace',
     ],
-    motion: {
-      family: 'old_lower',
-      posture: 'hinge_b_stance_rdl',
-      equip: 'dumbbells',
-      rom: 0.75,
-    },
+    motion: { family: 'lower', posture: 'b_stance_hinge', load: 'dumbbells_front' },
   },
 ] as const satisfies readonly ExpandedExerciseSpec3[];
 

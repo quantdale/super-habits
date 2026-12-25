@@ -3213,14 +3213,9 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     commonMistake:
       'Hyperextending the lower lumbar spine backward at the top instead of retracting scapulae.',
     phaseLabels: ['HINGE TO PINS', 'DEAD-STOP RESET', 'WIDE RACK DRIVE', 'UPPER-BACK LOCKOUT'],
-    focusY: 0.96,
-    cameraRadius: 3.35,
-    motion: {
-      family: 'old_lower',
-      posture: 'hinge_rdl',
-      equip: 'barbell',
-      rom: 0.5,
-    },
+    focusY: 0.78,
+    cameraRadius: 3.6,
+    motion: { family: 'lower', posture: 'deadlift', from: 'pins', grip: 0.44 },
   },
   {
     id: 'mid_thigh_snatch_grip_rhomboid_rack_pull',
@@ -3440,14 +3435,9 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     breathingCue: 'Brace deep before lifting, exhale into the 2-second wide-frame lockout.',
     commonMistake: 'Gripping unevenly fore-and-aft so the hex bar pitches violently.',
     phaseLabels: ['LEVEL HINGE', 'SLEEVE-GRIP SET', 'WIDE-FRAME PULL', '2-SEC YOKE HOLD'],
-    focusY: 0.96,
-    cameraRadius: 3.4,
-    motion: {
-      family: 'old_lower',
-      posture: 'hinge_rdl',
-      equip: 'trap_bar',
-      rom: 0.52,
-    },
+    focusY: 0.78,
+    cameraRadius: 3.6,
+    motion: { family: 'lower', posture: 'deadlift', load: 'trap_bar_wide' },
   },
   {
     id: 'chest_to_bar_wide_elbow_rhomboid_barbell_row',

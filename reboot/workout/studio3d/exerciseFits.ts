@@ -2691,6 +2691,10 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     elbowL: [0, 0.15, 0],
     elbowR: [0, 0.15, 0],
   },
+  trap_bar_high_pull: {
+    handL: [-0.023, 0, 0],
+    handR: [0.023, 0, 0],
+  },
   incline_bench_straight_arm_pulldown: {
     chest: [0, 0, -0.053],
     pelvis: [0, 0, -0.008],
@@ -3053,17 +3057,45 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     footR: [0, 0, 0.038],
     pelvis: [0, 0, 0.023],
   },
-  single_dumbbell_suitcase_deadlift: {
-    pelvis: [0, 0.007, -0.06],
-    chest: [0, -0.008, -0.038],
+  barbell_jefferson_deadlift: {
+    handR: [-0.06, -0.03, 0.06],
+    pelvis: [0.03, 0, 0],
+    chest: [0.03, 0, 0.015],
+    kneeR: [0.07, 0, 0.15],
   },
-  single_kettlebell_suitcase_deadlift: {
-    pelvis: [0, 0.006, -0.039],
-    chest: [0, -0.002, -0.018],
+  deficit_barbell_jefferson_deadlift: {
+    handR: [-0.09, 0, 0],
+    handL: [0, -0.03, 0],
+    kneeR: [-0.15, 0, 0],
+    chest: [0, 0.007, 0.007],
+  },
+  snatch_grip_stiff_leg_deadlift: {
+    pelvis: [0, 0, -0.023],
+    chest: [0, 0, -0.008],
+  },
+  reeves_wide_plate_deadlift: {
+    footL: [-0.03, 0, -0.06],
+    footR: [0.03, 0, -0.06],
+    kneeL: [0.6, 0, 0],
+    kneeR: [-0.6, 0, 0],
+  },
+  banded_single_leg_rdl: {
+    pelvis: [0, 0.007, -0.017],
+    chest: [0, 0, -0.002],
+    footR: [0, 0, -0.002],
+  },
+  banded_b_stance_rdl: {
+    pelvis: [0, 0, -0.045],
+    chest: [0, 0, -0.03],
+    footL: [0, 0, -0.023],
   },
   isometric_ghd_parallel_hold: {
     footL: [0, -0.03, 0],
     footR: [0, -0.03, 0],
+  },
+  double_kettlebell_heavy_swing: {
+    handL: [-0.06, -0.023, 0],
+    handR: [0.06, -0.023, 0],
   },
   single_leg_chair_sit_to_stand: {
     pelvis: [0, 0.015, 0.015],
@@ -3243,6 +3275,76 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     kneeL: [0.23, 0, 0],
     kneeR: [-0.23, 0, 0],
   },
+  reeves_trap_bar_wide_frame_upper_back_pull: {
+    handL: [-0.023, -0.008, 0],
+    handR: [0.023, -0.008, 0],
+  },
+  pl_conv_deadlift_2in_deficit: {
+    pelvis: [0, 0, -0.03],
+    chest: [0, 0, -0.015],
+  },
+  pl_conv_deadlift_paused_1in_off_floor: {
+    handL: [0, 0, 0.06],
+    handR: [0, 0, 0.06],
+  },
+  pl_conv_deadlift_paused_at_knee: {
+    handL: [0, 0, 0.06],
+    handR: [0, 0, 0.06],
+    footL: [0, 0, -0.008],
+    footR: [0, 0, -0.008],
+  },
+  pl_conv_deadlift_4in_below_knee_block: {
+    pelvis: [0, 0, -0.045],
+    chest: [0, 0, -0.03],
+  },
+  pl_conv_deadlift_5sec_eccentric: {
+    pelvis: [0, 0, -0.008],
+    handL: [0, 0, 0.053],
+    handR: [0, 0, 0.053],
+  },
+  pl_snatch_grip_2in_deficit_deadlift: {
+    pelvis: [0, 0, -0.053],
+    chest: [0, 0, -0.038],
+  },
+  pl_wide_sumo_2in_deficit_deadlift: {
+    pelvis: [0, 0, -0.023],
+    chest: [0, 0, -0.008],
+  },
+  pl_semi_sumo_competition_deadlift: {
+    pelvis: [0, 0, -0.053],
+    chest: [0, 0, -0.038],
+  },
+  pl_semi_sumo_paused_off_floor_deadlift: {
+    pelvis: [0, 0, -0.06],
+    chest: [0, 0, -0.045],
+    footL: [0, 0, -0.045],
+    footR: [0, 0, -0.045],
+  },
+  pl_semi_sumo_below_knee_block_pull: {
+    pelvis: [0, 0, -0.053],
+    chest: [0, 0, -0.038],
+  },
+  pl_de_banded_conventional_deadlift: {
+    pelvis: [0, 0, -0.008],
+    handL: [0, 0, 0.053],
+    handR: [0, 0, 0.053],
+  },
+  pl_de_chain_conventional_deadlift: {
+    pelvis: [0, 0, -0.008],
+    handL: [0, 0, 0.053],
+    handR: [0, 0, 0.053],
+  },
+  pl_reverse_band_overload_deadlift: {
+    pelvis: [0, 0, -0.008],
+    handL: [0, 0, 0.053],
+    handR: [0, 0, 0.053],
+  },
+  pl_trap_bar_2in_deficit_deadlift: {
+    handL: [0.06, 0, 0],
+    handR: [-0.06, 0, 0],
+    elbowL: [0.3, 0, 0],
+    elbowR: [-0.3, 0, 0],
+  },
   pl_westside_wide_de_banded_box_squat: {
     pelvis: [0, 0.03, 0.023],
     chest: [0, 0.015, 0.023],
@@ -3288,6 +3390,14 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   },
   otago_stair_toe_tap_single_leg_stance_drill: {
     footR: [0, 0.015, 0],
+  },
+  liftmor_spine_safe_barbell_deadlift: {
+    pelvis: [0, 0, -0.008],
+    handL: [0, 0, 0.053],
+    handR: [0, 0, 0.053],
+  },
+  mb_rot_single_leg_hinge_rotational_scoop_toss: {
+    kneeR: [-0.53, 0, 0],
   },
   mountaineering_weighted_pack_summit_step_ups: {
     footR: [0, 0.015, -0.015],

@@ -4855,12 +4855,12 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
     commonMistake:
       'Rounding the upper or lower spine forward—which concentrates compressive shear on anterior vertebral bodies.',
     phaseLabels: [
-      'Lock Tall Neutral Spine',
       'Push Sit-Bones Straight Back',
       'Verify Zero Rounding',
       'Drive Glutes Tall',
+      'Lock Tall Neutral Spine',
     ],
-    motion: { family: 'old_lower', posture: 'hinge_good_morning', equip: 'dowel', rom: 0.72 },
+    motion: { family: 'lower', posture: 'good_morning', load: 'spine_dowel', torsoLean: 1.05 },
   },
   {
     id: 'posture_osteo_osteogenic_heel_drop_axial_stimulus',

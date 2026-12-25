@@ -254,6 +254,12 @@ export function evalStepPattern(spec: LowerSpec, ctx: ExerciseAnimContext) {
   );
   const place = (foot: Side, up: number, high: number) => {
     const moving = Math.sin(Math.PI * up);
+    if (up < 0.02 && pattern !== 'repeater') {
+      // The foot still on the floor rolls up on to its toes as the other leg lifts the body.
+      const planted = onToes(signOf(foot) * 0.1, 0.057, 0.62 * (foot === lead ? trailUp : leadUp));
+      setFoot(pose, foot, planted.at, planted.toe, KNEE_AHEAD);
+      return;
+    }
     const x = signOf(foot) * 0.1;
     setFoot(
       pose,

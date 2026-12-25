@@ -102,7 +102,18 @@ import {
   evalToeTap,
 } from '@/reboot/workout/studio3d/animations/builders/lower/legDrills';
 
+import {
+  evalDeadStopSwing,
+  evalHingeScoop,
+  evalJefferson,
+  evalTrapBarHighPull,
+} from '@/reboot/workout/studio3d/animations/builders/lower/hingeDrills';
+
 const EVALUATORS = {
+  dead_stop_swing: evalDeadStopSwing,
+  hinge_scoop_toss: evalHingeScoop,
+  jefferson_deadlift: evalJefferson,
+  trap_bar_high_pull: evalTrapBarHighPull,
   candlestick_pistol: evalCandlestick,
   duck_walk: evalDuckWalk,
   figure_four_squat: evalFigureFour,
@@ -238,12 +249,12 @@ export type LowerSpec = {
   /** Half the distance between the hands on a bar. */
   grip?: number;
   /** What the load rests on between reps when it is not the floor. */
-  from?: 'blocks' | 'pins';
+  from?: 'blocks' | 'low_blocks' | 'high_blocks' | 'pins';
   /** Stops a few centimetres off the floor on the way up. */
-  pausedPull?: boolean;
+  pausedPull?: boolean | 'knee';
   /** Near-straight knees. */
   stiff?: boolean;
-  swing?: 'two_hand' | 'one_hand' | 'switch' | 'overhead' | 'banded' | 'dumbbell';
+  swing?: 'two_hand' | 'one_hand' | 'switch' | 'overhead' | 'banded' | 'dumbbell' | 'double';
   heavy?: boolean;
   /** Rises onto the toes at the top of the hip snap. */
   heelPop?: boolean;
@@ -256,7 +267,7 @@ export type LowerSpec = {
   /** Both legs lift, the left one lowers alone. */
   twoUpOneDown?: boolean;
   /** What the feet are on for a calf raise; a block by default. */
-  on?: 'floor' | 'slant';
+  on?: 'floor' | 'slant' | 'wall';
   bentKnee?: boolean;
   /** Nordic lower that ends in the hands and pushes back up. */
   handCatch?: boolean;
