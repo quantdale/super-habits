@@ -778,7 +778,7 @@ export const MOBILITY_EXERCISES: readonly ExerciseDemoEntry[] = [
   {
     id: 'quadruped_hip_circles',
     name: 'Quadruped Hip Circles',
-    aliases: ['fire hydrant circles', 'all-fours hip cars', 'quadruped hip mobility'],
+    aliases: ['fire hydrant circles', 'quadruped hip mobility'],
     bodyPart: 'mobility',
     equipment: 'bodyweight',
     trainingStyle: 'Mobility',

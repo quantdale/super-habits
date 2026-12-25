@@ -162,7 +162,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Hold 2s Barrier',
       'Lower Controlled',
     ],
-    motion: { family: 'mobility_balance', kind: 'mob_dowel_pass_through', rom: 0.52 },
+    motion: { family: 'old_mobility_balance', kind: 'mob_dowel_pass_through', rom: 0.52 },
   },
   {
     id: 'clin_capsulitis_s2_dowel_scaption_wand_elevation',
@@ -197,7 +197,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Dwell Firm End-Feel',
       'Guide Smoothly Down',
     ],
-    motion: { family: 'mobility_balance', kind: 'mob_dowel_pass_through', rom: 0.68 },
+    motion: { family: 'old_mobility_balance', kind: 'mob_dowel_pass_through', rom: 0.68 },
   },
   {
     id: 'clin_capsulitis_s2_wall_finger_walk_anterior_climb',
@@ -302,7 +302,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Draw Lower Hand Up',
       'Ease Back Smoothly',
     ],
-    motion: { family: 'mobility_balance', kind: 'mob_dowel_pass_through', rom: 0.84 },
+    motion: { family: 'old_mobility_balance', kind: 'mob_dowel_pass_through', rom: 0.84 },
   },
   {
     id: 'clin_capsulitis_s3_side_lying_sleeper_capsule_hold',
@@ -457,7 +457,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Hold 2s Lower Trap',
       'Reconnect & Lower',
     ],
-    motion: { family: 'arm_iso', posture: 'wall_slides', equip: 'none', rom: 1 },
+    motion: { family: 'old_arm_iso', posture: 'wall_slides', equip: 'none', rom: 1 },
   },
   {
     id: 'clin_capsulitis_s4_dowel_90_90_er_remodeling',
@@ -493,7 +493,12 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Center Humeral Head',
       'Hold 30s Steady',
     ],
-    motion: { family: 'mobility_balance', kind: 'mob_dowel_pass_through', isHold: true, rom: 0.92 },
+    motion: {
+      family: 'old_mobility_balance',
+      kind: 'mob_dowel_pass_through',
+      isHold: true,
+      rom: 0.92,
+    },
   },
   {
     id: 'clin_capsulitis_s4_wall_clock_ball_stabilization',
@@ -795,7 +800,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Hold 2s Pain-Free',
       'Return Center Smoothly',
     ],
-    motion: { family: 'mobility_balance', kind: 'car_neck', rom: 0.6 },
+    motion: { family: 'old_mobility_balance', kind: 'car_neck', rom: 0.6 },
   },
   {
     id: 'clin_scalene_posterior_fiber_sidebend_rotation',
@@ -830,7 +835,12 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Angle Nose Slightly Down',
       'Exhale Upper Ribs Low',
     ],
-    motion: { family: 'mobility_balance', kind: 'stretch_standing_neck', isHold: true, rom: 0.85 },
+    motion: {
+      family: 'old_mobility_balance',
+      kind: 'stretch_standing_neck',
+      isHold: true,
+      rom: 0.85,
+    },
   },
   {
     id: 'clin_tos_first_rib_expiratory_depression_mobilization',
@@ -1059,7 +1069,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Lower One Foot at a Time',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_supine_knee_to_chest',
       isHold: true,
       rom: 0.9,
@@ -1131,7 +1141,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Breathe Into Low Back',
       'Return Neutral Tabletop',
     ],
-    motion: { family: 'mobility_balance', kind: 'stretch_childs_pose', rom: 0.85 },
+    motion: { family: 'old_mobility_balance', kind: 'stretch_childs_pose', rom: 0.85 },
   },
   {
     id: 'clin_stenosis_seated_supported_lumbar_flexion_unload',
@@ -1207,7 +1217,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Breathe Calmly 60s',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'rec_breathing_supine_90_90',
       isHold: true,
       rom: 0.6,
@@ -1247,7 +1257,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Verify Centralization',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'rec_breathing_crocodile',
       isHold: true,
       rom: 0.5,
@@ -1320,7 +1330,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       '1s Exhale Hip Sag',
       'Lower Completely Limp',
     ],
-    motion: { family: 'mobility_balance', kind: 'stretch_prone_cobra', rom: 0.85 },
+    motion: { family: 'old_mobility_balance', kind: 'stretch_prone_cobra', rom: 0.85 },
   },
   {
     id: 'clin_mdt_prone_extension_pelvic_offset_right',
@@ -1355,7 +1365,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Press Chest Smoothly',
       '2s Exhale Sag & Lower',
     ],
-    motion: { family: 'mobility_balance', kind: 'stretch_prone_cobra', rom: 0.78 },
+    motion: { family: 'old_mobility_balance', kind: 'stretch_prone_cobra', rom: 0.78 },
   },
   {
     id: 'clin_mdt_roadblock_lateral_glide_overpressure',
@@ -1501,7 +1511,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Sink Back-Pocket 3s',
       'Recenter Smoothly',
     ],
-    motion: { family: 'mobility_balance', kind: 'car_hip_quadruped', rom: 0.62 },
+    motion: { family: 'old_mobility_balance', kind: 'car_hip_quadruped', rom: 0.62 },
   },
   {
     id: 'clin_fai_supine_bent_knee_fallout_capsular_control_left',
@@ -1574,7 +1584,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Sway Shins Gently In',
       'Keep Pelvis Level',
     ],
-    motion: { family: 'mobility_balance', kind: 'rec_breathing_crocodile', rom: 0.75 },
+    motion: { family: 'old_mobility_balance', kind: 'rec_breathing_crocodile', rom: 0.75 },
   },
   {
     id: 'clin_fai_half_kneeling_anterior_capsule_psoas_glide',
@@ -1611,7 +1621,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Hold 25s In Place',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_kneeling_hip_flexor',
       isHold: true,
       rom: 0.65,
@@ -1650,7 +1660,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Rock To Inner-Thigh Pull',
       'Glide Smoothly Home',
     ],
-    motion: { family: 'mobility_balance', kind: 'stretch_kneeling_adductor', rom: 0.72 },
+    motion: { family: 'old_mobility_balance', kind: 'stretch_kneeling_adductor', rom: 0.72 },
   },
   {
     id: 'clin_fai_seated_90_90_capsular_hover_transition',
@@ -1803,7 +1813,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Guide Knee Gently Out',
       'Hold 2s & Ease',
     ],
-    motion: { family: 'mobility_balance', kind: 'stretch_supine_figure_four', rom: 0.72 },
+    motion: { family: 'old_mobility_balance', kind: 'stretch_supine_figure_four', rom: 0.72 },
   },
   {
     id: 'clin_fai_standing_pelvic_list_femoral_head_glide',
@@ -1838,7 +1848,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Drive Pelvis Level',
       'Hold 2s Centered',
     ],
-    motion: { family: 'mobility_balance', kind: 'bal_single_leg_stance', rom: 0.75 },
+    motion: { family: 'old_mobility_balance', kind: 'bal_single_leg_stance', rom: 0.75 },
   },
 
   // --- 1E. Post-Op TKA & ACL Knee Flexion/Extension Passive-Assisted ROM Glides ---
@@ -2146,7 +2156,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Hold Symmetrical Hang',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'rec_breathing_crocodile',
       isHold: true,
       rom: 0.8,
@@ -2404,7 +2414,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Hold Level Bar 3s',
       'Lower Evenly Down',
     ],
-    motion: { family: 'mobility_balance', kind: 'mob_dowel_pass_through', rom: 0.9 },
+    motion: { family: 'old_mobility_balance', kind: 'mob_dowel_pass_through', rom: 0.9 },
   },
   {
     id: 'neuro_lsvt_heel_rise_maximal_vertical_star_extension',
@@ -2582,7 +2592,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Rock Weight Left',
       'Pivot Right Heel Free',
     ],
-    motion: { family: 'mobility_balance', kind: 'mob_trunk_twist', rom: 1.05 },
+    motion: { family: 'old_mobility_balance', kind: 'mob_trunk_twist', rom: 1.05 },
   },
   {
     id: 'neuro_lsvt_pivot_heel_across_body_high_reach',
@@ -2900,7 +2910,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Step Big Rear 6',
       'Return Tall To Hub',
     ],
-    motion: { family: 'mobility_balance', kind: 'bal_clock_taps', rom: 1.05 },
+    motion: { family: 'old_mobility_balance', kind: 'bal_clock_taps', rom: 1.05 },
   },
   {
     id: 'neuro_lsvt_auditory_cue_stop_go_big_step',
@@ -3105,7 +3115,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Right Knee + Left Arm',
       'Equalize Arm Amplitude',
     ],
-    motion: { family: 'mobility_balance', kind: 'bal_contralateral_march', rom: 1.05 },
+    motion: { family: 'old_mobility_balance', kind: 'bal_contralateral_march', rom: 1.05 },
   },
   {
     id: 'neuro_lsvt_tandem_line_large_arm_balance_walk',
@@ -3309,7 +3319,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Rotate Thorax Freely',
       'Keep Gaze Horizon-Tall',
     ],
-    motion: { family: 'mobility_balance', kind: 'mob_dowel_pass_through', rom: 0.8 },
+    motion: { family: 'old_mobility_balance', kind: 'mob_dowel_pass_through', rom: 0.8 },
   },
 
   // --- 2E. Gaze-Tracking Vestibular Head-Turn, VOR & Dual-Task Neuro Balance Holds ---
@@ -3347,7 +3357,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Keep Target Sharp',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'bal_vestibular_head_turn',
       rom: 0.9,
       variant: 0,
@@ -3386,7 +3396,12 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Thumb Left + Head Right',
       'Preserve Crisp Focus',
     ],
-    motion: { family: 'mobility_balance', kind: 'bal_vestibular_head_turn', rom: 1, variant: 0 },
+    motion: {
+      family: 'old_mobility_balance',
+      kind: 'bal_vestibular_head_turn',
+      rom: 1,
+      variant: 0,
+    },
   },
   {
     id: 'neuro_vestibular_vor_cancellation_trunk_thumb_turn',
@@ -3419,7 +3434,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Keep Eyes Glued On Thumb',
       'Rotate Unit Smoothly Right',
     ],
-    motion: { family: 'mobility_balance', kind: 'mob_trunk_twist', rom: 0.75 },
+    motion: { family: 'old_mobility_balance', kind: 'mob_trunk_twist', rom: 0.75 },
   },
   {
     id: 'neuro_vestibular_saccadic_target_shift_narrow_stance',
@@ -3487,7 +3502,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Up-Weight Vestibular',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'bal_vestibular_head_turn',
       onBalancePad: true,
       rom: 0.95,
@@ -3565,7 +3580,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Re-Anchor High Horizon',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'bal_pad_squat_reach',
       onBalancePad: true,
       rom: 0.85,
@@ -3765,7 +3780,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Exhale Front Rib Soft',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'rec_breathing_seated_box',
       isHold: true,
       rom: 0.95,
@@ -3806,7 +3821,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       '7s Stabilizing Exhale',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'rec_breathing_supine_90_90',
       isHold: true,
       rom: 0.8,
@@ -3922,7 +3937,12 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Apply Outward Tension',
       '6s Hiss Corset Lock',
     ],
-    motion: { family: 'mobility_balance', kind: 'mob_dowel_pass_through', isHold: true, rom: 0.5 },
+    motion: {
+      family: 'old_mobility_balance',
+      kind: 'mob_dowel_pass_through',
+      isHold: true,
+      rom: 0.5,
+    },
   },
   {
     id: 'posture_schroth_50_pecks_pelvic_sagittal_alignment',
@@ -3998,7 +4018,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Hold 25s Angular Breath',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_kneeling_hip_flexor',
       isHold: true,
       rom: 0.8,
@@ -4039,7 +4059,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Hold Height On Exhale',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_standing_lat_side',
       isHold: true,
       rom: 0.75,
@@ -4114,7 +4134,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Tuck Front Ribs Softly',
       'Let Gravity Decompress',
     ],
-    motion: { family: 'pull', posture: 'dead_hang', equip: 'none', isHold: true, width: 0.32 },
+    motion: { family: 'old_pull', posture: 'dead_hang', equip: 'none', isHold: true, width: 0.32 },
   },
   {
     id: 'posture_stallbar_semi_hang_rab_rib_cage_breathing',
@@ -4150,7 +4170,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       '6s Corset Hiss Exhale',
       'Step Down Preserving Tall',
     ],
-    motion: { family: 'pull', posture: 'dead_hang', equip: 'none', isHold: true, width: 0.34 },
+    motion: { family: 'old_pull', posture: 'dead_hang', equip: 'none', isHold: true, width: 0.34 },
   },
   {
     id: 'posture_stallbar_active_scapular_depression_hang_pulse',
@@ -4184,7 +4204,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Lower Slowly To Hang',
     ],
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'dead_hang',
       equip: 'none',
       scapularOnly: true,
@@ -4223,7 +4243,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Sink Tailbone Heavy',
       'Hold 30s Calm Traction',
     ],
-    motion: { family: 'pull', posture: 'dead_hang', equip: 'rings', isHold: true, width: 0.28 },
+    motion: { family: 'old_pull', posture: 'dead_hang', equip: 'rings', isHold: true, width: 0.28 },
   },
   {
     id: 'posture_rings_asymmetrical_concave_reach_traction',
@@ -4259,7 +4279,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Melt Vertical To Hang',
     ],
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'dead_hang',
       equip: 'rings',
       scapularOnly: true,
@@ -4298,7 +4318,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Tuck Front Ribs In',
       'Step Off Smoothly',
     ],
-    motion: { family: 'pull', posture: 'dead_hang', equip: 'none', isHold: true, width: 0.42 },
+    motion: { family: 'old_pull', posture: 'dead_hang', equip: 'none', isHold: true, width: 0.42 },
   },
   {
     id: 'posture_bar_narrow_supinated_pec_lat_traction_hang',
@@ -4334,7 +4354,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Hold 25s Rib-Locked',
     ],
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'dead_hang',
       equip: 'none',
       grip: 'supinated',
@@ -4375,7 +4395,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Lower Quietly',
     ],
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'dead_hang',
       equip: 'none',
       legMode: 'tuck',
@@ -4420,7 +4440,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Glide Whole Plank 2in',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_standing_chest_wall',
       isHold: true,
       rom: 0.9,
@@ -4455,7 +4475,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Slide To True Threshold',
       'Return To Clean W',
     ],
-    motion: { family: 'arm_iso', posture: 'wall_slides', equip: 'none', rom: 0.9 },
+    motion: { family: 'old_arm_iso', posture: 'wall_slides', equip: 'none', rom: 0.9 },
   },
   {
     id: 'posture_kyphosis_seated_mid_thoracic_extension_hands_temples',
@@ -4607,7 +4627,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Hold Lower-Trap Set',
     ],
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'delt_prone_ytwi',
       equip: 'none',
       raisePlane: 'W',
@@ -4647,7 +4667,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Hold 3s & Lower',
     ],
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'delt_prone_ytwi',
       equip: 'none',
       raisePlane: 'Y',
@@ -4688,7 +4708,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Hold 3s & Control In',
     ],
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'rotator_ext_standing',
       equip: 'band_mid',
       sideMode: 'right',
@@ -4729,7 +4749,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Melt Upper Sternum Down',
       'Guard Neutral Lumbar',
     ],
-    motion: { family: 'mobility_balance', kind: 'stretch_childs_pose', isHold: true, rom: 0.8 },
+    motion: { family: 'old_mobility_balance', kind: 'stretch_childs_pose', isHold: true, rom: 0.8 },
   },
   {
     id: 'posture_kyphosis_prone_dowel_overhead_thoracic_lift',
@@ -4763,7 +4783,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Float Chest & Dowel 3in',
       'Lower Neck-Neutral',
     ],
-    motion: { family: 'pull', posture: 'prone_superman', equip: 'dowel', rom: 0.65 },
+    motion: { family: 'old_pull', posture: 'prone_superman', equip: 'dowel', rom: 0.65 },
   },
   {
     id: 'posture_kyphosis_side_lying_rib_pinned_open_book',
@@ -4840,7 +4860,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Verify Zero Rounding',
       'Drive Glutes Tall',
     ],
-    motion: { family: 'lower', posture: 'hinge_good_morning', equip: 'dowel', rom: 0.72 },
+    motion: { family: 'old_lower', posture: 'hinge_good_morning', equip: 'dowel', rom: 0.72 },
   },
   {
     id: 'posture_osteo_osteogenic_heel_drop_axial_stimulus',
@@ -4909,7 +4929,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Log-Roll Safely To Exit',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'rec_breathing_supine_90_90',
       isHold: true,
       rom: 0.75,
@@ -5027,7 +5047,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Stop At Scapula Base',
       'Hinge Down Unflexed',
     ],
-    motion: { family: 'lower', posture: 'glute_bridge', equip: 'none', rom: 0.82 },
+    motion: { family: 'old_lower', posture: 'glute_bridge', equip: 'none', rom: 0.82 },
   },
   {
     id: 'posture_osteo_prone_sinaki_back_extensor_gentle_lift',
@@ -5101,7 +5121,12 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Level Pelvis & Crown',
       'Hold 30s Tall Hip',
     ],
-    motion: { family: 'mobility_balance', kind: 'bal_single_leg_stance', isHold: true, rom: 0.85 },
+    motion: {
+      family: 'old_mobility_balance',
+      kind: 'bal_single_leg_stance',
+      isHold: true,
+      rom: 0.85,
+    },
   },
   {
     id: 'posture_osteo_chair_spine_neutral_hinge_stand_transfer',
@@ -5169,7 +5194,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Pause Stacked 90/90',
       'Drive Vertically Up',
     ],
-    motion: { family: 'mobility_balance', kind: 'stretch_kneeling_hip_flexor', rom: 0.6 },
+    motion: { family: 'old_mobility_balance', kind: 'stretch_kneeling_hip_flexor', rom: 0.6 },
   },
 
   // =========================================================================
@@ -5208,7 +5233,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Active Hamstring Curl',
       'Lower Shin Smoothly',
     ],
-    motion: { family: 'mobility_balance', kind: 'mfr_foam_quad', rom: 1 },
+    motion: { family: 'old_mobility_balance', kind: 'mfr_foam_quad', rom: 1 },
   },
   {
     id: 'mfr_roller_vastus_lateralis_bias_pin_and_tibial_sweep',
@@ -5244,7 +5269,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Slow 75° Knee Flex',
       'Extend & Advance 2in',
     ],
-    motion: { family: 'mobility_balance', kind: 'mfr_foam_quad', rom: 0.95 },
+    motion: { family: 'old_mobility_balance', kind: 'mfr_foam_quad', rom: 0.95 },
   },
   {
     id: 'mfr_roller_gastrocnemius_pin_and_dorsiflexion_ankle_pump',
@@ -5278,7 +5303,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Pull Toes Max To Shin',
       'Point Smoothly Away',
     ],
-    motion: { family: 'mobility_balance', kind: 'mfr_foam_hamstring_calf', rom: 0.95 },
+    motion: { family: 'old_mobility_balance', kind: 'mfr_foam_hamstring_calf', rom: 0.95 },
   },
   {
     id: 'mfr_roller_soleus_stacked_leg_pin_and_ankle_circle',
@@ -5312,7 +5337,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       '4 Slow Clockwise Loops',
       '4 Slow CCW Loops',
     ],
-    motion: { family: 'mobility_balance', kind: 'mfr_foam_hamstring_calf', rom: 0.9 },
+    motion: { family: 'old_mobility_balance', kind: 'mfr_foam_hamstring_calf', rom: 0.9 },
   },
   {
     id: 'mfr_roller_proximal_hamstring_ischial_pin_and_knee_extend',
@@ -5346,7 +5371,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Extend Knee + Pull Toes',
       'Soften & Repeat',
     ],
-    motion: { family: 'mobility_balance', kind: 'mfr_foam_hamstring_calf', rom: 1 },
+    motion: { family: 'old_mobility_balance', kind: 'mfr_foam_hamstring_calf', rom: 1 },
   },
   {
     id: 'mfr_roller_mid_thoracic_t5_t8_segment_overhead_arm_sweep',
@@ -5459,7 +5484,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Slow T2-to-T9 Glide',
       'Stay Off Neck & Lumbar',
     ],
-    motion: { family: 'mobility_balance', kind: 'mfr_foam_thoracic', rom: 0.95 },
+    motion: { family: 'old_mobility_balance', kind: 'mfr_foam_thoracic', rom: 0.95 },
   },
   {
     id: 'mfr_roller_lat_serratus_posterior_axillary_overhead_reach',
@@ -5533,7 +5558,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Float Foot Up (Hip IR)',
       'Lower Foot Smoothly',
     ],
-    motion: { family: 'mobility_balance', kind: 'mfr_foam_quad', rom: 0.75 },
+    motion: { family: 'old_mobility_balance', kind: 'mfr_foam_quad', rom: 0.75 },
   },
   {
     id: 'mfr_roller_glute_max_figure4_tack_and_knee_fallout',
@@ -5647,7 +5672,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Point Toes Long 2s',
       'Pull Toes Back & Repeat',
     ],
-    motion: { family: 'mobility_balance', kind: 'mfr_foam_quad', rom: 0.72 },
+    motion: { family: 'old_mobility_balance', kind: 'mfr_foam_quad', rom: 0.72 },
   },
 
   // --- 4B. Lacrosse-Ball Precision Trigger-Point & Active Pin-and-Stretch Matrix ---
@@ -5764,7 +5789,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Dorsiflex & Evert Foot',
       'Invert Gently & Repeat',
     ],
-    motion: { family: 'mobility_balance', kind: 'mfr_lacrosse_glute_pec', rom: 0.8 },
+    motion: { family: 'old_mobility_balance', kind: 'mfr_lacrosse_glute_pec', rom: 0.8 },
   },
   {
     id: 'mfr_ball_teres_minor_axillary_pin_and_external_rotation',
@@ -5918,7 +5943,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Draw Knee Lightly Up',
       'Sweep Knee Open 2s',
     ],
-    motion: { family: 'mobility_balance', kind: 'mfr_lacrosse_glute_pec', rom: 0.95 },
+    motion: { family: 'old_mobility_balance', kind: 'mfr_lacrosse_glute_pec', rom: 0.95 },
   },
   {
     id: 'mfr_ball_deep_hip_gemelli_obturator_internal_rotation_floss',
@@ -5953,7 +5978,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Tip Knee Gently Inward',
       'Open Smoothly Back',
     ],
-    motion: { family: 'mobility_balance', kind: 'mfr_lacrosse_glute_pec', rom: 0.85 },
+    motion: { family: 'old_mobility_balance', kind: 'mfr_lacrosse_glute_pec', rom: 0.85 },
   },
   {
     id: 'mfr_ball_upper_trap_wall_pin_and_contralateral_neck_tilt',
@@ -6068,7 +6093,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Slow 90° Knee Flexion',
       'Extend & Soften Hip',
     ],
-    motion: { family: 'mobility_balance', kind: 'mfr_lacrosse_glute_pec', rom: 0.9 },
+    motion: { family: 'old_mobility_balance', kind: 'mfr_lacrosse_glute_pec', rom: 0.9 },
   },
   {
     id: 'mfr_ball_vastus_lateralis_suprapatellar_pin_and_knee_flex',
@@ -6102,7 +6127,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Slow 80° Knee Bend',
       'Extend Smoothly 6x',
     ],
-    motion: { family: 'mobility_balance', kind: 'mfr_lacrosse_glute_pec', rom: 0.88 },
+    motion: { family: 'old_mobility_balance', kind: 'mfr_lacrosse_glute_pec', rom: 0.88 },
   },
 ] as const satisfies readonly ExpandedExerciseSpec3[];
 

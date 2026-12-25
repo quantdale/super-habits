@@ -107,7 +107,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     breathingCue: 'Inhale 4s, hold full 4s, exhale 4s, hold empty 4s through the nose.',
     commonMistake: 'Breathing shallowly into the neck muscles instead of the lower rib basket.',
     phaseLabels: ['Inhale 4s Wide', 'Hold Full 4s', 'Exhale 4s Tall', 'Hold Calm 4s'],
-    motion: { family: 'mobility_balance', kind: 'rec_breathing_seated_box', rom: 1 },
+    motion: { family: 'old_mobility_balance', kind: 'rec_breathing_seated_box', rom: 1 },
   },
   {
     id: 'ergo_desk_standing_intercostal_side_reach',
@@ -136,7 +136,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     breathingCue: 'Inhale into the convex open ribcage at the top of the side arc; exhale upright.',
     commonMistake: 'Twisting the chest toward the floor instead of staying in a pure side bend.',
     phaseLabels: ['Stand & Reach Tall', 'Arc Laterally', 'Breathe Into Ribs', 'Return Center'],
-    motion: { family: 'mobility_balance', kind: 'stretch_standing_lat_side', rom: 0.92 },
+    motion: { family: 'old_mobility_balance', kind: 'stretch_standing_lat_side', rom: 0.92 },
   },
   {
     id: 'ergo_desk_hourly_scapular_protraction_retraction',
@@ -162,7 +162,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     breathingCue: 'Breathe continuously through the nose as the shoulder blades glide smoothly.',
     commonMistake: 'Bending the elbows and turning the movement into an arm curl or shrug jerk.',
     phaseLabels: ['Elevate Smoothly', 'Retract Blades', 'Depress Down', 'Protract Forward'],
-    motion: { family: 'mobility_balance', kind: 'car_scapula', rom: 1 },
+    motion: { family: 'old_mobility_balance', kind: 'car_scapula', rom: 1 },
   },
   {
     id: 'ergo_desk_axial_wall_decompression_reach',
@@ -353,7 +353,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Pause Forearm Stretch',
       'Ease Weight Back',
     ],
-    motion: { family: 'mobility_balance', kind: 'stretch_kneeling_wrist', rom: 0.75 },
+    motion: { family: 'old_mobility_balance', kind: 'stretch_kneeling_wrist', rom: 0.75 },
   },
   {
     id: 'ergo_standing_desk_pelvic_lumbar_circle',
@@ -625,7 +625,12 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     breathingCue: 'Keep unhurried nasal breathing while your head sweeps smoothly side to side.',
     commonMistake: 'Letting the eyes drift off the focal target along with the head turn.',
     phaseLabels: ['Lock Far Target', 'Turn Head Left', 'Sweep Past Center', 'Turn Head Right'],
-    motion: { family: 'mobility_balance', kind: 'bal_vestibular_head_turn', variant: 0, rom: 0.85 },
+    motion: {
+      family: 'old_mobility_balance',
+      kind: 'bal_vestibular_head_turn',
+      variant: 0,
+      rom: 0.85,
+    },
   },
   {
     id: 'ergo_driver_rest_stop_psoas_hip_flexor_lunge',
@@ -656,7 +661,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Inhale reaching tall on the trailing side; exhale deeper into glute-powered hip opening.',
     commonMistake: 'Lunging far forward while dumping into deep lower-back hyperextension.',
     phaseLabels: ['Tuck Pelvis & Glute', 'Glide Hip Forward', 'Reach Overhead Tall', 'Ease Back'],
-    motion: { family: 'mobility_balance', kind: 'stretch_kneeling_hip_flexor', rom: 0.9 },
+    motion: { family: 'old_mobility_balance', kind: 'stretch_kneeling_hip_flexor', rom: 0.9 },
   },
   {
     id: 'ergo_driver_cab_break_piriformis_figure_four',
@@ -692,7 +697,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Hinge From Hips',
       'Hold Deep Glute Release',
     ],
-    motion: { family: 'mobility_balance', kind: 'stretch_seated_figure_four', isHold: true },
+    motion: { family: 'old_mobility_balance', kind: 'stretch_seated_figure_four', isHold: true },
   },
   {
     id: 'ergo_driver_blind_spot_thoracic_trunk_rotation',
@@ -722,7 +727,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Exhale smoothly as you rotate to look over each shoulder; inhale through center.',
     commonMistake: 'Cranking only the neck while keeping the ribcage frozen.',
     phaseLabels: ['Soft Stance', 'Rotate Over Right', 'Sweep Center', 'Rotate Over Left'],
-    motion: { family: 'mobility_balance', kind: 'mob_trunk_twist', rom: 0.88 },
+    motion: { family: 'old_mobility_balance', kind: 'mob_trunk_twist', rom: 0.88 },
   },
   {
     id: 'ergo_shift_nurse_patient_transfer_hinge_prep',
@@ -790,7 +795,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Shift Ankle Left/Right',
       'Lift Chest Tall',
     ],
-    motion: { family: 'mobility_balance', kind: 'mob_deep_squat_pry', rom: 0.95 },
+    motion: { family: 'old_mobility_balance', kind: 'mob_deep_squat_pry', rom: 0.95 },
   },
   {
     id: 'ergo_shift_painter_drywall_scapular_wall_glide',
@@ -1074,7 +1079,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     breathingCue: 'Inhale deeply into the open lateral ribcage; exhale returning upright.',
     commonMistake: 'Shifting hips wildly sideways while crunching the concave waist.',
     phaseLabels: ['Ground Both Feet', 'Reach Arm Overhead', 'Arc & Expand Ribs', 'Return Tall'],
-    motion: { family: 'mobility_balance', kind: 'stretch_standing_lat_side', rom: 0.95 },
+    motion: { family: 'old_mobility_balance', kind: 'stretch_standing_lat_side', rom: 0.95 },
   },
   {
     id: 'travel_layover_concourse_hip_capsule_cars',
@@ -1451,7 +1456,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Ripple Into Dome',
       'Settle Neutral',
     ],
-    motion: { family: 'mobility_balance', kind: 'mob_cat_cow', rom: 0.9 },
+    motion: { family: 'old_mobility_balance', kind: 'mob_cat_cow', rom: 0.9 },
   },
   {
     id: 'morning_wake_qigong_breath_overhead_rib_lift',
@@ -1551,7 +1556,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     commonMistake:
       'Pushing the crossed knee forcefully down while the opposite shoulder pops sharply up.',
     phaseLabels: ['Lie Supine Calm', 'Drape Knee Across', 'Open Shoulder Heavy', 'Exhale & Melt'],
-    motion: { family: 'mobility_balance', kind: 'stretch_supine_twist', isHold: true },
+    motion: { family: 'old_mobility_balance', kind: 'stretch_supine_twist', isHold: true },
   },
   {
     id: 'bedtime_vagal_prone_crocodile_belly_breathing',
@@ -1588,7 +1593,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Feel Low Back Rise',
       '8s Slow Exhale',
     ],
-    motion: { family: 'mobility_balance', kind: 'rec_breathing_crocodile', isHold: true },
+    motion: { family: 'old_mobility_balance', kind: 'rec_breathing_crocodile', isHold: true },
   },
   {
     id: 'bedtime_vagal_legs_up_wall_parasympathetic_rest',
@@ -1660,7 +1665,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Open Chest Rearward',
       'Return Smoothly',
     ],
-    motion: { family: 'mobility_balance', kind: 'mob_dowel_pass_through', rom: 0.95 },
+    motion: { family: 'old_mobility_balance', kind: 'mob_dowel_pass_through', rom: 0.95 },
   },
   {
     id: 'golf_preround_lead_hip_internal_rotation_90_90',
@@ -1805,7 +1810,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Sweep Through Impact',
       'Hold Follow-Through',
     ],
-    motion: { family: 'mobility_balance', kind: 'mob_trunk_twist', rom: 1 },
+    motion: { family: 'old_mobility_balance', kind: 'mob_trunk_twist', rom: 1 },
   },
   {
     id: 'golf_preround_lunge_with_backswing_t_spine_reach',
@@ -1993,7 +1998,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     breathingCue: 'Keep calm, even nasal breathing across 10 circles each way.',
     commonMistake: 'Hitting full-speed mat shots cold before warming up wrist carpal glide.',
     phaseLabels: ['Tuck Elbows In', 'Radial Cock Up', 'Bow & Ulnar Sweep', 'Complete Circle'],
-    motion: { family: 'mobility_balance', kind: 'car_wrist', rom: 1 },
+    motion: { family: 'old_mobility_balance', kind: 'car_wrist', rom: 1 },
   },
   {
     id: 'golf_postround_18th_green_lumbar_seated_twist',
@@ -2029,7 +2034,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Rotate Counter-Swing',
       'Hold & Rebalance',
     ],
-    motion: { family: 'mobility_balance', kind: 'stretch_seated_twist', isHold: true },
+    motion: { family: 'old_mobility_balance', kind: 'stretch_seated_twist', isHold: true },
   },
   {
     id: 'golf_postround_lead_glute_supine_figure_four',
@@ -2065,7 +2070,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Draw Thigh Gently',
       'Hold Glute Cooldown',
     ],
-    motion: { family: 'mobility_balance', kind: 'stretch_supine_figure_four', isHold: true },
+    motion: { family: 'old_mobility_balance', kind: 'stretch_supine_figure_four', isHold: true },
   },
   {
     id: 'swim_premeet_streamline_wall_axial_lat_lock',
@@ -2140,7 +2145,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Clear Acromion Back',
       'Complete Circle',
     ],
-    motion: { family: 'mobility_balance', kind: 'mob_arm_circles', rom: 1 },
+    motion: { family: 'old_mobility_balance', kind: 'mob_arm_circles', rom: 1 },
   },
   {
     id: 'swim_premeet_high_elbow_catch_dryland_flow',
@@ -2210,7 +2215,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Sweep Supple Inversion',
       'Circle Full Perimeter',
     ],
-    motion: { family: 'mobility_balance', kind: 'car_ankle', rom: 1 },
+    motion: { family: 'old_mobility_balance', kind: 'car_ankle', rom: 1 },
   },
   {
     id: 'swim_premeet_breaststroke_whip_kick_frog_turnout',
@@ -2244,7 +2249,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Rock Hips Gently Back',
       'Return Forward',
     ],
-    motion: { family: 'mobility_balance', kind: 'stretch_frog', rom: 0.95 },
+    motion: { family: 'old_mobility_balance', kind: 'stretch_frog', rom: 0.95 },
   },
   {
     id: 'swim_premeet_butterfly_undulation_spinal_wave',
@@ -2279,7 +2284,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Hollow Core Upbeat',
       'Flow Next Cycle',
     ],
-    motion: { family: 'mobility_balance', kind: 'mob_cat_cow', rom: 1 },
+    motion: { family: 'old_mobility_balance', kind: 'mob_cat_cow', rom: 1 },
   },
   {
     id: 'swim_premeet_backstroke_dowel_overhead_dislocate',
@@ -2314,7 +2319,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Open Anterior Chest',
       'Sweep Return',
     ],
-    motion: { family: 'mobility_balance', kind: 'mob_dowel_pass_through', rom: 1 },
+    motion: { family: 'old_mobility_balance', kind: 'mob_dowel_pass_through', rom: 1 },
   },
   {
     id: 'swim_premeet_scapular_upward_rotation_wall_slide',
@@ -2420,7 +2425,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Roll Chest Gently',
       'Hold Pec Cooldown',
     ],
-    motion: { family: 'mobility_balance', kind: 'stretch_prone_pec', isHold: true },
+    motion: { family: 'old_mobility_balance', kind: 'stretch_prone_pec', isHold: true },
   },
   {
     id: 'swim_postswim_extended_childs_pose_lat_lengthen',
@@ -2455,7 +2460,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Wrap Armpits Down',
       'Breathe Into Lats',
     ],
-    motion: { family: 'mobility_balance', kind: 'stretch_childs_pose', isHold: true },
+    motion: { family: 'old_mobility_balance', kind: 'stretch_childs_pose', isHold: true },
   },
   {
     id: 'run_prerace_sagittal_pendulum_leg_swings',
@@ -2490,7 +2495,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Sweep Back Hip Open',
       'Build Progressive Arc',
     ],
-    motion: { family: 'mobility_balance', kind: 'mob_leg_swings_sagittal', rom: 1 },
+    motion: { family: 'old_mobility_balance', kind: 'mob_leg_swings_sagittal', rom: 1 },
   },
   {
     id: 'run_prerace_circumduction_hip_arc_sweep',
@@ -2557,7 +2562,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Dorsiflex Sprint Foot',
       'Step Smoothly Ahead',
     ],
-    motion: { family: 'mobility_balance', kind: 'mob_walking_warmup_turf', rom: 1 },
+    motion: { family: 'old_mobility_balance', kind: 'mob_walking_warmup_turf', rom: 1 },
   },
   {
     id: 'run_prerace_psoas_lunge_and_overhead_stride_open',
@@ -2691,7 +2696,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     breathingCue: 'Exhale sweeping smoothly past the ankle; inhale standing tall.',
     commonMistake: 'Holding a 60-second static stretch right before an explosive sprint race.',
     phaseLabels: ['Prop Lead Heel', 'Flat-Back Hinge', 'Sweep Past Ankle', 'Stand Crisp & Tall'],
-    motion: { family: 'mobility_balance', kind: 'stretch_standing_hamstring', rom: 0.9 },
+    motion: { family: 'old_mobility_balance', kind: 'stretch_standing_hamstring', rom: 0.9 },
   },
   {
     id: 'run_prerace_achilles_elastic_calf_pump_drops',
@@ -2801,7 +2806,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Hold Deep Cooldown',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_standing_calf_wall',
       useSlantBoard: true,
       isHold: true,
@@ -2840,7 +2845,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Pass Behind Cleanly',
       'Return to Hip Crease',
     ],
-    motion: { family: 'mobility_balance', kind: 'mob_dowel_pass_through', rom: 1 },
+    motion: { family: 'old_mobility_balance', kind: 'mob_dowel_pass_through', rom: 1 },
   },
   {
     id: 'lifter_presession_atg_goblet_stance_squat_pry',
@@ -2876,7 +2881,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Pry Knees Over Toes',
       'Shift Ankle Tracking',
     ],
-    motion: { family: 'mobility_balance', kind: 'mob_deep_squat_pry', rom: 1 },
+    motion: { family: 'old_mobility_balance', kind: 'mob_deep_squat_pry', rom: 1 },
   },
   {
     id: 'lifter_presession_sumo_cossack_adductor_pry',
@@ -3144,7 +3149,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Rotate Into Extension',
       'Sweep Under Clean',
     ],
-    motion: { family: 'mobility_balance', kind: 'car_hip_quadruped', rom: 1 },
+    motion: { family: 'old_mobility_balance', kind: 'car_hip_quadruped', rom: 1 },
   },
   {
     id: 'lifter_postlift_decompression_shoulder_pendulum',
@@ -3214,7 +3219,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Rock Into Turnout',
       'Engage Outer Glutes',
     ],
-    motion: { family: 'mobility_balance', kind: 'stretch_frog', rom: 1 },
+    motion: { family: 'old_mobility_balance', kind: 'stretch_frog', rom: 1 },
   },
   {
     id: 'climber_crag_drop_knee_90_90_internal_hip_prep',
@@ -3328,7 +3333,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Extend & Radial Glide',
       'Reverse Direction',
     ],
-    motion: { family: 'mobility_balance', kind: 'car_wrist', rom: 1 },
+    motion: { family: 'old_mobility_balance', kind: 'car_wrist', rom: 1 },
   },
   {
     id: 'climber_crag_dyno_overhead_wall_scapular_glide',
@@ -3478,7 +3483,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Tilt Pelvis Forward',
       'Hold Active Hinge',
     ],
-    motion: { family: 'mobility_balance', kind: 'stretch_seated_pancake', rom: 0.9 },
+    motion: { family: 'old_mobility_balance', kind: 'stretch_seated_pancake', rom: 0.9 },
   },
   {
     id: 'climber_crag_scapular_depression_retraction_cars',
@@ -3504,7 +3509,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     breathingCue: 'Breathe steadily through the nose as shoulder blades glide smoothly.',
     commonMistake: 'Bending elbows and shrugging into neck tension.',
     phaseLabels: ['Elevate Smoothly', 'Retract Blades', 'Depress & Pack 1s', 'Protract Cleanly'],
-    motion: { family: 'mobility_balance', kind: 'car_scapula', rom: 1 },
+    motion: { family: 'old_mobility_balance', kind: 'car_scapula', rom: 1 },
   },
   {
     id: 'climber_postclimb_pump_flush_tendon_glides',
@@ -3728,7 +3733,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Swing Back Psoas Open',
       'Rhythmic Repeat',
     ],
-    motion: { family: 'mobility_balance', kind: 'mob_leg_swings_sagittal', rom: 1 },
+    motion: { family: 'old_mobility_balance', kind: 'mob_leg_swings_sagittal', rom: 1 },
   },
   {
     id: 'martial_prebout_shiko_cossack_side_split_shift',
@@ -3798,7 +3803,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     commonMistake:
       'Letting knees roll forward/inward, which strains the medial knee instead of opening hips.',
     phaseLabels: ['Engage Quads Wide', 'Tilt Pelvis Anterior', 'Active 2s Compression', 'Sit Tall'],
-    motion: { family: 'mobility_balance', kind: 'stretch_seated_pancake', rom: 1 },
+    motion: { family: 'old_mobility_balance', kind: 'stretch_seated_pancake', rom: 1 },
   },
   {
     id: 'martial_prebout_kneeling_adductor_frog_rockback',
@@ -3833,7 +3838,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Glide Hips Rearward',
       'Return Forward',
     ],
-    motion: { family: 'mobility_balance', kind: 'stretch_kneeling_adductor', rom: 1 },
+    motion: { family: 'old_mobility_balance', kind: 'stretch_kneeling_adductor', rom: 1 },
   },
   {
     id: 'martial_prebout_front_split_psoas_crescent_prep',
@@ -3979,7 +3984,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Settle Hips Back',
       'Breathe & Lengthen',
     ],
-    motion: { family: 'mobility_balance', kind: 'stretch_frog', isHold: true },
+    motion: { family: 'old_mobility_balance', kind: 'stretch_frog', isHold: true },
   },
   {
     id: 'thrower_prematch_horizontal_draw_bow_posterior_open',
@@ -4308,7 +4313,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Pause Gentle Layback',
       'Sweep Forward',
     ],
-    motion: { family: 'mobility_balance', kind: 'mob_dowel_pass_through', rom: 0.92 },
+    motion: { family: 'old_mobility_balance', kind: 'mob_dowel_pass_through', rom: 0.92 },
   },
   {
     id: 'thrower_postgame_codman_decoaptation_pendulum',
@@ -4964,7 +4969,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Hold 40s Release',
     ],
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'kneeling_pulldown',
       equip: 'band_high',
       isHold: true,
@@ -5003,7 +5008,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Rotate Into 90/90 ER',
       '3s Controlled Return',
     ],
-    motion: { family: 'arm_iso', posture: 'rotator_90_90', equip: 'band_mid', rom: 0.85 },
+    motion: { family: 'old_arm_iso', posture: 'rotator_90_90', equip: 'band_mid', rom: 0.85 },
   },
   {
     id: 'band_distract_shoulder_anterior_capsule_ext_rot_glide',
@@ -5038,7 +5043,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Rotate Smoothly Out',
       'Slow Eccentric In',
     ],
-    motion: { family: 'arm_iso', posture: 'rotator_ext_standing', equip: 'band_mid', rom: 0.9 },
+    motion: { family: 'old_arm_iso', posture: 'rotator_ext_standing', equip: 'band_mid', rom: 0.9 },
   },
   {
     id: 'band_distract_shoulder_sleeper_internal_rot_band_glide',
@@ -5078,7 +5083,12 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Controlled IR Glide',
       'Return Smooth',
     ],
-    motion: { family: 'arm_iso', posture: 'rotator_int_standing', equip: 'band_mid', rom: 0.85 },
+    motion: {
+      family: 'old_arm_iso',
+      posture: 'rotator_int_standing',
+      equip: 'band_mid',
+      rom: 0.85,
+    },
   },
   {
     id: 'band_distract_shoulder_hinged_caudal_pendulum_traction',
@@ -5195,7 +5205,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Pause Clean Lat Open',
       'Sweep Down Active',
     ],
-    motion: { family: 'pull', posture: 'straight_arm_pulldown', equip: 'band_high', rom: 0.75 },
+    motion: { family: 'old_pull', posture: 'straight_arm_pulldown', equip: 'band_high', rom: 0.75 },
   },
   {
     id: 'band_distract_shoulder_high_band_scapular_retract_glide',
@@ -5229,7 +5239,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Externally Rotate Cuff',
       'Slow Eccentric Glide',
     ],
-    motion: { family: 'pull', posture: 'face_pull', equip: 'band_high', rom: 0.75 },
+    motion: { family: 'old_pull', posture: 'face_pull', equip: 'band_high', rom: 0.75 },
   },
   {
     id: 'band_distract_wrist_dorsal_glide_pushup_ext_prep',
@@ -5352,7 +5362,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Pause Clean Top',
       'Controlled Ulnar Lower',
     ],
-    motion: { family: 'arm_iso', posture: 'wrist_deviation', equip: 'band_floor', rom: 0.85 },
+    motion: { family: 'old_arm_iso', posture: 'wrist_deviation', equip: 'band_floor', rom: 0.85 },
   },
   {
     id: 'band_distract_forearm_radioulnar_pronation_traction',
@@ -5387,7 +5397,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Smooth Pronation',
     ],
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'wrist_pronation_supination',
       equip: 'band_mid',
       rom: 0.9,

@@ -62,7 +62,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Skipping the outward rotation at the top or flaring the rings wildly during the drive.',
     phaseLabels: ['CONTROLLED DIP', 'DEEP STRETCH', 'PRESS UP', 'RTO LOCKOUT'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'dip_rings',
       equip: 'rings',
       torsoLean: 0.12,
@@ -94,7 +94,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Allowing the load to bounce at the bottom and pull the shoulders into anterior glide.',
     phaseLabels: ['BRACE & LOWER', 'LOADED BOTTOM', 'POWER DRIVE', 'TIGHT LOCKOUT'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'dip_rings',
       equip: 'rings',
       torsoLean: 0.16,
@@ -127,7 +127,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Dropping the knees or swinging the feet underneath to generate momentum out of the hole.',
     phaseLabels: ['HOLD L-SIT', 'LOWER CONTROLLED', 'STRICT PRESS', 'L-SIT LOCKOUT'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'dip_rings',
       equip: 'rings',
       torsoLean: 0.18,
@@ -160,7 +160,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Rushing the final third of the descent where shoulder stabilization is hardest.',
     phaseLabels: ['4S LOWER', 'STRETCH PAUSE', 'CRISP PRESS', 'STABILIZE TOP'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'dip_rings',
       equip: 'rings',
       torsoLean: 0.14,
@@ -260,7 +260,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Sagging the hips during the transition from wide fly to tucked press.',
     phaseLabels: ['WIDE FLY LOWER', 'ELBOW TUCK', 'PRESS UP', 'RTO SQUEEZE'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'pushup_rings',
       equip: 'rings',
       width: 0.48,
@@ -294,7 +294,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Shifting the shoulders backward over the rings halfway through the concentric press.',
     phaseLabels: ['LEAN FORWARD', 'WAIST-LEVEL DIP', 'LEANED PRESS', 'PROTRACT LOCK'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'pushup_rings',
       equip: 'rings',
       width: 0.42,
@@ -325,7 +325,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Rising up in the middle of the transfer and taking tension off the pecs.',
     phaseLabels: ['LOWER LOW', 'GLIDE LEFT', 'GLIDE RIGHT', 'CENTER PRESS'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'pushup_rings',
       equip: 'rings',
       width: 0.44,
@@ -360,7 +360,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Dropping deeper than shoulder extension mobility permits and shrugging the traps.',
     phaseLabels: ['LEAN & TURN OUT', 'EXTEND BACK', 'PEC SWEEP', 'UPRIGHT LOCK'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'pushup_rings',
       equip: 'rings',
       width: 0.44,
@@ -459,7 +459,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Arching the lower back as the arms open wide instead of bracing the glutes and abs.',
     phaseLabels: ['OPEN WIDE', 'STRETCH CHECK', 'HUG MIDLINE', 'PEAK SQUEEZE'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'pushup_rings',
       equip: 'rings',
       width: 0.5,
@@ -493,7 +493,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Letting the hips pike upward to reduce resistance during the hardest portion of the fly.',
     phaseLabels: ['ELEVATED OPEN', 'UPPER-PEC STRETCH', 'SWEEP INWARD', 'MIDLINE LOCK'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'pushup_rings',
       equip: 'rings',
       width: 0.52,
@@ -526,7 +526,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Allowing the hips to rotate toward the lower rear ring at the bottom.',
     phaseLabels: ['STAGGER SET', 'EVEN LOWER', 'ASYMMETRIC PRESS', 'LEVEL LOCKOUT'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'pushup_rings',
       equip: 'rings',
       width: 0.44,
@@ -560,7 +560,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Flaring the elbows wide and turning the press into a shaky shoulder-dominant rep.',
     phaseLabels: ['TUCK & LOWER', 'STERNUM TOUCH', 'CONVERGING PRESS', 'RING SQUEEZE'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'pushup_rings',
       equip: 'rings',
       width: 0.42,
@@ -592,7 +592,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Kipping the knees forward to escape the brutally difficult bottom leverage.',
     phaseLabels: ['VERTICAL LOWER', 'FOREARM HOVER', 'STRICT LEVER PRESS', 'TALL LOCKOUT'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'dip_bars',
       equip: 'none',
       torsoLean: -0.04,
@@ -623,7 +623,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Slamming the elbows onto the bars instead of lowering onto them with control.',
     phaseLabels: ['DIP DOWN', 'ROCK TO FOREARMS', 'SURGE FORWARD', 'PRESS LOCKOUT'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'dip_bars',
       equip: 'none',
       torsoLean: 0.22,
@@ -655,7 +655,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Forcing depth past comfortable anterior shoulder capsule mobility.',
     phaseLabels: ['PACK SHOULDERS', 'EXTEND LOWER', 'BALANCE PRESS', 'STRAIGHT LOCK'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'dip_bars',
       equip: 'none',
       torsoLean: 0.26,
@@ -688,7 +688,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Dropping straight down with an upright torso, turning the wide grip into anterior shoulder strain.',
     phaseLabels: ['LEAN WIDE', 'OUTER-PEC STRETCH', 'INWARD DRIVE', 'SOFT LOCKOUT'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'dip_bars',
       equip: 'none',
       torsoLean: 0.24,
@@ -721,7 +721,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Sinking deeper passively during the pause and losing scapular depression.',
     phaseLabels: ['CONTROLLED LOWER', '3S DEAD PAUSE', 'EXPLOSIVE PRESS', 'LOCKOUT'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'dip_bars',
       equip: 'none',
       torsoLean: 0.18,
@@ -753,7 +753,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Bending the knees or letting the legs drop whenever the press gets tough.',
     phaseLabels: ['L-SIT SET', 'STRICT LOWER', 'CHEST DRIVE', 'L-SIT LOCK'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'dip_bars',
       equip: 'none',
       torsoLean: 0.2,
@@ -785,7 +785,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Dropping the hips below shoulder height and turning the rep into a low dip.',
     phaseLabels: ['TUCK SUPPORT', 'LEAN & LOWER', 'PLANCHE PRESS', 'PROTRACT TOP'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'pushup_parallettes',
       equip: 'none',
       rom: 0.95,
@@ -817,7 +817,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Rocking the shoulders backward over the hands on the way up to make the rep easier.',
     phaseLabels: ['FORWARD LEAN', 'DEEP PARALLETTE', 'LEANED DRIVE', 'PROTRACT LOCK'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'pushup_parallettes',
       equip: 'none',
       rom: 1.0,
@@ -849,7 +849,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Bending the assisting elbow so the move turns into a standard bilateral push-up.',
     phaseLabels: ['SHIFT LATERAL', 'DEEP UNILATERAL', 'PEC DRIVE UP', 'CENTER LOCK'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'pushup_parallettes',
       equip: 'none',
       archerShift: 0.14,
@@ -886,7 +886,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Losing wrist alignment under heavy overload and letting the bar drift toward the belly.',
     phaseLabels: ['CONTROLLED DROP', '3-BOARD TOUCH', 'LOCKOUT DRIVE', 'FULL EXTEND'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'flat_bench',
       equip: 'barbell',
       width: 0.32,
@@ -919,7 +919,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Letting elbows flare excessively during the pause and losing upper-back anchor.',
     phaseLabels: ['CONTROLLED LOWER', '2S INCLINE HOVER', 'CLAVICULAR DRIVE', 'LOCKOUT'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'incline_bench',
       equip: 'barbell',
       width: 0.34,
@@ -951,7 +951,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Gripping so narrowly that the wrists buckle inward under load.',
     phaseLabels: ['TUCK & LOWER', '2S LOW HOVER', 'TRICEPS & PEC DRIVE', 'LOCKOUT'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'flat_bench',
       equip: 'barbell',
       width: 0.22,
@@ -983,7 +983,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Dropping the elbows deeper mid-pause and turning the hold into a passive bounce.',
     phaseLabels: ['SMOOTH LOWER', '2S HOVER PAUSE', 'INWARD PRESS', 'SOFT LOCKOUT'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'flat_bench',
       equip: 'dumbbells',
       width: 0.36,
@@ -1016,7 +1016,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Letting the Swiss bar pitch forward toward the waist during the descent.',
     phaseLabels: ['BALANCE & LOWER', 'STERNUM TOUCH', 'NEUTRAL PRESS', 'LOCKOUT'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'flat_bench',
       equip: 'barbell',
       grip: 'neutral',
@@ -1050,7 +1050,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Using too steep an incline angle that shifts the bulk of work onto the front delts.',
     phaseLabels: ['STEADY LOWER', 'UPPER-CHEST TOUCH', 'NEUTRAL DRIVE', 'TOP LOCK'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'incline_bench',
       equip: 'barbell',
       grip: 'neutral',
@@ -1082,7 +1082,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Bouncing the elbows off the floor to cheat the dead-stop transition.',
     phaseLabels: ['CONTROLLED LOWER', 'TRICEPS FLOOR PAUSE', 'EXPLOSIVE PRESS', 'LOCKOUT'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'floor_supine',
       equip: 'barbell',
       grip: 'neutral',
@@ -1115,7 +1115,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Letting the football bar roll backward toward the face when fatigue sets in.',
     phaseLabels: ['ANGLED LOWER', 'STERNUM TOUCH', 'BALANCED PRESS', 'LOCKOUT'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'flat_bench',
       equip: 'barbell',
       grip: 'neutral',
@@ -1147,7 +1147,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Overloading the cambered bar and bouncing out of the extended deficit range.',
     phaseLabels: ['DEFICIT LOWER', 'DEEP CLAVICULAR STRETCH', 'CONTROLLED DRIVE', 'LOCKOUT'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'incline_bench',
       equip: 'barbell',
       width: 0.34,
@@ -1181,7 +1181,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Flaring elbows to 90 degrees as balance shifts without foot contact on the floor.',
     phaseLabels: ['WIDE LOWER', 'STERNUM TOUCH', 'PEC DRIVE', 'BALANCED LOCK'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'flat_bench',
       equip: 'barbell',
       width: 0.4,
@@ -1212,7 +1212,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Pressing unevenly and rocking sideways off the center line of the bench.',
     phaseLabels: ['STABLE LOWER', 'CHEST STRETCH', 'EVEN PRESS', 'TOP CONTROL'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'flat_bench',
       equip: 'dumbbells',
       width: 0.36,
@@ -1245,7 +1245,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Losing upper-back arch between reps when resetting the bar onto the safety pins.',
     phaseLabels: ['PIN SETTLE', 'MAX TENSION', 'OFF-CHEST DRIVE', 'SOFT LOWER'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'flat_bench',
       equip: 'barbell',
       width: 0.34,
@@ -1278,7 +1278,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Touching one safety pin before the other and twisting the bar out of the groove.',
     phaseLabels: ['PIN REST', 'UPPER-PEC BRACE', 'EXPLOSIVE PRESS', 'EVEN LOWER'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'incline_bench',
       equip: 'barbell',
       width: 0.34,
@@ -1311,7 +1311,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Letting the hanging bands pull the bar out of the groove toward the rack uprights.',
     phaseLabels: ['PULL INTO BANDS', 'LIGHTENED TOUCH', 'ACCELERATE UP', 'OVERLOAD LOCK'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'flat_bench',
       equip: 'barbell',
       width: 0.34,
@@ -1344,7 +1344,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Jerking the bar off the chest so hard that the chains whip and destabilize the wrists.',
     phaseLabels: ['DELOAD CHAINS', 'UPPER-CHEST TOUCH', 'EXPLOSIVE ACCEL', 'FULL CHAIN LOCK'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'incline_bench',
       equip: 'barbell',
       width: 0.34,
@@ -1377,7 +1377,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Lifting the hips into a bridge to heave the chains off the floor.',
     phaseLabels: ['LOWER STEADY', 'FLOOR PAUSE', 'CHAIN ACCEL', 'LOCKOUT'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'floor_supine',
       equip: 'barbell',
       width: 0.32,
@@ -1410,7 +1410,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Allowing the bands to yank the bar violently down onto the collarbones.',
     phaseLabels: ['RESIST PULL', 'UPPER-CHEST TOUCH', 'EXPLODE UP', 'PEAK BAND LOCK'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'incline_bench',
       equip: 'barbell',
       width: 0.34,
@@ -1443,7 +1443,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Skipping the floor pause and letting the overspeed eccentric bounce off the elbows.',
     phaseLabels: ['CONTROLLED DROP', 'TRICEPS PAUSE', 'EXPLOSIVE PUNCH', 'BAND LOCKOUT'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'floor_supine',
       equip: 'barbell',
       width: 0.32,
@@ -1477,7 +1477,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Bouncing the bar sloppily off the ribs instead of snapping the turnaround with control.',
     phaseLabels: ['FAST PULL DOWN', 'CRISP TOUCH', 'MAX VELOCITY', 'SNAP LOCKOUT'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'flat_bench',
       equip: 'barbell',
       width: 0.32,
@@ -1511,7 +1511,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Pressing rapidly and letting the hanging weights whip sideways out of control.',
     phaseLabels: ['STABILIZE LOWER', 'DAMPEN BOTTOM', 'SMOOTH PRESS', 'CONTROLLED LOCK'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'flat_bench',
       equip: 'barbell',
       width: 0.34,
@@ -1543,7 +1543,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Allowing the elastic tension to pull the elbows too narrow over the belly.',
     phaseLabels: ['TUCKED LOWER', 'ELASTIC REBOUND', 'OVERLOAD DRIVE', 'HEAVY LOCKOUT'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'flat_bench',
       equip: 'barbell',
       width: 0.32,
@@ -1575,7 +1575,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Letting the hips sag toward the floor on each press instead of holding bridge height.',
     phaseLabels: ['LOCK BRIDGE', 'LOWER TO FLOOR', 'ELBOW PAUSE', 'DECLINE PRESS'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'floor_supine',
       equip: 'barbell',
       width: 0.34,
@@ -1607,7 +1607,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Rushing the half-rep and losing scapular tightness before the full press.',
     phaseLabels: ['LOWER TO CHEST', 'HALF PRESS', 'RE-TOUCH', 'FULL LOCKOUT'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'flat_bench',
       equip: 'barbell',
       width: 0.34,
@@ -1639,7 +1639,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Letting the bar drift toward the hips during the mid-ascent pause.',
     phaseLabels: ['CHEST PAUSE', '2-INCH RISE', 'MID-AIR PAUSE', 'FINISH LOCKOUT'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'flat_bench',
       equip: 'barbell',
       width: 0.34,
@@ -1671,7 +1671,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Using a false thumbless grip that becomes unsafe on a thick-diameter bar.',
     phaseLabels: ['CRUSH & LOWER', 'STERNUM TOUCH', 'IRRADIATED DRIVE', 'LOCKOUT'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'flat_bench',
       equip: 'barbell',
       width: 0.34,
@@ -1703,7 +1703,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Dropping the forearms inward or outward when resting elbows on the floor.',
     phaseLabels: ['CONTROLLED LOWER', '2S FLOOR STOP', 'CLEAN DRIVE', 'TOP LOCK'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'floor_supine',
       equip: 'dumbbells',
       width: 0.36,
@@ -1740,7 +1740,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'RHYTHM FLOW',
     ],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'incline_bench',
       equip: 'dumbbells',
       sideMode: 'seesaw',
@@ -1778,7 +1778,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'CONTROLLED TEMPO',
     ],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'decline_bench',
       equip: 'dumbbells',
       sideMode: 'seesaw',
@@ -1812,7 +1812,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Letting the stationary top arm drift outward or unlock while the other arm presses.',
     phaseLabels: ['LEFT LOWER', 'LEFT PRESS', 'RIGHT LOWER', 'RIGHT PRESS'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'decline_bench',
       equip: 'dumbbells',
       sideMode: 'alternating',
@@ -1846,7 +1846,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Rolling the unloaded shoulder off the decline bench pad to counterbalance.',
     phaseLabels: ['BRACE & LOWER', 'DEEP STRETCH', 'UNILATERAL DRIVE', 'LOCKOUT'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'decline_bench',
       equip: 'dumbbell_single',
       sideMode: 'left',
@@ -1884,7 +1884,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'RIGHT PRESS',
     ],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'flat_bench',
       equip: 'dumbbells',
       sideMode: 'alternating',
@@ -1921,7 +1921,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Resting the bottom dumbbell passively on the front delts instead of holding muscular tension.',
     phaseLabels: ['STRETCH BASE', 'LEFT PRESS', 'RE-SET STRETCH', 'RIGHT PRESS'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'incline_bench',
       equip: 'dumbbells',
       sideMode: 'alternating',
@@ -1960,7 +1960,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'STEADY FLOW',
     ],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'flat_bench',
       equip: 'kettlebell_dual',
       sideMode: 'seesaw',
@@ -1995,7 +1995,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Allowing the stationary kettlebell to drift forward over the stomach during the rep.',
     phaseLabels: ['LEFT LOWER', 'LEFT DRIVE', 'RIGHT LOWER', 'RIGHT DRIVE'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'incline_bench',
       equip: 'kettlebell_dual',
       sideMode: 'alternating',
@@ -2033,7 +2033,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Dropping the hips on every rep to heave the sandbag upward with lower-body momentum.',
     phaseLabels: ['LOCK BRIDGE', 'SANDBAG LOWER', 'ELBOW TOUCH', 'DECLINE PRESS'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'floor_supine',
       equip: 'sandbag',
       width: 0.28,
@@ -2065,7 +2065,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Letting the sandbag sag backward over the face instead of keeping wrists stacked.',
     phaseLabels: ['STABILIZE LOWER', 'UPPER-CHEST TOUCH', 'SANDBAG DRIVE', 'BALANCED LOCK'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'incline_bench',
       equip: 'sandbag',
       width: 0.28,
@@ -2096,7 +2096,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Allowing the sandbag to roll off-center toward the stomach on the descent.',
     phaseLabels: ['CONTROLLED LOWER', 'STERNUM TOUCH', 'INWARD DRIVE', 'TOP LOCKOUT'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'flat_bench',
       equip: 'sandbag',
       width: 0.28,
@@ -2128,7 +2128,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Hyperextending the lower back as the sandbag extends further from the torso.',
     phaseLabels: ['CHEST CRUSH', 'HORIZONTAL PRESS', 'REACH SQUEEZE', 'CONTROLLED RETURN'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'standing_horizontal',
       equip: 'sandbag',
       width: 0.26,
@@ -2161,7 +2161,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Dropping the bag toward the belly instead of keeping the punch line at sternum height.',
     phaseLabels: ['LOAD SPLIT STANCE', 'REAR-FOOT DRIVE', 'EXPLOSIVE PUNCH', 'ABSORB RETURN'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'split_stance_press',
       equip: 'sandbag',
       width: 0.26,
@@ -2197,7 +2197,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Pressing straight overhead like a shoulder press instead of angling across the upper chest.',
     phaseLabels: ['OFFSET LOAD', 'STRETCH BOTTOM', 'CONVERGING DRIVE', 'UPPER-PEC SQUEEZE'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'half_kneeling_overhead',
       equip: 'landmine',
       sideMode: 'left',
@@ -2231,7 +2231,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Arching the lower back instead of leaning slightly forward as a unified plank.',
     phaseLabels: ['SPLIT BRACE', 'STERNUM LOAD', 'ARC PRESS', 'CONVERGING LOCK'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'landmine_press',
       equip: 'landmine',
       width: 0.14,
@@ -2264,7 +2264,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Standing completely vertical and turning the lift into an overhead shoulder press.',
     phaseLabels: ['FORWARD LEAN', 'UPPER-CHEST LOAD', 'HEAVY ARC DRIVE', 'LOCKOUT'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'landmine_press',
       equip: 'landmine',
       grip: 'neutral',
@@ -2300,7 +2300,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Twisting away from the bar at the bottom to compensate for tight thoracic mobility.',
     phaseLabels: ['SEATED LOAD', 'LOWER TO PEC', 'CONVERGE UP', 'LOCK & SQUEEZE'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'seated_overhead',
       equip: 'landmine',
       sideMode: 'left',
@@ -2333,7 +2333,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Rocking the torso backward at the bottom to start the heavy barbell moving.',
     phaseLabels: ['STRICT LOWER', 'STERNUM LOAD', 'ARC DRIVE', 'PEAK SQUEEZE'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'seated_overhead',
       equip: 'landmine',
       width: 0.14,
@@ -2367,7 +2367,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Pushing strictly with the arm without sequencing rear-foot and hip drive first.',
     phaseLabels: ['LOAD REAR HIP', 'DRIVE & SHIFT', 'EXPLOSIVE PUNCH', 'CONTROLLED RELOAD'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'landmine_press',
       equip: 'landmine',
       sideMode: 'left',
@@ -2402,7 +2402,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Rounding the lower back backward to escape tight hamstring tension.',
     phaseLabels: ['STACK SPINE', 'CHEST LOAD', 'STRICT ARC PRESS', 'TALL LOCKOUT'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'z_press',
       equip: 'landmine',
       width: 0.14,
@@ -2435,7 +2435,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Allowing the elbow to drift out from underneath the wrist, causing the bell to flop over.',
     phaseLabels: ['BALANCE INVERTED', 'VERTICAL LOWER', 'STACKED PRESS', 'STEADY LOCK'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'flat_bench',
       equip: 'kettlebell_single',
       sideMode: 'left',
@@ -2468,7 +2468,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Pressing too fast and losing vertical wrist stack over the elbow.',
     phaseLabels: ['INVERTED SETUP', 'CONTROLLED LOWER', 'VERTICAL DRIVE', 'BALANCED TOP'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'incline_bench',
       equip: 'kettlebell_single',
       sideMode: 'left',
@@ -2502,7 +2502,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Focusing solely on one kettlebell and letting the opposite wrist break backward.',
     phaseLabels: ['DUAL BALANCE', 'EVEN LOWER', 'SOFT FLOOR TOUCH', 'SYNCED PRESS'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'floor_supine',
       equip: 'kettlebell_dual',
       width: 0.34,
@@ -2567,7 +2567,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Gripping the kettlebell by the handle instead of crushing the bell body inward.',
     phaseLabels: ['CRUSH BELL', 'LOWER TO STERNUM', 'SQUEEZE PRESS', 'PEAK LOCKOUT'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'floor_supine',
       equip: 'kettlebell_goblet',
       width: 0.16,
@@ -2600,7 +2600,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Using a ball so heavy that speed drops and the throw turns into a slow heave.',
     phaseLabels: ['LOAD POCKET', 'REAR-FOOT DRIVE', 'EXPLOSIVE LAUNCH', 'ABSORB CATCH'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'split_stance_press',
       equip: 'medicine_ball',
       sideMode: 'left',
@@ -2637,7 +2637,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Sitting the hips back onto the heels to generate momentum instead of staying tall.',
     phaseLabels: ['TALL KNEEL', 'CHEST LOAD', 'EXPLOSIVE PASS', 'SOFT CATCH'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'tall_kneeling_overhead',
       equip: 'medicine_ball',
       width: 0.2,
@@ -2671,7 +2671,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Allowing the front knee to cave inward during the explosive release or catch.',
     phaseLabels: ['90/90 BASE', 'STERNUM COCK', 'EXPLOSIVE FIRE', 'STABLE CATCH'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'half_kneeling_overhead',
       equip: 'medicine_ball',
       width: 0.2,
@@ -2707,7 +2707,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Falling backward onto the elbows to swing the ball forward with torso momentum.',
     phaseLabels: ['SEATED TALL', 'CHEST LOAD', 'FAST RELEASE', 'REBOUND CATCH'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'z_press',
       equip: 'medicine_ball',
       width: 0.2,
@@ -2743,7 +2743,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Tossing the ball backward over the face instead of straight vertical above the shoulder.',
     phaseLabels: ['FLOOR POCKET', 'UNILATERAL LAUNCH', 'VERTICAL RELEASE', 'YIELDING CATCH'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'floor_supine',
       equip: 'medicine_ball',
       sideMode: 'left',
@@ -2780,7 +2780,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Standing too upright so the push lifts upward rather than driving horizontally.',
     phaseLabels: ['SPLIT LOAD', '45-DEG LEAN', 'EXPLOSIVE SHOVE', 'STEP & RESET'],
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'sled_push_turf',
       archetype: 'explosive_ballistic',
       loopSec: 2.0,
@@ -2811,7 +2811,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Allowing the weighted end of the mace to dip downward as the arms extend.',
     phaseLabels: ['LEVEL SET', 'ANTI-TORQUE PRESS', 'HORIZONTAL HOLD', 'CONTROLLED PULL'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'standing_horizontal',
       equip: 'dowel',
       width: 0.28,
@@ -2844,7 +2844,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Letting the plate dip toward the waist instead of holding strict sternum height.',
     phaseLabels: ['CLAMP PLATE', 'EXPLOSIVE PUNCH', 'INNER-PEC SQUEEZE', 'CONTROLLED RELOAD'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'split_stance_press',
       equip: 'plate',
       width: 0.14,
@@ -2882,7 +2882,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Letting the shoulders roll forward off the backrest during the forward press.',
     phaseLabels: ['DEEP STRETCH', 'HIGH-TO-LOW DRIVE', 'LOWER-PEC CONVERGE', 'CONTROLLED RETURN'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'incline_bench',
       equip: 'crossover',
       pulleyY: 1.72,
@@ -2916,7 +2916,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Shrugging the upper traps as the handles rise toward the top of the stroke.',
     phaseLabels: ['LOW LOAD', 'UPWARD CONVERGE', 'CLAVICULAR SQUEEZE', 'SLOW RETURN'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'incline_bench',
       equip: 'crossover',
       pulleyY: 0.42,
@@ -2950,7 +2950,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Pressing straight ahead without letting the arms converge inward at lockout.',
     phaseLabels: ['HORIZONTAL STRETCH', 'MID-STERNAL PRESS', 'MIDLINE SQUEEZE', 'CONTROLLED BACK'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'incline_bench',
       equip: 'crossover',
       pulleyY: 1.15,
@@ -2986,7 +2986,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Twisting the shoulders forward off the pad instead of letting the pec shorten cleanly.',
     phaseLabels: ['ALIGNED STRETCH', 'UNILATERAL DRIVE', 'ACROSS MIDLINE', 'SLOW RETURN'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'incline_bench',
       equip: 'cable_d',
       sideMode: 'left',
@@ -3021,7 +3021,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Bending and straightening the elbow mid-rep and turning the fly into a press.',
     phaseLabels: ['OPEN STRETCH', 'BICEP SWEEP', 'CROSS-MIDLINE HOLD', 'RESIST RETURN'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'incline_fly',
       equip: 'cable_d',
       sideMode: 'left',
@@ -3155,7 +3155,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Letting the cable tension pull the lower back into an excessive lumbar arch.',
     phaseLabels: ['HALF-KNEEL LOAD', 'CONVERGING DRIVE', 'MIDLINE SQUEEZE', 'CONTROLLED BACK'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'half_kneeling_overhead',
       equip: 'crossover',
       pulleyY: 0.96,
@@ -3189,7 +3189,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Over-stretching the anterior shoulder capsule by letting elbows drop too far behind the back.',
     phaseLabels: ['WIDE LOWER', 'LOWER-PEC STRETCH', 'CONSTANT-TENSION ARC', 'TOP SQUEEZE'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'bench_fly',
       equip: 'crossover',
       pulleyY: 0.45,
@@ -3223,7 +3223,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Letting the lateral cable pull yank the elbows outward past 60 degrees at the bottom.',
     phaseLabels: ['CONTROLLED LOWER', 'CHEST STRETCH', 'CONVERGING PRESS', 'PEAK TENSION'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'flat_bench',
       equip: 'crossover',
       pulleyY: 0.48,
@@ -3257,7 +3257,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Rolling the ribcage sideways toward the cable stack on the eccentric stretch.',
     phaseLabels: ['CONTROLLED OPEN', 'DEEP STRETCH', 'MIDLINE SWEEP', 'PEAK SQUEEZE'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'bench_fly',
       equip: 'cable_d',
       sideMode: 'left',
@@ -3291,7 +3291,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Turning the motion into a biceps curl by flexing the elbow across the chest.',
     phaseLabels: ['LOW STRETCH', 'DIAGONAL SWEEP', 'CLAVICULAR PEAK', 'SLOW RETURN'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'standing_fly',
       equip: 'cable_d',
       sideMode: 'left',
@@ -3331,7 +3331,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'CONTROLLED BACK',
     ],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'standing_fly',
       equip: 'cable_d',
       sideMode: 'left',
@@ -3365,7 +3365,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Flexing the wrist or bending the elbow excessively to tug the handle down.',
     phaseLabels: ['HIGH STRETCH', 'DOWNWARD SWEEP', 'LOWER-PEC SQUEEZE', 'SLOW RISE'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'standing_fly',
       equip: 'cable_d',
       sideMode: 'left',
@@ -3399,7 +3399,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Swinging the shoulders back and forth to leverage body weight into the cable press.',
     phaseLabels: ['LEFT PRESS', 'LEFT RETURN', 'RIGHT PRESS', 'RIGHT RETURN'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'split_stance_press',
       equip: 'crossover',
       sideMode: 'alternating',
@@ -3434,7 +3434,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Dropping control during the transition from wide fly back into the pressing pocket.',
     phaseLabels: ['PRESS FORWARD', 'LOCK & SQUEEZE', '4S WIDE FLY LOWER', 'ELBOW TUCK'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'standing_fly',
       equip: 'crossover',
       pulleyY: 1.24,
@@ -3467,7 +3467,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Bending the elbows into an incline curl instead of driving upward from the shoulder joint.',
     phaseLabels: ['SUPINATED STRETCH', 'UPWARD SCOOP', 'PINKY TOUCH SQUEEZE', 'SLOW LOWER'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'standing_fly',
       equip: 'crossover',
       grip: 'supinated',
@@ -3501,7 +3501,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Letting the floor touch turn into a dead rest instead of keeping pec tension live.',
     phaseLabels: ['OPEN TO MAT', 'SAFE FLOOR TOUCH', 'CABLE SWEEP', 'STERNAL SQUEEZE'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'floor_supine',
       equip: 'crossover',
       pulleyY: 0.35,
@@ -3536,7 +3536,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Bouncing violently off the weight stack instead of reversing softly under muscular tension.',
     phaseLabels: ['DEEP STRETCH', 'CONTROLLED REVERSE', 'HALF SWEEP', 'SLOW RETURN'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'pec_deck',
       equip: 'none',
       rom: 0.58,
@@ -3569,7 +3569,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Letting the stationary arm slowly drift open while focusing on the working side.',
     phaseLabels: ['LEFT OPEN', 'LEFT SQUEEZE', 'RIGHT OPEN', 'RIGHT SQUEEZE'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'pec_deck',
       equip: 'none',
       sideMode: 'alternating',
@@ -3600,7 +3600,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Dropping the weight fast during the final quarter of the eccentric stretch.',
     phaseLabels: ['4S SLOW OPEN', '1S STRETCH PAUSE', 'ELBOW SWEEP', 'MIDLINE SQUEEZE'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'pec_deck',
       equip: 'none',
       rom: 1.0,
@@ -3631,7 +3631,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Dropping the elbows below the wrists and letting the forearms tilt upward.',
     phaseLabels: ['TUCKED LOWER', 'STRETCH CHECK', 'NEUTRAL PRESS', 'SOFT LOCK'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'machine_chest',
       equip: 'none',
       grip: 'neutral',
@@ -3663,7 +3663,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Bouncing off the resting stack instead of keeping smooth continuous load on the pecs.',
     phaseLabels: ['DEEP STRETCH', 'TENSION REVERSAL', 'MID-RANGE DRIVE', 'SLOW RETURN'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'machine_chest',
       equip: 'none',
       rom: 0.6,
@@ -3695,7 +3695,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Setting the weight stack down on the rubber bumper during the bottom pause.',
     phaseLabels: ['3S LOWER', '2S STRETCH PAUSE', 'PURE PEC DRIVE', 'LOCKOUT'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'machine_chest',
       equip: 'none',
       rom: 0.98,
@@ -3732,7 +3732,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Pushing at maximal intensity too early and provoking sharp anterior shoulder pain.',
     phaseLabels: ['SET DOORFRAME', 'RAMP SUBMAX', 'HOLD STEADY', 'GRADUAL RELEASE'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'standing_horizontal',
       equip: 'none',
       width: 0.34,
@@ -3767,7 +3767,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Hiking the shoulders toward the ears and recruiting upper traps instead of the pecs.',
     phaseLabels: ['PALMS TOGETHER', 'RAMP INWARD', 'HOLD SQUEEZE', 'EASE OFF'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'standing_horizontal',
       equip: 'none',
       width: 0.12,
@@ -3801,7 +3801,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Stepping so far forward that the shoulder joint strains in an over-stretched position.',
     phaseLabels: ['STEP TO TENSION', 'SET MID-RANGE', 'HOLD BAND ISO', 'STEP BACK'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'standing_fly',
       equip: 'band_mid',
       isHold: true,
@@ -3833,7 +3833,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Flaring the elbows out to 90 degrees and stressing the front shoulder capsule.',
     phaseLabels: ['LOWER TO HOVER', 'LOCK 45 ANGLE', 'YIELDING HOLD', 'SET DOWN'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'floor_supine',
       equip: 'dumbbells',
       width: 0.36,
@@ -3866,7 +3866,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Resting the chest passively on the box edge instead of hovering under tension.',
     phaseLabels: ['PLANK SET', 'LOWER TO HOVER', 'HOLD TENSION', 'PRESS OUT'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'pushup_incline',
       equip: 'none',
       width: 0.32,
@@ -3933,7 +3933,7 @@ export const CHEST_EXPANDED2_SPECS = [
       'Flexing the elbows slightly to mimic scapular depth instead of keeping arms locked.',
     phaseLabels: ['LOCKED PLANK', 'SCAPULAR RETRACT', 'SERRATUS PUSH', 'PROTRACT PAUSE'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'pushup_incline',
       equip: 'none',
       width: 0.3,
@@ -3966,7 +3966,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Sagging the belly toward the floor as the chest lowers between the shoulders.',
     phaseLabels: ['KNEELING LOCK', 'GENTLE RETRACT', 'FLOOR PRESS', 'BROAD PROTRACT'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'pushup_kneeling',
       equip: 'none',
       width: 0.3,
@@ -3999,7 +3999,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Bending the elbows or lifting the head off the mat during the upward reach.',
     phaseLabels: ['LOCKED ARMS', 'CEILING PUNCH', '1S PROTRACT HOLD', 'SCAPULAE SETTLE'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'floor_supine',
       equip: 'dumbbells',
       width: 0.35,
@@ -4033,7 +4033,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Rolling the entire torso sideways off the mat to fake extra upward reach.',
     phaseLabels: ['STACK OVER SHOULDER', 'SINGLE-ARM REACH', 'HOLD PROTRACT', 'SOFT RETURN'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'floor_supine',
       equip: 'dumbbell_single',
       sideMode: 'left',
@@ -4067,7 +4067,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Leaning the chest forward instead of isolating the shoulder-blade glide.',
     phaseLabels: ['ANCHOR TENSION', 'HORIZONTAL PUNCH', 'PLUS PROTRACT', 'CONTROLLED RETRACT'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'standing_horizontal',
       equip: 'band_mid',
       width: 0.28,
@@ -4131,7 +4131,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Hiking the shoulders upward during the wider hand placement.',
     phaseLabels: ['WIDE SETUP', 'CHEST STRETCH', 'INWARD DRIVE', 'LOCKOUT'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'pushup_incline',
       equip: 'none',
       width: 0.38,
@@ -4164,7 +4164,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Opening the torso sideways like a gate instead of holding square alignment.',
     phaseLabels: ['SQUARE STANCE', 'SINGLE-ARM LOWER', 'CONTROLLED DEPTH', 'UNILATERAL PRESS'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'standing_horizontal',
       equip: 'none',
       sideMode: 'left',
@@ -4418,7 +4418,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake: 'Piking the hips upward into tabletop instead of maintaining a diagonal plank.',
     phaseLabels: ['WIDE KNEELING SET', 'CHEST STRETCH', 'INWARD PRESS', 'FULL LOCKOUT'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'pushup_kneeling',
       equip: 'none',
       width: 0.38,

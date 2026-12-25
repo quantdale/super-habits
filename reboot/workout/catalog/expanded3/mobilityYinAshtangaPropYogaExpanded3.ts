@@ -37,7 +37,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Ease Back Slowly',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_kneeling_hip_flexor',
       isHold: true,
       rom: 0.92,
@@ -73,7 +73,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     commonMistake: 'Locking the elbows and pushing away from the blocks instead of sinking.',
     phaseLabels: ['Frame With Blocks', 'Soften Hip Crease', 'Sustain Yin Edge', 'Slide Hips Back'],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_kneeling_hip_flexor',
       isHold: true,
       useYogaBlock: true,
@@ -106,7 +106,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     commonMistake: 'Forcing the elbows to the mat when the pelvis tilts crookedly to compensate.',
     phaseLabels: ['Widen Front Foot', 'Lower Inside Arms', 'Melt Groin Fascia', 'Press Up Gently'],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_pigeon',
       isHold: true,
       rom: 0.82,
@@ -148,7 +148,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Re-Plant Sole Slowly',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_pigeon',
       isHold: true,
       rom: 0.94,
@@ -232,7 +232,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Shift Weight Back',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_kneeling_hip_flexor',
       isHold: true,
       rom: 1.04,
@@ -385,7 +385,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Rise One Hand At A Time',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_pigeon',
       isHold: true,
       rom: 1,
@@ -427,7 +427,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Press Up Smoothly',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_pigeon',
       isHold: true,
       useYogaBlock: true,
@@ -501,7 +501,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     commonMistake: 'Lifting the head and straining the neck to grab the shin tightly.',
     phaseLabels: ['Cross Outer Ankle', 'Drape Heavy Hands', 'Ground Tailbone', 'Uncross And Rest'],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_supine_figure_four',
       isHold: true,
       rom: 0.95,
@@ -871,7 +871,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Return To Center',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_seated_twist',
       isHold: true,
       rom: 0.85,
@@ -952,7 +952,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Lean Back & Unstack',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_seated_figure_four',
       isHold: true,
       rom: 0.6,
@@ -994,7 +994,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Press Up Slowly',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_seated_figure_four',
       isHold: true,
       rom: 0.95,
@@ -1120,7 +1120,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Unroll Spine Tall',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_seated_butterfly',
       isHold: true,
       rom: 0.9,
@@ -1283,7 +1283,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Hands Help Knees Bend',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_seated_pancake',
       isHold: true,
       rom: 0.9,
@@ -1365,7 +1365,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Slide Forward Or Back',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_childs_pose',
       isHold: true,
       rom: 0.95,
@@ -1407,7 +1407,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Switch Sides Smoothly',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_childs_pose',
       isHold: true,
       rom: 0.86,
@@ -1772,7 +1772,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Slide Belly Forward',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_frog',
       isHold: true,
       rom: 1,
@@ -1813,7 +1813,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Slide Forward Slowly',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_frog',
       isHold: true,
       useYogaBlock: true,
@@ -2027,7 +2027,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Roll Belly Flat',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_prone_pec',
       isHold: true,
       rom: 0.92,
@@ -2069,7 +2069,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Uncross Into Crocodile',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'rec_breathing_crocodile',
       isHold: true,
       rom: 0.9,
@@ -2151,7 +2151,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Melt Back To Forearms',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_prone_cobra',
       isHold: true,
       rom: 0.88,
@@ -2199,7 +2199,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Hold Five Breaths',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_standing_hamstring',
       isHold: true,
       rom: 1,
@@ -2239,7 +2239,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Hold Grounded',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_standing_hamstring',
       isHold: true,
       rom: 1.05,
@@ -2524,7 +2524,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Inhale Rise Flat',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_standing_hamstring',
       isHold: true,
       rom: 0.94,
@@ -3230,7 +3230,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Revolve Gaze Rearward',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_seated_twist',
       isHold: true,
       rom: 1,
@@ -3272,7 +3272,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Lengthen Into Twist',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_seated_twist',
       isHold: true,
       rom: 0.96,
@@ -3431,7 +3431,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Hold Calm Compression',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_seated_pancake',
       isHold: true,
       rom: 0.88,
@@ -3593,7 +3593,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Inhale Rise Tall',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_seated_butterfly',
       isHold: true,
       rom: 0.88,
@@ -3634,7 +3634,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Inhale Uncurl Tall',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_seated_butterfly',
       isHold: true,
       rom: 1.02,
@@ -3675,7 +3675,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Inhale Lift Chest',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_seated_pancake',
       isHold: true,
       rom: 1,
@@ -3841,7 +3841,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Inhale Lower Head',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_supine_hamstring_band',
       isHold: true,
       rom: 0.95,
@@ -3933,7 +3933,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Anchor Both Shoulders',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_supine_twist',
       isHold: true,
       rom: 0.88,
@@ -4223,7 +4223,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Unwind Center',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'mob_deep_squat_pry',
       isHold: true,
       rom: 0.9,
@@ -4385,7 +4385,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Release Slowly',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_prone_quad',
       isHold: true,
       rom: 0.95,
@@ -4665,7 +4665,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Revolve Upright',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_seated_twist',
       isHold: true,
       rom: 0.9,
@@ -4706,7 +4706,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Bind Or Lever Twist',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_seated_twist',
       isHold: true,
       rom: 0.98,
@@ -4831,7 +4831,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Unwind With Care',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_seated_figure_four',
       isHold: true,
       rom: 0.92,
@@ -4954,7 +4954,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Inhale Rise Smoothly',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_childs_pose',
       isHold: true,
       rom: 0.72,
@@ -4994,7 +4994,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Exhale Release Jaw',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_kneeling_wrist',
       isHold: true,
       rom: 0.85,
@@ -5119,7 +5119,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Hold Equestrian Poise',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_kneeling_hip_flexor',
       isHold: true,
       rom: 0.96,
@@ -5210,7 +5210,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Press Feet To Rise',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_standing_hamstring',
       isHold: true,
       useYogaBlock: true,
@@ -5253,7 +5253,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Sink Rear Psoas',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_kneeling_hip_flexor',
       isHold: true,
       useYogaBlock: true,
@@ -5292,7 +5292,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Sitting all the way back onto the rear heel instead of keeping the rear thigh vertical.',
     phaseLabels: ['Stack Hip Over Knee', 'Walk Blocks Back', 'Flex Front Heel', 'Hinge Long Spine'],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_kneeling_hip_flexor',
       isHold: true,
       useYogaBlock: true,
@@ -5552,7 +5552,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Soften Knees To Stand',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_standing_hamstring',
       isHold: true,
       useYogaBlock: true,
@@ -5722,7 +5722,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Lower Knees Safely',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_downward_dog',
       isHold: true,
       useYogaBlock: true,
@@ -5810,7 +5810,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Walk Knees In To Exit',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_childs_pose',
       isHold: true,
       useYogaBlock: true,
@@ -5853,7 +5853,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Lengthen Spine Long',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_pigeon',
       isHold: true,
       useYogaBlock: true,
@@ -5896,7 +5896,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Lift Tall Sternum',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'mob_deep_squat_pry',
       isHold: true,
       useYogaBlock: true,
@@ -5984,7 +5984,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Root Grounded Leg',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_supine_hamstring_band',
       isHold: true,
       rom: 0.92,
@@ -6027,7 +6027,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Return Vertical Center',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_supine_hamstring_band',
       isHold: true,
       rom: 0.85,
@@ -6498,7 +6498,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Press Wall To Stand',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'mob_deep_squat_pry',
       isHold: true,
       rom: 0.88,
@@ -6625,7 +6625,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Walk Feet Back Up',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'mob_open_book',
       isHold: true,
       rom: 0.85,
@@ -6666,7 +6666,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Hold Tall Alignment',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_seated_pancake',
       isHold: true,
       rom: 0.45,
@@ -6794,7 +6794,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Walk Hands Up To Exit',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_childs_pose',
       isHold: true,
       rom: 0.85,
@@ -6834,7 +6834,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Lift Thoracic Heart Only',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'mob_cat_cow',
       isHold: false,
       rom: 0.75,
@@ -6874,7 +6874,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Loop Left Hip Back',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'car_hip_quadruped',
       isHold: false,
       rom: 0.65,
@@ -6916,7 +6916,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Open Upper Chest Only',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_seated_twist',
       isHold: true,
       rom: 0.68,
@@ -7086,7 +7086,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Hands To Thighs To Stand',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'mob_deep_squat_pry',
       isHold: true,
       useYogaBlock: true,
@@ -7303,7 +7303,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Walk Hands Back To Feet',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_downward_dog',
       isHold: true,
       rom: 0.85,
@@ -7517,7 +7517,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Exhale Curve Left Moon',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_standing_lat_side',
       isHold: false,
       rom: 0.95,
@@ -7935,7 +7935,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Rise & Switch Sides',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_standing_lat_side',
       isHold: true,
       rom: 0.92,
@@ -7976,7 +7976,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Rock Sacrum Gently',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_supine_knee_to_chest',
       isHold: true,
       rom: 0.88,

@@ -39,7 +39,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Full Hip Extension',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'strength_controlled',
       posture: 'hinge_deadlift',
       equip: 'barbell',
@@ -82,7 +82,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Competition Lockout',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'strength_controlled',
       posture: 'hinge_deadlift',
       equip: 'barbell',
@@ -125,7 +125,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Stacked Lockout',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'strength_controlled',
       posture: 'hinge_deadlift',
       equip: 'barbell',
@@ -163,7 +163,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Bouncing the plates off rubber pulling blocks between reps instead of pulling from a true dead stop.',
     phaseLabels: ['Dead-Stop Reset', '4-Inch Block Brace', 'Sticking-Zone Pull', 'Full Lockout'],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'strength_controlled',
       posture: 'hinge_deadlift',
       equip: 'barbell',
@@ -201,7 +201,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Squatting under the high bar with excessive knee bend instead of setting a pure hip-hinge wedge.',
     phaseLabels: ['Block Touch', 'Short Hinge Brace', 'Terminal Hip Snap', '1-Sec Lockout Hold'],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'strength_controlled',
       posture: 'hinge_deadlift',
       equip: 'barbell',
@@ -244,7 +244,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Top Re-Brace',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'hypertrophy_stretch',
       posture: 'hinge_deadlift',
       equip: 'barbell',
@@ -287,7 +287,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'High-Hip Lockout',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'strength_controlled',
       posture: 'hinge_deadlift',
       equip: 'barbell',
@@ -330,7 +330,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Glute Wedge Lockout',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'strength_controlled',
       posture: 'hinge_sumo_deadlift',
       equip: 'barbell',
@@ -372,7 +372,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Locked Finish',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'strength_controlled',
       posture: 'hinge_sumo_deadlift',
       equip: 'barbell',
@@ -409,7 +409,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Allowing the knees to drift forward over the bar on the blocks instead of opening them laterally.',
     phaseLabels: ['Block Settle', 'Sumo Slack Pull', 'Mid-Range Wedge', 'Full Hip Lockout'],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'strength_controlled',
       posture: 'hinge_sumo_deadlift',
       equip: 'barbell',
@@ -451,7 +451,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Crisp Lockout',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'strength_controlled',
       posture: 'hinge_deadlift',
       equip: 'barbell',
@@ -489,7 +489,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Drifting onto the balls of the feet during the hover pause and losing leverage at the knees.',
     phaseLabels: ['Platform Return', '1-Inch Hybrid Hover', 'Midfoot Leg Drive', 'Stacked Lockout'],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'strength_controlled',
       posture: 'hinge_deadlift',
       equip: 'barbell',
@@ -527,7 +527,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Setting hips too high over the blocks and losing quad-adductor contribution off the start.',
     phaseLabels: ['Block Settle', 'Hybrid Slack Wedge', 'Mid-Range Acceleration', 'Erect Lockout'],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'strength_controlled',
       posture: 'hinge_deadlift',
       equip: 'barbell',
@@ -570,7 +570,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Standing Squeeze',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'hypertrophy_stretch',
       posture: 'hinge_sumo_deadlift',
       equip: 'barbell',
@@ -612,7 +612,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Crisp Lockout',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'explosive_ballistic',
       posture: 'hinge_rdl',
       equip: 'barbell',
@@ -655,7 +655,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Stacked Finish',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'explosive_ballistic',
       posture: 'hinge_sumo_deadlift',
       equip: 'barbell',
@@ -697,7 +697,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Band-Tension Lockout',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'explosive_ballistic',
       posture: 'hinge_deadlift',
       equip: 'barbell',
@@ -740,7 +740,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Band-Loaded Lockout',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'explosive_ballistic',
       posture: 'hinge_sumo_deadlift',
       equip: 'barbell',
@@ -782,7 +782,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Full-Link Lockout',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'explosive_ballistic',
       posture: 'hinge_deadlift',
       equip: 'barbell',
@@ -825,7 +825,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Supramaximal Lockout',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'strength_controlled',
       posture: 'hinge_deadlift',
       equip: 'barbell',
@@ -868,7 +868,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Tall Neutral Stand',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'strength_controlled',
       posture: 'hinge_deadlift',
       equip: 'trap_bar',
@@ -912,7 +912,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Controlled Release',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'isometric_breathe',
       posture: 'hinge_deadlift',
       equip: 'barbell',
@@ -955,7 +955,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Rack Command Lock',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'strength_controlled',
       posture: 'squat_bilateral',
       equip: 'barbell',
@@ -999,7 +999,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Locked Stand',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'strength_controlled',
       posture: 'squat_bilateral',
       equip: 'barbell',
@@ -1043,7 +1043,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Top Breath Reset',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'strength_controlled',
       posture: 'squat_bilateral',
       equip: 'barbell',
@@ -1087,7 +1087,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Standing Reset',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'strength_controlled',
       posture: 'squat_bilateral',
       equip: 'barbell',
@@ -1134,7 +1134,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Shooting the hips up behind the bar so force angles forward into the rack uprights instead of straight up.',
     phaseLabels: ['Under-Pin Setup', 'Force Ramp-Up', '5-Sec Max Pin Drive', 'Controlled De-Load'],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'isometric_breathe',
       posture: 'squat_bilateral',
       equip: 'barbell',
@@ -1178,7 +1178,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Tall Shelf Lock',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'strength_controlled',
       posture: 'squat_front_rack',
       equip: 'barbell',
@@ -1221,7 +1221,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Upright Lockout',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'hypertrophy_stretch',
       posture: 'squat_bilateral',
       equip: 'barbell',
@@ -1273,7 +1273,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       '3-Breath Top Reset',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'strength_controlled',
       posture: 'squat_bilateral',
       equip: 'barbell',
@@ -1317,7 +1317,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Peak-Tension Lock',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'explosive_ballistic',
       posture: 'squat_bilateral',
       equip: 'barbell',
@@ -1361,7 +1361,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Full-Chain Lockout',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'strength_controlled',
       posture: 'squat_bilateral',
       equip: 'barbell',
@@ -1405,7 +1405,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       '110% Walk-In Lock',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'strength_controlled',
       posture: 'squat_bilateral',
       equip: 'barbell',
@@ -1449,7 +1449,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Band-Tension Lock',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'explosive_ballistic',
       posture: 'squat_box',
       equip: 'barbell',
@@ -1492,7 +1492,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Standing Lockout',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'strength_controlled',
       posture: 'squat_box',
       equip: 'barbell',
@@ -1535,7 +1535,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Tall Yoke Lock',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'strength_controlled',
       posture: 'squat_front_rack',
       equip: 'barbell',
@@ -1578,7 +1578,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Band-Tension Lock',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'explosive_ballistic',
       posture: 'squat_box',
       equip: 'barbell',
@@ -1621,7 +1621,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Tall Lockout',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'strength_controlled',
       posture: 'hinge_good_morning',
       equip: 'barbell',
@@ -1664,7 +1664,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Erect Lockout',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'strength_controlled',
       posture: 'hinge_good_morning',
       equip: 'barbell',
@@ -1707,7 +1707,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Steady Lockout',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'strength_controlled',
       posture: 'squat_box',
       equip: 'barbell',
@@ -1750,7 +1750,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Calm Lockout',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'strength_controlled',
       posture: 'hinge_good_morning',
       equip: 'barbell',
@@ -2387,7 +2387,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Tall Unilateral Lock',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'strength_controlled',
       posture: 'squat_pistol',
       equip: 'rings',
@@ -2431,7 +2431,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Sustained Isometric',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'isometric_breathe',
       posture: 'squat_pistol',
       equip: 'rings',
@@ -2474,7 +2474,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Tall Single-Leg Lock',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'strength_controlled',
       posture: 'squat_shrimp',
       equip: 'rings',
@@ -2516,7 +2516,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Toe-to-Heel Cushion',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'plyo_rhythmic',
       posture: 'squat_bilateral',
       equip: 'rings',
@@ -2558,7 +2558,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Aligned Soft Catch',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'plyo_rhythmic',
       posture: 'squat_pistol',
       equip: 'rings',
@@ -2599,7 +2599,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Soft-Lock Stand',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'hypertrophy_stretch',
       posture: 'squat_bilateral',
       equip: 'rings',
@@ -3029,7 +3029,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Tall Return',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'hypertrophy_stretch',
       posture: 'lunge_curtsy',
       equip: 'none',
@@ -3072,7 +3072,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Squared Goblet Top',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'hypertrophy_stretch',
       posture: 'lunge_curtsy',
       equip: 'kettlebell_goblet',
@@ -3115,7 +3115,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Soft-Lock Stand',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'strength_controlled',
       posture: 'lunge_curtsy',
       equip: 'dumbbells',
@@ -3158,7 +3158,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'High Bridge Lift',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'hypertrophy_stretch',
       posture: 'glute_bridge_single',
       equip: 'none',
@@ -3200,7 +3200,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Tucked-Pelvis Turn',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'hypertrophy_stretch',
       posture: 'glute_bridge',
       equip: 'none',
@@ -3243,7 +3243,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'High Single-Leg Bridge',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'strength_controlled',
       posture: 'glute_bridge_single',
       equip: 'none',
@@ -3983,7 +3983,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Shortened Squeeze',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'hypertrophy_stretch',
       posture: 'leg_curl_seated',
       equip: 'none',
@@ -4025,7 +4025,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Mid-Arc Turnaround',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'hypertrophy_stretch',
       posture: 'leg_curl_seated',
       equip: 'none',
@@ -4067,7 +4067,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Under-Seat Squeeze',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'hypertrophy_stretch',
       posture: 'leg_curl_seated',
       equip: 'none',
@@ -4109,7 +4109,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Squared-Hip Squeeze',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'hypertrophy_stretch',
       posture: 'leg_curl_seated',
       equip: 'none',
@@ -4151,7 +4151,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Locked Ankle Squeeze',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'strength_controlled',
       posture: 'leg_curl_seated',
       equip: 'none',
@@ -4193,7 +4193,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       '1-Sec Hold',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'hypertrophy_stretch',
       posture: 'leg_curl_seated',
       equip: 'none',
@@ -4236,7 +4236,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Controlled Stack Park',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'isometric_breathe',
       posture: 'leg_curl_seated',
       equip: 'none',
@@ -4277,7 +4277,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       '60-Deg Turnaround',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'hypertrophy_stretch',
       posture: 'leg_curl_lying',
       equip: 'none',
@@ -4325,7 +4325,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       '1-Sec Peak Squeeze',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'hypertrophy_stretch',
       posture: 'leg_curl_lying',
       equip: 'none',
@@ -4373,7 +4373,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       '1-Sec Peak Hold',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'hypertrophy_stretch',
       posture: 'leg_curl_lying',
       equip: 'none',
@@ -4415,7 +4415,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       '1-Sec Lockout',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'hypertrophy_stretch',
       posture: 'leg_extension',
       equip: 'none',
@@ -4457,7 +4457,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Mid-Range Turn',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'hypertrophy_stretch',
       posture: 'leg_extension',
       equip: 'none',
@@ -4500,7 +4500,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Controlled Turn',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'hypertrophy_stretch',
       posture: 'leg_extension',
       equip: 'none',
@@ -4543,7 +4543,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       '1-Sec Teardrop Squeeze',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'hypertrophy_stretch',
       posture: 'leg_extension',
       equip: 'none',
@@ -4585,7 +4585,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Smooth Top Squeeze',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'hypertrophy_stretch',
       posture: 'leg_extension',
       equip: 'none',
@@ -4628,7 +4628,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Controlled Stack Set',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'isometric_breathe',
       posture: 'leg_extension',
       equip: 'none',
@@ -4670,7 +4670,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Soft-Knee Top',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'hypertrophy_stretch',
       posture: 'leg_press',
       equip: 'none',
@@ -4712,7 +4712,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Controlled Top',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'hypertrophy_stretch',
       posture: 'leg_press',
       equip: 'none',
@@ -4755,7 +4755,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Soft-Lock Top',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'hypertrophy_stretch',
       posture: 'leg_press',
       equip: 'none',
@@ -4798,7 +4798,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Controlled Top',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'hypertrophy_stretch',
       posture: 'leg_press',
       equip: 'none',
@@ -4840,7 +4840,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Soft-Lock Reset',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'hypertrophy_stretch',
       posture: 'leg_press',
       equip: 'none',
@@ -4882,7 +4882,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Soft-Knee Top',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'hypertrophy_stretch',
       posture: 'squat_bilateral',
       equip: 'smith',
@@ -4925,7 +4925,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Controlled Top',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'hypertrophy_stretch',
       posture: 'squat_bilateral',
       equip: 'smith',
@@ -4970,7 +4970,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Soft-Knee Top',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'hypertrophy_stretch',
       posture: 'squat_pistol',
       equip: 'smith',
@@ -5012,7 +5012,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Soft-Lock Top',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'hypertrophy_stretch',
       posture: 'squat_slant_board',
       equip: 'barbell',
@@ -5055,7 +5055,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       '1-Sec Upper-Glute Hold',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'hypertrophy_stretch',
       posture: 'hip_abduction_standing',
       equip: 'none',
@@ -5105,7 +5105,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Level-Pelvis Peak',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'hypertrophy_stretch',
       posture: 'hip_abduction_standing',
       equip: 'none',
@@ -5148,7 +5148,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       '1-Sec Lateral Squeeze',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'hypertrophy_stretch',
       posture: 'hip_abduction_standing',
       equip: 'none',
@@ -5191,7 +5191,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       '1-Sec Peak Hold',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'hypertrophy_stretch',
       posture: 'hip_abduction_standing',
       equip: 'none',
@@ -5234,7 +5234,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       '1-Sec Inner-Thigh Squeeze',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'hypertrophy_stretch',
       posture: 'hip_abduction_standing',
       equip: 'none',
@@ -5277,7 +5277,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       '1-Sec Extension Squeeze',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'hypertrophy_stretch',
       posture: 'hip_abduction_standing',
       equip: 'none',
@@ -5321,7 +5321,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Sustained Glute-Med Hold',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'isometric_breathe',
       posture: 'hip_abduction_standing',
       equip: 'none',
@@ -5363,7 +5363,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       '1-Sec Peak Squeeze',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'hypertrophy_stretch',
       posture: 'calf_raise_standing',
       equip: 'dumbbells',
@@ -5405,7 +5405,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       '1-Sec Peak Hold',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'hypertrophy_stretch',
       posture: 'calf_raise_standing',
       equip: 'dumbbells',
@@ -5447,7 +5447,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Controlled Turn',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'hypertrophy_stretch',
       posture: 'calf_raise_single_leg',
       equip: 'dumbbell_single',
@@ -5490,7 +5490,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       '1-Sec Peak Hold',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'hypertrophy_stretch',
       posture: 'calf_raise_slant_eccentric',
       equip: 'dumbbells',
@@ -5619,7 +5619,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       '1-Sec Peak Squeeze',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'hypertrophy_stretch',
       posture: 'calf_raise_slant_eccentric',
       equip: 'dumbbells',
@@ -5663,7 +5663,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Sustained Stretch Hold',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'isometric_breathe',
       posture: 'calf_raise_standing',
       equip: 'dumbbells',
@@ -6062,7 +6062,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       '1-Sec Top Lock',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'strength_controlled',
       posture: 'step_up',
       equip: 'none',
@@ -6104,7 +6104,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Tall Dual-Load Lock',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'strength_controlled',
       posture: 'step_up',
       equip: 'dumbbells',
@@ -6147,7 +6147,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Stacked Stand',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'strength_controlled',
       posture: 'lunge_static_split',
       equip: 'none',
@@ -6190,7 +6190,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Continuous Travel',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'plyo_rhythmic',
       posture: 'lunge_walking_turf',
       equip: 'none',
@@ -6233,7 +6233,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Sustained Grit Hold',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'isometric_breathe',
       posture: 'lunge_static_split',
       equip: 'none',
@@ -6276,7 +6276,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Stacked Reset',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'hypertrophy_stretch',
       posture: 'step_up',
       equip: 'dumbbells',
@@ -6318,7 +6318,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Soft-Lock Top',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'hypertrophy_stretch',
       posture: 'squat_slant_board',
       equip: 'dumbbells',
@@ -6361,7 +6361,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Sustained Lactate Hold',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'isometric_breathe',
       posture: 'squat_slant_board',
       equip: 'dumbbells',
@@ -6411,7 +6411,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Tall Stance Lock',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'strength_controlled',
       posture: 'squat_pistol',
       equip: 'none',
@@ -6460,7 +6460,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Continuous Haul',
     ],
     motion: {
-      family: 'core_carry',
+      family: 'old_core_carry',
       archetype: 'plyo_rhythmic',
       posture: 'carry_sandbag_hug',
       equip: 'sandbag',
@@ -6588,7 +6588,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Ceiling-Locked Glide',
     ],
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       archetype: 'plyo_rhythmic',
       kind: 'sled_reverse_drag_turf',
       span: 1,
@@ -6629,7 +6629,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Lateral Glide',
     ],
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       archetype: 'plyo_rhythmic',
       kind: 'sled_lateral_drag_turf',
       span: 1,
@@ -6671,7 +6671,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Grinding Forward March',
     ],
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       archetype: 'plyo_rhythmic',
       kind: 'sled_push_turf',
       span: 0.95,
@@ -6896,7 +6896,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Wind-Test Lockout',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'strength_controlled',
       posture: 'hinge_sumo_deadlift',
       equip: 'barbell',
@@ -6980,7 +6980,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Accelerating Run',
     ],
     motion: {
-      family: 'core_carry',
+      family: 'old_core_carry',
       archetype: 'plyo_rhythmic',
       posture: 'carry_sandbag_hug',
       equip: 'sandbag',

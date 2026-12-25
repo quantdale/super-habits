@@ -841,7 +841,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['High Plank', 'Lift Leg', 'Ankle Rock', 'Switch Smooth'],
     focusY: 0.46,
     cameraRadius: 3.2,
-    motion: { family: 'core_carry', posture: 'plank_high' },
+    motion: { family: 'old_core_carry', posture: 'plank_high' },
   },
   {
     id: 'pilates_leg_pull_back',
@@ -901,7 +901,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Side Perch', 'Press & Arch', 'Rainbow Hold', 'Control Return'],
     focusY: 0.56,
     cameraRadius: 3.2,
-    motion: { family: 'core_carry', posture: 'plank_side' },
+    motion: { family: 'old_core_carry', posture: 'plank_side' },
   },
   {
     id: 'pilates_open_leg_rocker_full',
@@ -1510,7 +1510,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Roll Down', 'Walk to Plank', 'Hold Core', 'Restack Tall'],
     focusY: 0.62,
     cameraRadius: 3.4,
-    motion: { family: 'core_carry', posture: 'crawl_inchworm' },
+    motion: { family: 'old_core_carry', posture: 'crawl_inchworm' },
   },
   {
     id: 'pilates_ab_prep_chest_lift',
@@ -1764,7 +1764,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Set Grip', 'Lower to Angle', 'Open Straddle', 'Freeze Hold'],
     focusY: 0.44,
     cameraRadius: 3.3,
-    motion: { family: 'core_carry', posture: 'dragon_flag', isHold: true },
+    motion: { family: 'old_core_carry', posture: 'dragon_flag', isHold: true },
   },
   {
     id: 'dragon_flag_straddle_reps',
@@ -1793,7 +1793,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Top Candle', 'Lower Rigid', 'Bottom Hover', 'Pull Straight'],
     focusY: 0.44,
     cameraRadius: 3.3,
-    motion: { family: 'core_carry', posture: 'dragon_flag' },
+    motion: { family: 'old_core_carry', posture: 'dragon_flag' },
   },
   {
     id: 'parallette_v_sit_hold',
@@ -2015,7 +2015,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Set Inside Hands', 'Depress Arms', 'Lift Straddle', 'Hold Wide'],
     focusY: 0.5,
     cameraRadius: 3.1,
-    motion: { family: 'core_carry', posture: 'l_sit_parallettes', isHold: true },
+    motion: { family: 'old_core_carry', posture: 'l_sit_parallettes', isHold: true },
   },
   {
     id: 'parallette_l_sit_scissoring',
@@ -2044,7 +2044,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Hold L-Sit', 'Lift Right High', 'Hold Base', 'Switch Left'],
     focusY: 0.5,
     cameraRadius: 3.1,
-    motion: { family: 'core_carry', posture: 'l_sit_parallettes' },
+    motion: { family: 'old_core_carry', posture: 'l_sit_parallettes' },
   },
   {
     id: 'parallette_l_sit_tuck_extensions',
@@ -2073,7 +2073,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['High Tuck', 'Extend Legs', 'Pause Full L', 'Control Tuck'],
     focusY: 0.5,
     cameraRadius: 3.1,
-    motion: { family: 'core_carry', posture: 'l_sit_parallettes', tuck: true },
+    motion: { family: 'old_core_carry', posture: 'l_sit_parallettes', tuck: true },
   },
   {
     id: 'floor_straddle_l_sit_hold',
@@ -2174,7 +2174,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Active Hang', 'Sweep Side Up', 'Arc Across Bar', 'Control Opposite'],
     focusY: 1.48,
     cameraRadius: 3.5,
-    motion: { family: 'core_carry', posture: 'hanging_leg_raise' },
+    motion: { family: 'old_core_carry', posture: 'hanging_leg_raise' },
   },
   {
     id: 'hanging_toes_to_rings',
@@ -2204,7 +2204,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Still Hang', 'Press Lats', 'Tap Rings', 'Slow Lower'],
     focusY: 1.48,
     cameraRadius: 3.5,
-    motion: { family: 'core_carry', posture: 'hanging_leg_raise' },
+    motion: { family: 'old_core_carry', posture: 'hanging_leg_raise' },
   },
   {
     id: 'hanging_tuck_front_lever_raise',
@@ -2234,7 +2234,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Straight Hang', 'Depress Lats', 'Hold Horizontal', 'Slow Return'],
     focusY: 1.48,
     cameraRadius: 3.5,
-    motion: { family: 'core_carry', posture: 'hanging_leg_raise', tuck: true },
+    motion: { family: 'old_core_carry', posture: 'hanging_leg_raise', tuck: true },
   },
   {
     id: 'hanging_pike_to_inverted_candlestick',
@@ -2268,7 +2268,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Dead Hang', 'Pike to Bar', 'Extend Inverted', 'Slow Eccentric'],
     focusY: 1.5,
     cameraRadius: 3.5,
-    motion: { family: 'core_carry', posture: 'hanging_leg_raise', tuck: false },
+    motion: { family: 'old_core_carry', posture: 'hanging_leg_raise', tuck: false },
   },
   {
     id: 'hanging_skin_the_cat_tuck',
@@ -2327,7 +2327,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Active Hang', 'Open Straddle', 'Compress High', 'Slow Lower'],
     focusY: 1.48,
     cameraRadius: 3.5,
-    motion: { family: 'core_carry', posture: 'hanging_leg_raise' },
+    motion: { family: 'old_core_carry', posture: 'hanging_leg_raise' },
   },
   {
     id: 'hanging_l_sit_wiper_sweep',
@@ -2357,7 +2357,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Hold 90° L', 'Sweep Right', 'Center Glide', 'Sweep Left'],
     focusY: 1.48,
     cameraRadius: 3.5,
-    motion: { family: 'core_carry', posture: 'hanging_leg_raise', rom: 0.72 },
+    motion: { family: 'old_core_carry', posture: 'hanging_leg_raise', rom: 0.72 },
   },
   {
     id: 'hanging_strict_piked_hang_hold',
@@ -2387,7 +2387,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Raise Strict', 'Curl Pelvis', 'Tuck Shins Close', 'Hold Pike'],
     focusY: 1.52,
     cameraRadius: 3.5,
-    motion: { family: 'core_carry', posture: 'hanging_leg_raise', isHold: true },
+    motion: { family: 'old_core_carry', posture: 'hanging_leg_raise', isHold: true },
   },
   {
     id: 'seated_pike_compression_pulses',
@@ -2486,7 +2486,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Anchor Band', 'Pull Straight', 'Lock Hollow', 'Hold Tension'],
     focusY: 0.36,
     cameraRadius: 3.2,
-    motion: { family: 'core_carry', posture: 'hollow_hold', equip: 'band_high', isHold: true },
+    motion: { family: 'old_core_carry', posture: 'hollow_hold', equip: 'band_high', isHold: true },
   },
   {
     id: 'ring_tuck_l_sit_turnout',
@@ -3435,7 +3435,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Pack Shoulders', 'Level Horizon', 'Crisp Stride', 'Swap Hands'],
     focusY: 0.96,
     cameraRadius: 3.4,
-    motion: { family: 'core_carry', posture: 'carry_farmer', equip: 'kettlebell_dual' },
+    motion: { family: 'old_core_carry', posture: 'carry_farmer', equip: 'kettlebell_dual' },
   },
   {
     id: 'carry_rack_overhead_combo',
@@ -3467,7 +3467,7 @@ export const CORE_EXPANDED2_SPECS = [
     focusY: 1.08,
     cameraRadius: 3.5,
     motion: {
-      family: 'core_carry',
+      family: 'old_core_carry',
       posture: 'carry_overhead',
       equip: 'kettlebell_dual',
       sideMode: 'left',
@@ -3500,7 +3500,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Set Bands', 'Pack Posture', 'Absorb Bounce', 'Steady Walk'],
     focusY: 0.96,
     cameraRadius: 3.4,
-    motion: { family: 'core_carry', posture: 'carry_farmer', equip: 'kettlebell_dual' },
+    motion: { family: 'old_core_carry', posture: 'carry_farmer', equip: 'kettlebell_dual' },
   },
   {
     id: 'carry_suitcase_high_knee_march',
@@ -3531,7 +3531,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Level Shoulders', 'Drive Knee High', 'Pause 1s', 'Switch Clean'],
     focusY: 0.96,
     cameraRadius: 3.4,
-    motion: { family: 'core_carry', posture: 'carry_suitcase', equip: 'kettlebell_single' },
+    motion: { family: 'old_core_carry', posture: 'carry_suitcase', equip: 'kettlebell_single' },
   },
   {
     id: 'carry_waiter_high_knee_march',
@@ -3562,7 +3562,7 @@ export const CORE_EXPANDED2_SPECS = [
     focusY: 1.08,
     cameraRadius: 3.5,
     motion: {
-      family: 'core_carry',
+      family: 'old_core_carry',
       posture: 'carry_overhead',
       equip: 'kettlebell_single',
       sideMode: 'left',
@@ -3598,7 +3598,7 @@ export const CORE_EXPANDED2_SPECS = [
     focusY: 1.0,
     cameraRadius: 3.4,
     motion: {
-      family: 'core_carry',
+      family: 'old_core_carry',
       posture: 'carry_front_rack',
       equip: 'kettlebell_dual',
       sideMode: 'left',
@@ -3631,7 +3631,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Cradle Elbows', 'Pull Chest Tall', 'High March', 'Plant Solid'],
     focusY: 0.96,
     cameraRadius: 3.4,
-    motion: { family: 'core_carry', posture: 'carry_zercher', equip: 'sandbag' },
+    motion: { family: 'old_core_carry', posture: 'carry_zercher', equip: 'sandbag' },
   },
   {
     id: 'carry_dumbbell_offset_waiter',
@@ -3666,7 +3666,7 @@ export const CORE_EXPANDED2_SPECS = [
     focusY: 1.08,
     cameraRadius: 3.5,
     motion: {
-      family: 'core_carry',
+      family: 'old_core_carry',
       posture: 'carry_overhead',
       equip: 'dumbbells',
       sideMode: 'left',
@@ -3700,7 +3700,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Press Plate Up', 'Knit Ribs', 'Walk Tall', 'Controlled Lower'],
     focusY: 1.1,
     cameraRadius: 3.5,
-    motion: { family: 'core_carry', posture: 'carry_overhead', equip: 'plate' },
+    motion: { family: 'old_core_carry', posture: 'carry_overhead', equip: 'plate' },
   },
 
   // =========================================================================
@@ -3833,7 +3833,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Bend Knees 90°', 'Hinge Forward', 'Hold 10s', 'Hinge Back'],
     focusY: 0.44,
     cameraRadius: 3.0,
-    motion: { family: 'core_carry', posture: 'plank_side', isHold: true, rom: 0.8 },
+    motion: { family: 'old_core_carry', posture: 'plank_side', isHold: true, rom: 0.8 },
   },
   {
     id: 'mcgill_side_bridge_staggered',
@@ -3865,7 +3865,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Heel-to-Toe', 'Lift Straight', 'Lock Ribs', 'Controlled Rest'],
     focusY: 0.48,
     cameraRadius: 3.2,
-    motion: { family: 'core_carry', posture: 'plank_side', isHold: true },
+    motion: { family: 'old_core_carry', posture: 'plank_side', isHold: true },
   },
   {
     id: 'mcgill_side_bridge_clamshell',
@@ -3895,7 +3895,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Lift Bridge', 'Open Top Knee', 'Pause 2s', 'Lower Clean'],
     focusY: 0.46,
     cameraRadius: 3.1,
-    motion: { family: 'core_carry', posture: 'plank_side', rom: 0.85 },
+    motion: { family: 'old_core_carry', posture: 'plank_side', rom: 0.85 },
   },
   {
     id: 'mcgill_side_bridge_hip_hinge',
@@ -3926,7 +3926,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Hinge Rearward', 'Light Touch', 'Thrust Forward', 'Pause Rigid'],
     focusY: 0.48,
     cameraRadius: 3.2,
-    motion: { family: 'core_carry', posture: 'plank_side' },
+    motion: { family: 'old_core_carry', posture: 'plank_side' },
   },
   {
     id: 'mcgill_bird_dog_fist_clench',
@@ -3956,7 +3956,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Neutral Box', 'Clench & Push', 'Hold 8s', 'Sweep Reset'],
     focusY: 0.54,
     cameraRadius: 3.1,
-    motion: { family: 'core_carry', posture: 'bird_dog' },
+    motion: { family: 'old_core_carry', posture: 'bird_dog' },
   },
   {
     id: 'mcgill_bird_dog_sweep_reset',
@@ -3986,7 +3986,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Extend Long', 'Hold Rigid', 'Hover Sweep', 'Re-Extend'],
     focusY: 0.54,
     cameraRadius: 3.1,
-    motion: { family: 'core_carry', posture: 'bird_dog' },
+    motion: { family: 'old_core_carry', posture: 'bird_dog' },
   },
   {
     id: 'mcgill_bird_dog_pause_hold',
@@ -4017,7 +4017,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Set Neutral', 'Extend Flat', 'Hold 10s', 'Switch Clean'],
     focusY: 0.54,
     cameraRadius: 3.1,
-    motion: { family: 'core_carry', posture: 'bird_dog', isHold: true },
+    motion: { family: 'old_core_carry', posture: 'bird_dog', isHold: true },
   },
   {
     id: 'mcgill_bird_dog_towel_balance',
@@ -4047,7 +4047,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Place Cue', 'Pre-Brace', 'Extend Quiet', 'Return Level'],
     focusY: 0.54,
     cameraRadius: 3.1,
-    motion: { family: 'core_carry', posture: 'bird_dog' },
+    motion: { family: 'old_core_carry', posture: 'bird_dog' },
   },
   {
     id: 'mcgill_bird_dog_band_foot',
@@ -4078,7 +4078,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Anchor Band', 'Press Heel Back', 'Hold 5s', 'Resist Return'],
     focusY: 0.54,
     cameraRadius: 3.1,
-    motion: { family: 'core_carry', posture: 'bird_dog', equip: 'band_floor' },
+    motion: { family: 'old_core_carry', posture: 'bird_dog', equip: 'band_floor' },
   },
   {
     id: 'dead_bug_wall_press_hold',
@@ -4108,7 +4108,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Push Wall', 'Lock Ribs', 'Extend One Leg', 'Alternate Smooth'],
     focusY: 0.36,
     cameraRadius: 3.1,
-    motion: { family: 'core_carry', posture: 'dead_bug' },
+    motion: { family: 'old_core_carry', posture: 'dead_bug' },
   },
   {
     id: 'dead_bug_single_leg_heel_tap',
@@ -4138,7 +4138,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['90/90 Start', 'Lower Heel', 'Feather Tap', 'Return 90/90'],
     focusY: 0.36,
     cameraRadius: 3.1,
-    motion: { family: 'core_carry', posture: 'dead_bug', rom: 0.7 },
+    motion: { family: 'old_core_carry', posture: 'dead_bug', rom: 0.7 },
   },
   {
     id: 'dead_bug_band_pulldown_iso',
@@ -4167,7 +4167,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Pull Band Down', 'Lock Lats', 'Extend Leg', 'Switch Clean'],
     focusY: 0.36,
     cameraRadius: 3.1,
-    motion: { family: 'core_carry', posture: 'dead_bug', equip: 'band_high' },
+    motion: { family: 'old_core_carry', posture: 'dead_bug', equip: 'band_high' },
   },
   {
     id: 'dead_bug_yoga_block_crush',
@@ -4196,7 +4196,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Pin Block', 'Extend Free', 'Pause 2s', 'Control Back'],
     focusY: 0.36,
     cameraRadius: 3.1,
-    motion: { family: 'core_carry', posture: 'dead_bug' },
+    motion: { family: 'old_core_carry', posture: 'dead_bug' },
   },
   {
     id: 'dead_bug_foam_roller_spine',
@@ -4225,7 +4225,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Center Spine', 'Float Opposite', 'Balance Quiet', 'Switch Slow'],
     focusY: 0.4,
     cameraRadius: 3.1,
-    motion: { family: 'core_carry', posture: 'dead_bug' },
+    motion: { family: 'old_core_carry', posture: 'dead_bug' },
   },
   {
     id: 'dead_bug_dowel_leg_press',
@@ -4255,7 +4255,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Press Dowel', 'Hold Knee', 'Reach Opposite', 'Meet Bar'],
     focusY: 0.36,
     cameraRadius: 3.1,
-    motion: { family: 'core_carry', posture: 'dead_bug', equip: 'dowel' },
+    motion: { family: 'old_core_carry', posture: 'dead_bug', equip: 'dowel' },
   },
   {
     id: 'pallof_band_overhead_lift',
@@ -4290,7 +4290,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Press Out', 'Raise Overhead', 'Lock Ribs', 'Return Chest'],
     focusY: 0.96,
     cameraRadius: 3.2,
-    motion: { family: 'core_carry', posture: 'pallof_standing', equip: 'band_mid' },
+    motion: { family: 'old_core_carry', posture: 'pallof_standing', equip: 'band_mid' },
   },
   {
     id: 'pallof_cable_tall_kneel_iso',
@@ -4325,7 +4325,12 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Tall Kneel', 'Press Center', 'Freeze Hold', 'Control In'],
     focusY: 0.78,
     cameraRadius: 3.1,
-    motion: { family: 'core_carry', posture: 'pallof_kneeling', equip: 'cable_d', isHold: true },
+    motion: {
+      family: 'old_core_carry',
+      posture: 'pallof_kneeling',
+      equip: 'cable_d',
+      isHold: true,
+    },
   },
   {
     id: 'pallof_band_half_kneel_iso',
@@ -4361,7 +4366,12 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Half-Kneel Set', 'Press Forward', 'Squeeze Glute', 'Hold Square'],
     focusY: 0.78,
     cameraRadius: 3.1,
-    motion: { family: 'core_carry', posture: 'pallof_kneeling', equip: 'band_mid', isHold: true },
+    motion: {
+      family: 'old_core_carry',
+      posture: 'pallof_kneeling',
+      equip: 'band_mid',
+      isHold: true,
+    },
   },
   {
     id: 'pallof_split_stance_band',
@@ -4395,7 +4405,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Split Stance', 'Press Straight', 'Hold 2s', 'Return Center'],
     focusY: 0.96,
     cameraRadius: 3.2,
-    motion: { family: 'core_carry', posture: 'pallof_standing', equip: 'band_mid' },
+    motion: { family: 'old_core_carry', posture: 'pallof_standing', equip: 'band_mid' },
   },
   {
     id: 'pallof_band_circle_stir',
@@ -4425,7 +4435,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Extend Straight', 'Circle Up', 'Arc Out', 'Hold Center'],
     focusY: 0.96,
     cameraRadius: 3.2,
-    motion: { family: 'core_carry', posture: 'pallof_standing', equip: 'band_mid' },
+    motion: { family: 'old_core_carry', posture: 'pallof_standing', equip: 'band_mid' },
   },
   {
     id: 'pallof_band_lateral_stepout',
@@ -4455,7 +4465,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Lock Extended', 'Step Away', 'Peak Hold', 'Step Return'],
     focusY: 0.96,
     cameraRadius: 3.3,
-    motion: { family: 'core_carry', posture: 'pallof_standing', equip: 'band_mid' },
+    motion: { family: 'old_core_carry', posture: 'pallof_standing', equip: 'band_mid' },
   },
   {
     id: 'pallof_single_leg_balance_press',
@@ -4485,7 +4495,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Root One Foot', 'Press Out', 'Balance 2s', 'Draw Center'],
     focusY: 0.98,
     cameraRadius: 3.2,
-    motion: { family: 'core_carry', posture: 'pallof_standing', equip: 'cable_d' },
+    motion: { family: 'old_core_carry', posture: 'pallof_standing', equip: 'cable_d' },
   },
   {
     id: 'pallof_vertical_cable_press',
@@ -4515,7 +4525,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['High Pulley', 'Press Level', 'Hold Square', 'Control Back'],
     focusY: 0.96,
     cameraRadius: 3.2,
-    motion: { family: 'core_carry', posture: 'pallof_standing', equip: 'cable_d' },
+    motion: { family: 'old_core_carry', posture: 'pallof_standing', equip: 'cable_d' },
   },
   {
     id: 'pallof_squat_hold_press',
@@ -4549,7 +4559,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Set Quarter Squat', 'Press Out', 'Lock 2s', 'Return Chest'],
     focusY: 0.88,
     cameraRadius: 3.2,
-    motion: { family: 'core_carry', posture: 'pallof_standing', equip: 'cable_d' },
+    motion: { family: 'old_core_carry', posture: 'pallof_standing', equip: 'cable_d' },
   },
   {
     id: 'stir_the_pot_small_circles',
@@ -4637,7 +4647,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Kneel Straight', 'Brace Abs', 'Small Circles', 'Switch Direction'],
     focusY: 0.52,
     cameraRadius: 3.1,
-    motion: { family: 'core_carry', posture: 'plank_swiss_ball', rom: 0.75 },
+    motion: { family: 'old_core_carry', posture: 'plank_swiss_ball', rom: 0.75 },
   },
   {
     id: 'mcgill_forearm_plank_breathe',
@@ -4667,7 +4677,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Set Neutral', '360° Brace', 'Quality Hold', 'Fresh Reset'],
     focusY: 0.42,
     cameraRadius: 3.1,
-    motion: { family: 'core_carry', posture: 'plank_forearm', isHold: true },
+    motion: { family: 'old_core_carry', posture: 'plank_forearm', isHold: true },
   },
   {
     id: 'copenhagen_isometric_knees_bent',
@@ -4741,7 +4751,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Hover 1 Inch', 'Flat Tabletop', 'Silent Step', 'Zero Sway'],
     focusY: 0.52,
     cameraRadius: 3.3,
-    motion: { family: 'core_carry', posture: 'crawl_bear' },
+    motion: { family: 'old_core_carry', posture: 'crawl_bear' },
   },
   {
     id: 'bear_crawl_band_resisted',
@@ -4770,7 +4780,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Loop Waist', 'Hover Low', 'Drive Against Band', 'Control Back'],
     focusY: 0.52,
     cameraRadius: 3.4,
-    motion: { family: 'core_carry', posture: 'crawl_bear' },
+    motion: { family: 'old_core_carry', posture: 'crawl_bear' },
   },
   {
     id: 'bear_crawl_lateral_band',
@@ -4803,7 +4813,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Set Band', 'Step Side', 'Keep Tension', 'Match Both Ways'],
     focusY: 0.52,
     cameraRadius: 3.4,
-    motion: { family: 'core_carry', posture: 'crawl_bear', lateral: true },
+    motion: { family: 'old_core_carry', posture: 'crawl_bear', lateral: true },
   },
   {
     id: 'crab_crawl_lateral_shuffle',
@@ -4832,7 +4842,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Lift Hips', 'Open Chest', 'Step Lateral', 'Reverse Lane'],
     focusY: 0.44,
     cameraRadius: 3.3,
-    motion: { family: 'core_carry', posture: 'crawl_crab', lateral: true },
+    motion: { family: 'old_core_carry', posture: 'crawl_crab', lateral: true },
   },
   {
     id: 'lizard_crawl_lateral_shift',
@@ -4860,7 +4870,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Low Hover', 'Brace Chest', 'Shift Side', 'Hold Low'],
     focusY: 0.36,
     cameraRadius: 3.3,
-    motion: { family: 'core_carry', posture: 'crawl_bear', lateral: true },
+    motion: { family: 'old_core_carry', posture: 'crawl_bear', lateral: true },
   },
   {
     id: 'lizard_crawl_reverse_glide',
@@ -4890,7 +4900,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Low Crouch', 'Push Reverse', 'Cycle Knee', 'Stay Hovering'],
     focusY: 0.36,
     cameraRadius: 3.3,
-    motion: { family: 'core_carry', posture: 'crawl_lizard', reverse: true },
+    motion: { family: 'old_core_carry', posture: 'crawl_lizard', reverse: true },
   },
   {
     id: 'inchworm_extended_long_plank',
@@ -4919,7 +4929,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Hinge Floor', 'Walk Past Plank', 'Hold 2s Long', 'Walk Return'],
     focusY: 0.52,
     cameraRadius: 3.4,
-    motion: { family: 'core_carry', posture: 'crawl_inchworm', rom: 1.1 },
+    motion: { family: 'old_core_carry', posture: 'crawl_inchworm', rom: 1.1 },
   },
   {
     id: 'animal_loaded_beast_wave',
@@ -5184,7 +5194,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Coil Outside Hip', 'Pivot & Drive', 'Brake High', 'Coil Down'],
     focusY: 0.96,
     cameraRadius: 3.3,
-    motion: { family: 'core_carry', posture: 'woodchop', equip: 'medicine_ball', chopDir: -1 },
+    motion: { family: 'old_core_carry', posture: 'woodchop', equip: 'medicine_ball', chopDir: -1 },
   },
   {
     id: 'med_ball_rotational_scoop_chop',
@@ -5291,7 +5301,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Load Hip', 'Pivot & Snap', 'Whip Center', 'Catch Opposite'],
     focusY: 0.96,
     cameraRadius: 3.4,
-    motion: { family: 'core_carry', posture: 'landmine_rotation' },
+    motion: { family: 'old_core_carry', posture: 'landmine_rotation' },
   },
   {
     id: 'band_anchored_russian_twist',
@@ -5322,7 +5332,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Set Sideways', 'Rotate Away', 'Pause Peak', 'Resist Return'],
     focusY: 0.44,
     cameraRadius: 3.1,
-    motion: { family: 'core_carry', posture: 'russian_twist', equip: 'band_mid' },
+    motion: { family: 'old_core_carry', posture: 'russian_twist', equip: 'band_mid' },
   },
   {
     id: 'chair_seated_diaphragmatic_brace',
@@ -5506,7 +5516,12 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Set Rib Lock', 'Reach Overhead', 'Hold Tall', 'Lower Smooth'],
     focusY: 0.88,
     cameraRadius: 3.1,
-    motion: { family: 'push', posture: 'seated_overhead', equip: 'none', sideMode: 'alternating' },
+    motion: {
+      family: 'old_push',
+      posture: 'seated_overhead',
+      equip: 'none',
+      sideMode: 'alternating',
+    },
   },
   {
     id: 'chair_seated_side_bend_reach',

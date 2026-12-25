@@ -2146,7 +2146,7 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
       'Broaden Upper Back',
       'Lower With Heavy Elbows',
     ],
-    motion: { family: 'mobility_balance', kind: 'mob_dowel_pass_through', rom: 0.72 },
+    motion: { family: 'old_mobility_balance', kind: 'mob_dowel_pass_through', rom: 0.72 },
   },
 
   // =========================================================================
@@ -2341,7 +2341,7 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
       'Return Softly Center',
       'Turn Head & Gaze Right',
     ],
-    motion: { family: 'mobility_balance', kind: 'car_neck', rom: 0.85 },
+    motion: { family: 'old_mobility_balance', kind: 'car_neck', rom: 0.85 },
   },
   {
     id: 'qigong_bdj_5_sway_head_shake_tail',
@@ -3143,7 +3143,7 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
       'Coil Gently Inward',
       'Unfurl & Switch Sides',
     ],
-    motion: { family: 'mobility_balance', kind: 'car_thoracic', rom: 0.92 },
+    motion: { family: 'old_mobility_balance', kind: 'car_thoracic', rom: 0.92 },
   },
   {
     id: 'qigong_yjj_8_three_plates_falling_floor',
@@ -3367,7 +3367,7 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
       'Flow Through Neutral',
       'Spiral Right Out / Left In',
     ],
-    motion: { family: 'mobility_balance', kind: 'car_wrist', rom: 0.95 },
+    motion: { family: 'old_mobility_balance', kind: 'car_wrist', rom: 0.95 },
   },
 
   // --- 2D. Taiji Qigong Shibashi (18-Form Waves) & Six Healing Sounds ---
@@ -3657,7 +3657,7 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
       'Arc Smoothly Down Center',
       'Spiral Right to Gaze Moon',
     ],
-    motion: { family: 'mobility_balance', kind: 'mob_trunk_twist', rom: 0.78 },
+    motion: { family: 'old_mobility_balance', kind: 'mob_trunk_twist', rom: 0.78 },
   },
   {
     id: 'qigong_shibashi_9_pushing_palms_waist',
@@ -3945,7 +3945,7 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
       'Arc Smoothly Overhead',
       'Descend Down Right Side',
     ],
-    motion: { family: 'mobility_balance', kind: 'mob_arm_circles', rom: 0.85 },
+    motion: { family: 'old_mobility_balance', kind: 'mob_arm_circles', rom: 0.85 },
   },
   {
     id: 'qigong_shibashi_17_bouncing_ball_march',
@@ -3981,7 +3981,7 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
       'Settle Softly Down',
       'Float Left Knee & Right Palm',
     ],
-    motion: { family: 'mobility_balance', kind: 'bal_contralateral_march', rom: 0.72 },
+    motion: { family: 'old_mobility_balance', kind: 'bal_contralateral_march', rom: 0.72 },
   },
   {
     id: 'qigong_shibashi_18_pressing_palms_calm_qi',
@@ -4463,7 +4463,7 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
       'Breathe Steady Stillness',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'bal_single_leg_stance',
       onBalancePad: true,
       isHold: true,
@@ -4745,7 +4745,7 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
       'Roll Ribcage Forward',
       'Glide Scapula Back',
     ],
-    motion: { family: 'mobility_balance', kind: 'mob_open_book', rom: 0.52 },
+    motion: { family: 'old_mobility_balance', kind: 'mob_open_book', rom: 0.52 },
   },
   {
     id: 'somatic_feldenkrais_side_horizon_arm_circle',
@@ -4903,7 +4903,7 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
       'Head Right / Eyes Left',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'bal_vestibular_head_turn',
       variant: 0,
       rom: 0.72,
@@ -4986,7 +4986,7 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
       'Breathe Into Side Ribs',
       'Draw Ribs First to Center',
     ],
-    motion: { family: 'mobility_balance', kind: 'stretch_supine_twist', rom: 0.75 },
+    motion: { family: 'old_mobility_balance', kind: 'stretch_supine_twist', rom: 0.75 },
   },
   {
     id: 'somatic_feldenkrais_prone_sphinx_gaze_scan',
@@ -5058,7 +5058,7 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
       'Travel Through Mid-Back',
       'Echo Gently to Crown',
     ],
-    motion: { family: 'mobility_balance', kind: 'mob_cat_cow', rom: 0.75 },
+    motion: { family: 'old_mobility_balance', kind: 'mob_cat_cow', rom: 0.75 },
   },
   {
     id: 'somatic_feldenkrais_seated_sit_bone_clock',
@@ -5095,7 +5095,7 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
       'Circle Back & Left',
       'Settle Weightless Center',
     ],
-    motion: { family: 'mobility_balance', kind: 'rec_breathing_seated_box', rom: 0.9 },
+    motion: { family: 'old_mobility_balance', kind: 'rec_breathing_seated_box', rom: 0.9 },
   },
   {
     id: 'somatic_feldenkrais_z_sit_rib_pelvis_fold',
@@ -6157,7 +6157,7 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
       'Pause High-Fifth Lift',
       'Lower With Quiet Ribs',
     ],
-    motion: { family: 'mobility_balance', kind: 'mob_dowel_pass_through', rom: 0.85 },
+    motion: { family: 'old_mobility_balance', kind: 'mob_dowel_pass_through', rom: 0.85 },
   },
 ] as const satisfies readonly ExpandedExerciseSpec3[];
 

@@ -1284,7 +1284,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     focusY: 0.94,
     cameraRadius: 4.3,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'sprint_butt_kicks',
       loopSec: 1.35,
     },
@@ -1321,7 +1321,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     focusY: 0.94,
     cameraRadius: 4.4,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'sprint_carioca',
       loopSec: 1.4,
     },
@@ -1928,7 +1928,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     focusY: 0.96,
     cameraRadius: 4.5,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'sprint_high_knees',
       loopSec: 1.18,
     },
@@ -2041,7 +2041,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     focusY: 0.95,
     cameraRadius: 4.6,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'cone_curved_sprint',
       loopSec: 1.85,
     },
@@ -2123,7 +2123,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     focusY: 0.96,
     cameraRadius: 4.5,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'sprint_high_knees',
       loopSec: 1.25,
     },
@@ -3212,7 +3212,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     focusY: 0.88,
     cameraRadius: 4.5,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'sled_push_turf',
       loopSec: 1.9,
     },
@@ -3918,7 +3918,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     focusY: 0.96,
     cameraRadius: 4.4,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'hurdle_linear_hops',
       jumpHeight: 0.82,
       loopSec: 1.55,
@@ -4261,7 +4261,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     focusY: 0.94,
     cameraRadius: 4.4,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'hurdle_lateral_hops',
       jumpHeight: 0.78,
       loopSec: 1.75,
@@ -4299,7 +4299,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     focusY: 0.95,
     cameraRadius: 4.4,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'hurdle_single_leg',
       jumpHeight: 0.8,
       singleLeg: true,
@@ -4338,7 +4338,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     focusY: 0.95,
     cameraRadius: 4.4,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'hurdle_single_leg',
       jumpHeight: 0.8,
       singleLeg: true,
@@ -4376,7 +4376,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     focusY: 0.95,
     cameraRadius: 4.6,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'cone_curved_sprint',
       loopSec: 1.85,
     },
@@ -4740,7 +4740,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     focusY: 1.04,
     cameraRadius: 4.6,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'plyo_box_jump',
       loopSec: 2.4,
     },
@@ -4892,7 +4892,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     focusY: 0.92,
     cameraRadius: 4.5,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'plyo_broad_jump',
       jumpHeight: 0.88,
       loopSec: 2.3,
@@ -5053,7 +5053,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     focusY: 0.96,
     cameraRadius: 4.5,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'sprint_bounding',
       loopSec: 1.7,
     },
@@ -5173,7 +5173,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     focusY: 0.96,
     cameraRadius: 4.4,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'hurdle_single_leg',
       jumpHeight: 0.85,
       singleLeg: true,
@@ -5211,7 +5211,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     focusY: 0.96,
     cameraRadius: 4.5,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'sprint_bounding',
       loopSec: 1.65,
     },
@@ -5247,7 +5247,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     focusY: 0.94,
     cameraRadius: 4.5,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'plyo_broad_jump',
       jumpHeight: 0.92,
       loopSec: 2.2,
@@ -5289,7 +5289,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     focusY: 1.0,
     cameraRadius: 4.6,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'plyo_box_jump',
       loopSec: 2.35,
     },
@@ -5325,7 +5325,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     focusY: 0.96,
     cameraRadius: 4.5,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'sprint_bounding',
       loopSec: 1.7,
     },
@@ -5361,7 +5361,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     focusY: 0.96,
     cameraRadius: 4.3,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'plyo_pogo_hops',
       loopSec: 1.5,
     },
@@ -5397,7 +5397,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     focusY: 0.95,
     cameraRadius: 4.6,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'cone_curved_sprint',
       loopSec: 1.95,
     },
@@ -5433,7 +5433,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     focusY: 0.95,
     cameraRadius: 4.6,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'cone_curved_sprint',
       loopSec: 2.1,
     },
@@ -5620,7 +5620,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     focusY: 0.95,
     cameraRadius: 4.6,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'cone_curved_sprint',
       loopSec: 1.9,
     },
@@ -5656,7 +5656,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     focusY: 0.98,
     cameraRadius: 4.4,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'plyo_vertical_jump',
       jumpHeight: 0.92,
       loopSec: 2.1,
@@ -6085,7 +6085,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     focusY: 0.95,
     cameraRadius: 4.4,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'plyo_med_ball_rotational',
       loopSec: 2.1,
     },
@@ -6160,7 +6160,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     focusY: 0.95,
     cameraRadius: 4.4,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'plyo_med_ball_rotational',
       loopSec: 2.0,
     },
@@ -6435,7 +6435,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     focusY: 0.96,
     cameraRadius: 4.4,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'sport_golf_baseball_swing',
       equip: 'dowel',
       loopSec: 2.0,
@@ -6763,7 +6763,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     focusY: 1.1,
     cameraRadius: 4.6,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'erg_treadmill',
       loopSec: 1.35,
     },
@@ -6799,7 +6799,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     focusY: 0.96,
     cameraRadius: 4.4,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'sprint_high_knees',
       loopSec: 1.2,
     },
@@ -6835,7 +6835,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     focusY: 0.96,
     cameraRadius: 4.4,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'sprint_high_knees',
       loopSec: 1.3,
     },
@@ -6877,7 +6877,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     focusY: 0.96,
     cameraRadius: 4.4,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'sprint_high_knees',
       loopSec: 1.18,
     },
@@ -6913,7 +6913,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     focusY: 0.96,
     cameraRadius: 4.5,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'sprint_bounding',
       loopSec: 1.6,
     },
@@ -6949,7 +6949,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     focusY: 1.1,
     cameraRadius: 4.6,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'erg_treadmill',
       loopSec: 1.45,
     },
@@ -7025,7 +7025,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     focusY: 1.1,
     cameraRadius: 4.6,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'erg_treadmill',
       loopSec: 1.38,
     },
@@ -7061,7 +7061,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     focusY: 0.96,
     cameraRadius: 4.4,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'sprint_high_knees',
       loopSec: 1.25,
     },
@@ -7254,7 +7254,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     focusY: 0.92,
     cameraRadius: 4.5,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'cone_defensive_slide',
       span: 0.85,
       loopSec: 2.2,
@@ -7291,7 +7291,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     focusY: 0.94,
     cameraRadius: 4.4,
     motion: {
-      family: 'core_carry',
+      family: 'old_core_carry',
       posture: 'carry_farmer',
       equip: 'kettlebell_dual',
       loopSec: 1.55,
@@ -7333,7 +7333,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     focusY: 0.96,
     cameraRadius: 4.4,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'sprint_high_knees',
       loopSec: 1.22,
     },
@@ -7445,7 +7445,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     focusY: 0.56,
     cameraRadius: 4.3,
     motion: {
-      family: 'core_carry',
+      family: 'old_core_carry',
       posture: 'crawl_bear',
       loopSec: 1.7,
     },
@@ -7598,7 +7598,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     focusY: 0.96,
     cameraRadius: 4.4,
     motion: {
-      family: 'core_carry',
+      family: 'old_core_carry',
       posture: 'carry_sandbag_hug',
       equip: 'sandbag',
       loopSec: 1.75,

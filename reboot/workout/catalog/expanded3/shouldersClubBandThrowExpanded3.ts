@@ -77,7 +77,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 1,
     cameraRadius: 3.6,
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'wall_hspu',
       equip: 'none',
       rom: 0.24,
@@ -340,7 +340,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 0.9,
     cameraRadius: 3.55,
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'planche_lean',
       equip: 'none',
       feetElevated: true,
@@ -461,7 +461,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 0.78,
     cameraRadius: 3.5,
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'pushup_rings',
       equip: 'rings',
       feetElevated: true,
@@ -673,7 +673,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 0.96,
     cameraRadius: 3.45,
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'tall_kneeling_overhead',
       equip: 'cable_d',
       sideMode: 'right',
@@ -792,7 +792,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 1.18,
     cameraRadius: 3.45,
     motion: {
-      family: 'core_carry',
+      family: 'old_core_carry',
       posture: 'woodchop',
       equip: 'cable_d',
       chopDir: -1,
@@ -832,7 +832,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 1.18,
     cameraRadius: 3.45,
     motion: {
-      family: 'core_carry',
+      family: 'old_core_carry',
       posture: 'woodchop',
       equip: 'cable_d',
       chopDir: 1,
@@ -1090,7 +1090,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 1.15,
     cameraRadius: 3.4,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'rotator_wall_iso',
       equip: 'none',
       isHold: true,
@@ -1129,7 +1129,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 1.15,
     cameraRadius: 3.4,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'rotator_wall_iso',
       equip: 'none',
       isHold: true,
@@ -1167,7 +1167,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 1.14,
     cameraRadius: 3.35,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'rotator_ext_standing',
       equip: 'band_hands',
       isHold: true,
@@ -1206,7 +1206,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 1.16,
     cameraRadius: 3.4,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'rotator_int_standing',
       equip: 'band_mid',
       sideMode: 'right',
@@ -1251,7 +1251,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 1.14,
     cameraRadius: 3.35,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'rotator_int_standing',
       equip: 'band_mid',
       sideMode: 'right',
@@ -1295,7 +1295,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 1.15,
     cameraRadius: 3.4,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'rotator_ext_standing',
       equip: 'band_mid',
       sideMode: 'right',
@@ -1340,7 +1340,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 1.15,
     cameraRadius: 3.4,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'rotator_int_standing',
       equip: 'band_mid',
       sideMode: 'right',
@@ -1429,7 +1429,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 1.24,
     cameraRadius: 3.4,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'rotator_90_90',
       equip: 'band_mid',
       sideMode: 'right',
@@ -1736,7 +1736,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 1.15,
     cameraRadius: 3.4,
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'tall_kneeling_overhead',
       equip: 'band_hands',
       isHold: true,
@@ -1816,7 +1816,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 1.2,
     cameraRadius: 3.4,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'delt_scaption',
       equip: 'band_floor',
       rom: 0.65,
@@ -1894,7 +1894,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 1.22,
     cameraRadius: 3.45,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'face_pull',
       equip: 'band_high',
       rom: 0.92,
@@ -1975,7 +1975,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 1.12,
     cameraRadius: 3.4,
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'half_kneeling_overhead',
       equip: 'band_mid',
       sideMode: 'right',
@@ -2018,7 +2018,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 0.36,
     cameraRadius: 3.35,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'delt_prone_ytwi',
       equip: 'band_hands',
       raisePlane: 'Y',
@@ -2060,7 +2060,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 1.22,
     cameraRadius: 3.4,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'delt_scaption',
       equip: 'band_hands',
       rom: 0.92,
@@ -2150,7 +2150,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 1.2,
     cameraRadius: 3.45,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'delt_lateral_raise',
       equip: 'crossover',
       sideMode: 'right',
@@ -2201,7 +2201,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 1.2,
     cameraRadius: 3.45,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'delt_lateral_raise',
       equip: 'crossover',
       sideMode: 'right',
@@ -2283,7 +2283,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 1.04,
     cameraRadius: 3.45,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'delt_rear_fly_incline',
       equip: 'cable_rope',
       rom: 0.9,
@@ -2371,7 +2371,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 0.94,
     cameraRadius: 3.5,
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'tall_kneeling_overhead',
       equip: 'cable_rope',
       grip: 'neutral',
@@ -2411,7 +2411,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 1.2,
     cameraRadius: 3.55,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'delt_lateral_raise',
       equip: 'crossover',
       sideMode: 'alternating',
@@ -2456,7 +2456,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 1.22,
     cameraRadius: 3.45,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'delt_scaption',
       equip: 'crossover',
       sideMode: 'right',
@@ -2500,7 +2500,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 1.2,
     cameraRadius: 3.45,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'delt_front_raise',
       equip: 'cable_rope',
       rom: 0.94,
@@ -2543,7 +2543,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 1.2,
     cameraRadius: 3.4,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'delt_scaption',
       equip: 'dumbbells',
       sideMode: 'alternating',
@@ -2587,7 +2587,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 1.2,
     cameraRadius: 3.45,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'delt_front_raise',
       equip: 'cable_d',
       sideMode: 'right',
@@ -2670,7 +2670,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 1.2,
     cameraRadius: 3.45,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'delt_front_raise',
       equip: 'cable_d',
       sideMode: 'right',
@@ -2715,7 +2715,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 1.24,
     cameraRadius: 3.55,
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'standing_fly',
       equip: 'crossover',
       pulleyY: 1.55,
@@ -2758,7 +2758,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 1.08,
     cameraRadius: 3.45,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'delt_rear_fly_incline',
       equip: 'cable_rope',
       rom: 0.92,
@@ -2960,7 +2960,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 1.22,
     cameraRadius: 3.45,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'face_pull',
       equip: 'cable_d',
       sideMode: 'right',
@@ -3012,7 +3012,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 1.16,
     cameraRadius: 3.45,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'delt_lateral_raise',
       equip: 'cable_d',
       sideMode: 'right',
@@ -3056,7 +3056,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 1.08,
     cameraRadius: 3.4,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'delt_reverse_pec_deck',
       equip: 'none',
       rom: 0.55,
@@ -3095,7 +3095,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 1.12,
     cameraRadius: 3.45,
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'half_kneeling_overhead',
       equip: 'landmine',
       sideMode: 'right',
@@ -3138,7 +3138,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 1.12,
     cameraRadius: 3.45,
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'seated_overhead',
       equip: 'smith',
       rom: 0.94,
@@ -3178,7 +3178,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 1.1,
     cameraRadius: 3.4,
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'seated_overhead',
       equip: 'cable_d',
       sideMode: 'right',
@@ -3223,7 +3223,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 1.1,
     cameraRadius: 3.4,
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'machine_shoulder',
       equip: 'none',
       sideMode: 'right',
@@ -3409,7 +3409,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 1.22,
     cameraRadius: 3.55,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'delt_lateral_raise',
       equip: 'dumbbells',
       isHold: true,
@@ -3533,7 +3533,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 1.24,
     cameraRadius: 3.45,
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'standing_overhead',
       equip: 'dumbbells',
       grip: 'neutral',
@@ -3571,7 +3571,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 1.14,
     cameraRadius: 3.4,
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'half_kneeling_overhead',
       equip: 'dumbbell_single',
       sideMode: 'right',
@@ -3694,7 +3694,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 0.96,
     cameraRadius: 3.5,
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'tall_kneeling_overhead',
       equip: 'dumbbells',
       sideMode: 'alternating',
@@ -3814,7 +3814,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 1.24,
     cameraRadius: 3.45,
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'standing_overhead',
       equip: 'dumbbells',
       grip: 'neutral',
@@ -3857,7 +3857,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 1.24,
     cameraRadius: 3.45,
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'standing_overhead',
       equip: 'dumbbells',
       sideMode: 'seesaw',
@@ -4022,7 +4022,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 1.14,
     cameraRadius: 3.45,
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'half_kneeling_overhead',
       equip: 'dowel',
       rom: 0.92,
@@ -4190,7 +4190,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 0.96,
     cameraRadius: 3.45,
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'z_press',
       equip: 'dowel',
       rom: 0.92,
@@ -4325,7 +4325,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 1.24,
     cameraRadius: 3.45,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'rotator_90_90',
       equip: 'medicine_ball',
       sideMode: 'right',
@@ -4416,7 +4416,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 1.04,
     cameraRadius: 3.4,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'delt_rear_fly_incline',
       equip: 'medicine_ball',
       rom: 0.75,
@@ -4597,7 +4597,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 1.2,
     cameraRadius: 3.45,
     motion: {
-      family: 'core_carry',
+      family: 'old_core_carry',
       posture: 'woodchop',
       equip: 'band_floor',
       chopDir: -1,
@@ -4783,7 +4783,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 1.2,
     cameraRadius: 3.45,
     motion: {
-      family: 'core_carry',
+      family: 'old_core_carry',
       posture: 'woodchop',
       equip: 'cable_d',
       chopDir: -1,
@@ -4828,7 +4828,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     focusY: 0.98,
     cameraRadius: 3.4,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'delt_rear_fly_incline',
       equip: 'medicine_ball',
       rom: 0.72,

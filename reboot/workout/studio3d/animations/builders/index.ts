@@ -78,7 +78,7 @@ export function defaultArchetypeFor(spec: MotionBuilderSpec): TempoArchetype {
         ? 'plyo_rhythmic'
         : 'strength_controlled';
     case 'push':
-      return spec.explosive ? 'explosive_ballistic' : 'strength_controlled';
+      return 'explosive' in spec && spec.explosive ? 'explosive_ballistic' : 'strength_controlled';
     default:
       return 'strength_controlled';
   }
@@ -98,12 +98,6 @@ export function defaultLoopSecondsFor(spec: MotionBuilderSpec): number | undefin
   }
   if (spec.family === 'core_carry') {
     if (spec.posture.startsWith('carry_') || spec.posture.startsWith('crawl_')) return 1.8;
-  }
-  if (
-    spec.family === 'lower' &&
-    (spec.posture === 'lunge_walking_turf' || spec.posture === 'monster_walk_turf')
-  ) {
-    return 2.4;
   }
   return undefined;
 }

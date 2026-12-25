@@ -403,7 +403,7 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     phaseLabels: ['Drape Over Ball', 'Nod Chin Softly', 'Slide Ribs Down', 'Hold Peak Curl'],
     focusY: 0.3,
     cameraRadius: 3,
-    motion: { family: 'core_carry', posture: 'crunch_floor', rom: 0.85 },
+    motion: { family: 'old_core_carry', posture: 'crunch_floor', rom: 0.85 },
   },
   {
     id: 'pilates_overball_inner_thigh_pelvic_curl',
@@ -1259,7 +1259,7 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     ],
     focusY: 0.3,
     cameraRadius: 3,
-    motion: { family: 'core_carry', posture: 'crunch_floor', rom: 0.8 },
+    motion: { family: 'old_core_carry', posture: 'crunch_floor', rom: 0.8 },
   },
   {
     id: 'pilates_roller_longitudinal_hundred_balance',
@@ -1910,7 +1910,7 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     ],
     focusY: 0.52,
     cameraRadius: 3.3,
-    motion: { family: 'core_carry', posture: 'plank_swiss_ball', isHold: true },
+    motion: { family: 'old_core_carry', posture: 'plank_swiss_ball', isHold: true },
   },
   {
     id: 'swiss_ball_feet_on_ball_plank_hold',
@@ -2170,7 +2170,7 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     phaseLabels: ['Start Thigh Support', 'Walk Hands Out', 'Pause Shin Plank', 'Walk Back Smooth'],
     focusY: 0.52,
     cameraRadius: 3.3,
-    motion: { family: 'core_carry', posture: 'plank_swiss_ball', rom: 0.9 },
+    motion: { family: 'old_core_carry', posture: 'plank_swiss_ball', rom: 0.9 },
   },
   {
     id: 'balance_pad_forearm_plank_anti_extension',
@@ -2210,7 +2210,7 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     ],
     focusY: 0.36,
     cameraRadius: 3.2,
-    motion: { family: 'core_carry', posture: 'plank_forearm', isHold: true },
+    motion: { family: 'old_core_carry', posture: 'plank_forearm', isHold: true },
   },
   {
     id: 'balance_pad_side_plank_hip_dip_pulse',
@@ -2279,7 +2279,7 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     phaseLabels: ['Kneel Center Pad', 'Reach Long Pair', 'Freeze Hip Tilt', 'Return Square'],
     focusY: 0.46,
     cameraRadius: 3.1,
-    motion: { family: 'core_carry', posture: 'bird_dog', rom: 0.95 },
+    motion: { family: 'old_core_carry', posture: 'bird_dog', rom: 0.95 },
   },
   {
     id: 'balance_pad_sacral_dead_bug_alternating',
@@ -2318,7 +2318,7 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     ],
     focusY: 0.34,
     cameraRadius: 3.1,
-    motion: { family: 'core_carry', posture: 'dead_bug', rom: 0.9 },
+    motion: { family: 'old_core_carry', posture: 'dead_bug', rom: 0.9 },
   },
   {
     id: 'balance_pad_sacral_hollow_body_hold',
@@ -2353,7 +2353,7 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     phaseLabels: ['Imprint Into Pad', 'Curl Scapulae Up', 'Zip 45° Legs', 'Hold Even Sink'],
     focusY: 0.3,
     cameraRadius: 3.1,
-    motion: { family: 'core_carry', posture: 'hollow_hold', isHold: true },
+    motion: { family: 'old_core_carry', posture: 'hollow_hold', isHold: true },
   },
   {
     id: 'balance_pad_seated_v_sit_balance_hold',
@@ -2457,7 +2457,7 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     phaseLabels: ['Stack Inline Kneel', 'Press Band Out', '2s Anti-Yaw Hold', 'Return Sternum'],
     focusY: 0.68,
     cameraRadius: 3.2,
-    motion: { family: 'core_carry', posture: 'pallof_kneeling', rom: 1 },
+    motion: { family: 'old_core_carry', posture: 'pallof_kneeling', rom: 1 },
   },
   {
     id: 'balance_pad_standing_contralateral_core_march',
@@ -2491,7 +2491,7 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     phaseLabels: ['Stand Tall Pad', 'Drive Left Knee', 'Hold 2s Level Belt', 'Switch Right Knee'],
     focusY: 0.9,
     cameraRadius: 3.3,
-    motion: { family: 'mobility_balance', kind: 'bal_contralateral_march', onBalancePad: true },
+    motion: { family: 'old_mobility_balance', kind: 'bal_contralateral_march', onBalancePad: true },
   },
   {
     id: 'floor_slider_long_lever_body_saw',
@@ -2628,7 +2628,7 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     focusY: 0.42,
     cameraRadius: 3.2,
     motion: {
-      family: 'core_carry',
+      family: 'old_core_carry',
       posture: 'plank_shoulder_tap',
       sideMode: 'alternating',
       rom: 1.05,
@@ -3377,7 +3377,7 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     ],
     focusY: 0.28,
     cameraRadius: 3,
-    motion: { family: 'mobility_balance', kind: 'rec_breathing_supine_90_90', rom: 1 },
+    motion: { family: 'old_mobility_balance', kind: 'rec_breathing_supine_90_90', rom: 1 },
   },
   {
     id: 'postpartum_tva_exhale_zip_corset_set',
@@ -3462,7 +3462,7 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     ],
     focusY: 0.24,
     cameraRadius: 3,
-    motion: { family: 'mobility_balance', kind: 'rec_breathing_crocodile', rom: 1 },
+    motion: { family: 'old_mobility_balance', kind: 'rec_breathing_crocodile', rom: 1 },
   },
   {
     id: 'postpartum_wall_supported_rib_over_pelvis_stack',
@@ -3755,7 +3755,7 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     ],
     focusY: 0.32,
     cameraRadius: 3.1,
-    motion: { family: 'core_carry', posture: 'dead_bug', rom: 0.65 },
+    motion: { family: 'old_core_carry', posture: 'dead_bug', rom: 0.65 },
   },
   {
     id: 'postpartum_hook_lying_exhale_alternating_march',
@@ -3995,7 +3995,7 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     phaseLabels: ['360° Inhale 90/90', '4s Exhale Extend', '1s Hover Check', 'Return Vertical'],
     focusY: 0.34,
     cameraRadius: 3.1,
-    motion: { family: 'core_carry', posture: 'dead_bug', rom: 0.95 },
+    motion: { family: 'old_core_carry', posture: 'dead_bug', rom: 0.95 },
   },
   {
     id: 'postpartum_dead_bug_dowel_rib_pelvis_cue',
@@ -4028,7 +4028,7 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     phaseLabels: ['Pull Dowel Apart', 'Seat Back Ribs', 'Exhale Extend Leg', 'Return & Alternate'],
     focusY: 0.34,
     cameraRadius: 3.1,
-    motion: { family: 'core_carry', posture: 'dead_bug', rom: 0.8 },
+    motion: { family: 'old_core_carry', posture: 'dead_bug', rom: 0.8 },
   },
   {
     id: 'postpartum_side_lying_waist_tunnel_clamshell',
@@ -4142,7 +4142,7 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     phaseLabels: ['Set Heel-to-Toe', 'Exhale Zip & Drive', 'Hold Long Column', 'Lower Controlled'],
     focusY: 0.44,
     cameraRadius: 3.2,
-    motion: { family: 'core_carry', posture: 'plank_side', rom: 0.9 },
+    motion: { family: 'old_core_carry', posture: 'plank_side', rom: 0.9 },
   },
   {
     id: 'postpartum_half_kneeling_exhale_pallof_press',
@@ -4182,7 +4182,7 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     ],
     focusY: 0.68,
     cameraRadius: 3.2,
-    motion: { family: 'core_carry', posture: 'pallof_kneeling', rom: 0.9 },
+    motion: { family: 'old_core_carry', posture: 'pallof_kneeling', rom: 0.9 },
   },
   {
     id: 'postpartum_quadruped_exhale_belly_hug_lift',
@@ -4221,7 +4221,7 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     ],
     focusY: 0.42,
     cameraRadius: 3,
-    motion: { family: 'mobility_balance', kind: 'mob_cat_cow', rom: 0.7 },
+    motion: { family: 'old_mobility_balance', kind: 'mob_cat_cow', rom: 0.7 },
   },
   {
     id: 'postpartum_quadruped_piston_breath_bird_dog',
@@ -4255,7 +4255,7 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     phaseLabels: ['360° Inhale Set', 'Exhale Hug & Reach', 'Hold Horizontal Line', 'Return Silent'],
     focusY: 0.46,
     cameraRadius: 3.1,
-    motion: { family: 'core_carry', posture: 'bird_dog', rom: 0.95 },
+    motion: { family: 'old_core_carry', posture: 'bird_dog', rom: 0.95 },
   },
   {
     id: 'postpartum_incline_elevated_exhale_plank_rebuild',
@@ -4295,7 +4295,7 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     ],
     focusY: 0.44,
     cameraRadius: 3.2,
-    motion: { family: 'core_carry', posture: 'plank_high', isHold: true },
+    motion: { family: 'old_core_carry', posture: 'plank_high', isHold: true },
   },
 ] as const satisfies readonly ExpandedExerciseSpec3[];
 

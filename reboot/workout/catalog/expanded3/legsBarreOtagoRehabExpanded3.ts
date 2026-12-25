@@ -3800,7 +3800,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'Smooth Right Scan',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'bal_vestibular_head_turn',
       rom: 0.85,
     },
@@ -3882,7 +3882,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'Centered Return',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'bal_clock_taps',
       rom: 0.85,
     },
@@ -3923,7 +3923,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       '10-Sec Steady Hold',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'bal_single_leg_stance',
       isHold: true,
       rom: 0.85,
@@ -3966,7 +3966,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       '30-Sec Pad Hold',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'bal_single_leg_stance',
       onBalancePad: true,
       isHold: true,
@@ -4010,7 +4010,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'Tall Quad Press',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'mobility_flow',
       posture: 'squat_bilateral',
       equip: 'none',
@@ -4052,7 +4052,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'Full Hip Extension',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       posture: 'squat_bilateral',
       equip: 'none',
       rom: 0.78,
@@ -4175,7 +4175,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'Controlled Hip Sit',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       posture: 'squat_box',
       equip: 'none',
       rom: 0.88,
@@ -4217,7 +4217,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       '3-Sec Controlled Sit',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       posture: 'squat_box',
       equip: 'none',
       rom: 0.85,
@@ -4258,7 +4258,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'Braked Descent',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       posture: 'step_up',
       equip: 'none',
       rom: 0.85,
@@ -4300,7 +4300,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'Controlled Floor Return',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       posture: 'step_up',
       equip: 'none',
       rom: 0.65,
@@ -4384,7 +4384,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       '3-Sec Resisted Lower',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       posture: 'hip_abduction_standing',
       equip: 'none',
       sideMode: 'left',
@@ -4427,7 +4427,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'Controlled Kiss Down',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       posture: 'calf_raise_standing',
       equip: 'none',
       rom: 1.0,
@@ -4467,7 +4467,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'Soft Forefoot Lower',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       posture: 'tibialis_raise',
       equip: 'none',
       rom: 0.95,
@@ -4755,7 +4755,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'Controlled Step Down',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       posture: 'step_up',
       equip: 'none',
       rom: 0.72,
@@ -4796,7 +4796,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'Vertical Axial Drive',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       posture: 'squat_bilateral',
       equip: 'barbell',
       rom: 0.82,
@@ -4837,7 +4837,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'Tall Hip Drive',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       posture: 'squat_goblet',
       equip: 'kettlebell_goblet',
       rom: 0.85,
@@ -4878,7 +4878,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'Glute-Driven Lockout',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       posture: 'hinge_rdl',
       equip: 'dowel',
       rom: 0.78,
@@ -4919,7 +4919,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'Hinged Spine-Safe Return',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       posture: 'hinge_deadlift',
       equip: 'barbell',
       rom: 0.85,
@@ -4960,7 +4960,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'Controlled Frame Set',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       posture: 'hinge_deadlift',
       equip: 'trap_bar',
       rom: 0.82,
@@ -5002,7 +5002,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'Sustained Axial Hold',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       posture: 'squat_bilateral',
       equip: 'barbell',
       isHold: true,
@@ -5045,7 +5045,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       '3-Sec Controlled Lower',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       posture: 'step_up',
       equip: 'dumbbells',
       rom: 0.8,
@@ -5564,7 +5564,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       '3-Sec Controlled Lower',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       posture: 'hip_adduction_side_lying',
       equip: 'none',
       sideMode: 'left',
@@ -5606,7 +5606,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       '45-Sec Groin Hold',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       posture: 'hip_adduction_side_lying',
       equip: 'none',
       sideMode: 'left',
@@ -5652,7 +5652,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       '45-Sec Analgesic Hold',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       posture: 'calf_raise_standing',
       equip: 'none',
       isHold: true,
@@ -5701,7 +5701,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'Peak Forefoot Alignment',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'hypertrophy_stretch',
       posture: 'calf_raise_standing',
       equip: 'dumbbells',
@@ -5788,7 +5788,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'Max End-Range Lock',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'strength_controlled',
       posture: 'calf_raise_slant_eccentric',
       equip: 'dumbbells',
@@ -5832,7 +5832,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       '3-Sec Controlled Lower',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'strength_controlled',
       posture: 'calf_raise_single_leg',
       equip: 'dumbbell_single',
@@ -5878,7 +5878,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       '45-Sec Heavy Iso Hold',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       posture: 'calf_raise_single_leg',
       equip: 'dumbbell_single',
       sideMode: 'left',
@@ -5929,7 +5929,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       '1-Sec Metronome Lower',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       posture: 'calf_raise_single_leg',
       equip: 'none',
       sideMode: 'left',
@@ -6145,7 +6145,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'Controlled Brush Lower',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       posture: 'lunge_static_split',
       equip: 'none',
       rom: 0.65,
@@ -6188,7 +6188,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       '45-Sec Co-Load Hold',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       posture: 'lunge_static_split',
       equip: 'dumbbells',
       isHold: true,
@@ -6595,7 +6595,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       '3-Sec Controlled Lower',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       posture: 'calf_raise_standing',
       equip: 'none',
       stanceHalf: 0.11,
@@ -6681,7 +6681,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'Smooth Return',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'mob_knee_to_wall_ankle',
       rom: 0.9,
     },
@@ -6721,7 +6721,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'Shift New Arch Spot',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'mfr_lacrosse_plantar',
       rom: 0.9,
     },
@@ -6911,7 +6911,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'Calm Capsule-Safe Hold',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       posture: 'glute_bridge',
       equip: 'none',
       isHold: true,
@@ -7001,7 +7001,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'Smooth Quadruped Return',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'car_hip_quadruped',
       rom: 0.6,
     },
@@ -7171,7 +7171,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'Even Dual-Heel Rise',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       archetype: 'mobility_flow',
       posture: 'squat_bilateral',
       equip: 'none',
@@ -7215,7 +7215,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       '30-Sec Criterion Hold',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'bal_single_leg_stance',
       isHold: true,
       rom: 0.9,
@@ -7346,7 +7346,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'Tall Hip Centering',
     ],
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'bal_clock_taps',
       rom: 0.82,
     },
@@ -7394,7 +7394,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'Neutral Glute Lockout',
     ],
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       posture: 'hinge_b_stance_rdl',
       equip: 'dumbbells',
       rom: 0.75,

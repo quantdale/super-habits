@@ -242,7 +242,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     focusY: 0.94,
     cameraRadius: 3.2,
     motion: {
-      family: 'core_carry',
+      family: 'old_core_carry',
       posture: 'woodchop',
       equip: 'medicine_ball',
       chopDir: -1,
@@ -365,7 +365,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     phaseLabels: ['Step Behind', 'Plant Lead Leg', 'Hip-to-Palm Punch', 'Stick Follow-Through'],
     focusY: 0.96,
     cameraRadius: 3.3,
-    motion: { family: 'spatial_athletic', kind: 'plyo_med_ball_rotational', span: 1.2 },
+    motion: { family: 'old_spatial_athletic', kind: 'plyo_med_ball_rotational', span: 1.2 },
   },
   {
     id: 'mb_rot_perp_back_foot_pivot_shotput',
@@ -400,7 +400,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     phaseLabels: ['Rack High', 'Load Rear Leg', 'Pivot & Punch', 'Catch Rebound'],
     focusY: 0.96,
     cameraRadius: 3.2,
-    motion: { family: 'push', posture: 'split_stance_press', equip: 'medicine_ball' },
+    motion: { family: 'old_push', posture: 'split_stance_press', equip: 'medicine_ball' },
   },
   {
     id: 'mb_rot_lead_leg_block_rotational_shotput',
@@ -435,7 +435,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     phaseLabels: ['Short Stride', 'Hard Front Block', 'Catapult Punch', 'Balanced Finish'],
     focusY: 0.96,
     cameraRadius: 3.2,
-    motion: { family: 'push', posture: 'split_stance_press', equip: 'medicine_ball', rom: 1.0 },
+    motion: { family: 'old_push', posture: 'split_stance_press', equip: 'medicine_ball', rom: 1.0 },
   },
   {
     id: 'mb_rot_drop_step_coil_shotput_throw',
@@ -469,7 +469,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     phaseLabels: ['Tall Start', 'Drop-Step Coil', 'Reverse & Punch', 'Step Together'],
     focusY: 0.96,
     cameraRadius: 3.2,
-    motion: { family: 'spatial_athletic', kind: 'plyo_med_ball_chest_pass' },
+    motion: { family: 'old_spatial_athletic', kind: 'plyo_med_ball_chest_pass' },
   },
   {
     id: 'mb_rot_crow_hop_plant_rotational_scoop',
@@ -545,7 +545,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     phaseLabels: ['Catch High', 'Elastic Yield', 'Snap Punch', 'Ready Hands'],
     focusY: 0.96,
     cameraRadius: 3.2,
-    motion: { family: 'spatial_athletic', kind: 'plyo_med_ball_chest_pass' },
+    motion: { family: 'old_spatial_athletic', kind: 'plyo_med_ball_chest_pass' },
   },
   {
     id: 'mb_rot_reverse_pivot_away_wall_throw',
@@ -623,7 +623,12 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     phaseLabels: ['Tall Half-Kneel', 'Coil Down-Hip', 'Torso Scoop', 'Catch Balanced'],
     focusY: 0.74,
     cameraRadius: 3.1,
-    motion: { family: 'core_carry', posture: 'pallof_kneeling', equip: 'medicine_ball', rom: 1.0 },
+    motion: {
+      family: 'old_core_carry',
+      posture: 'pallof_kneeling',
+      equip: 'medicine_ball',
+      rom: 1.0,
+    },
   },
   {
     id: 'mb_rot_half_kneel_rotational_shotput_wall',
@@ -658,7 +663,12 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     phaseLabels: ['Stack Plumb Line', 'Coil Chest', 'Horizontal Punch', 'Absorb Tall'],
     focusY: 0.76,
     cameraRadius: 3.1,
-    motion: { family: 'core_carry', posture: 'pallof_kneeling', equip: 'medicine_ball', rom: 1.05 },
+    motion: {
+      family: 'old_core_carry',
+      posture: 'pallof_kneeling',
+      equip: 'medicine_ball',
+      rom: 1.05,
+    },
   },
   {
     id: 'mb_rot_half_kneel_decelerative_hip_catch',
@@ -694,7 +704,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     focusY: 0.74,
     cameraRadius: 3.1,
     motion: {
-      family: 'core_carry',
+      family: 'old_core_carry',
       posture: 'pallof_kneeling',
       equip: 'medicine_ball',
       isHold: true,
@@ -983,7 +993,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     ],
     focusY: 0.9,
     cameraRadius: 3.2,
-    motion: { family: 'lower', posture: 'hinge_single_leg_rdl', equip: 'medicine_ball' },
+    motion: { family: 'old_lower', posture: 'hinge_single_leg_rdl', equip: 'medicine_ball' },
   },
   {
     id: 'mb_rot_b_stance_kickstand_rotational_throw',
@@ -1340,7 +1350,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     phaseLabels: ['Step Back & Reach', 'Plant Rear Toes', 'Diagonal Chop Slam', 'Drive Tall'],
     focusY: 0.94,
     cameraRadius: 3.3,
-    motion: { family: 'spatial_athletic', kind: 'plyo_med_ball_slam' },
+    motion: { family: 'old_spatial_athletic', kind: 'plyo_med_ball_slam' },
   },
   {
     id: 'slamball_core_dead_ball_side_pocket_slam',
@@ -1374,7 +1384,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     phaseLabels: ['Hinge & Grip', 'Whip Overhead', 'Side-Pocket Spike', 'Flat-Back Scoop'],
     focusY: 0.94,
     cameraRadius: 3.2,
-    motion: { family: 'spatial_athletic', kind: 'plyo_med_ball_slam' },
+    motion: { family: 'old_spatial_athletic', kind: 'plyo_med_ball_slam' },
   },
   {
     id: 'slamball_core_seated_straddle_side_slam',
@@ -1408,7 +1418,12 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     phaseLabels: ['Sit-Bones Tall', 'Overhead Arc', 'Outside-Hip Slam', 'Anchor & Switch'],
     focusY: 0.52,
     cameraRadius: 3.1,
-    motion: { family: 'core_carry', posture: 'russian_twist', equip: 'medicine_ball', rom: 1.0 },
+    motion: {
+      family: 'old_core_carry',
+      posture: 'russian_twist',
+      equip: 'medicine_ball',
+      rom: 1.0,
+    },
   },
 
   // --- 1F. Seated & Standing Figure-8 Med-Ball Sweeps & Rotational Arcs (7) ---
@@ -1444,7 +1459,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     phaseLabels: ['V-Sit Balance', 'Left Loop Up', 'Center Cross', 'Right Loop Down'],
     focusY: 0.48,
     cameraRadius: 3.1,
-    motion: { family: 'core_carry', posture: 'russian_twist', equip: 'medicine_ball' },
+    motion: { family: 'old_core_carry', posture: 'russian_twist', equip: 'medicine_ball' },
   },
   {
     id: 'mb_rot_seated_heels_down_figure_eight_sweep',
@@ -1478,7 +1493,12 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     phaseLabels: ['Anchor Heels', 'Left Outer Arc', 'Diagonal Cross', 'Right Outer Arc'],
     focusY: 0.48,
     cameraRadius: 3.1,
-    motion: { family: 'core_carry', posture: 'russian_twist', equip: 'medicine_ball', rom: 0.9 },
+    motion: {
+      family: 'old_core_carry',
+      posture: 'russian_twist',
+      equip: 'medicine_ball',
+      rom: 0.9,
+    },
   },
   {
     id: 'mb_rot_seated_kayak_paddle_sweep',
@@ -1512,7 +1532,12 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     phaseLabels: ['Plunge Past Knee', 'Pull to Hip', 'Arc Over Lap', 'Opposite Plunge'],
     focusY: 0.48,
     cameraRadius: 3.1,
-    motion: { family: 'core_carry', posture: 'russian_twist', equip: 'medicine_ball', rom: 1.05 },
+    motion: {
+      family: 'old_core_carry',
+      posture: 'russian_twist',
+      equip: 'medicine_ball',
+      rom: 1.05,
+    },
   },
   {
     id: 'mb_rot_standing_athletic_figure_eight_sweep',
@@ -1694,7 +1719,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     focusY: 0.94,
     cameraRadius: 3.2,
     motion: {
-      family: 'core_carry',
+      family: 'old_core_carry',
       posture: 'woodchop',
       equip: 'medicine_ball',
       chopDir: -1,
@@ -1736,7 +1761,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     focusY: 0.96,
     cameraRadius: 3.2,
     motion: {
-      family: 'core_carry',
+      family: 'old_core_carry',
       posture: 'pallof_standing',
       equip: 'medicine_ball',
       rom: 1.0,
@@ -1776,7 +1801,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     focusY: 0.92,
     cameraRadius: 3.2,
     motion: {
-      family: 'core_carry',
+      family: 'old_core_carry',
       posture: 'woodchop',
       equip: 'medicine_ball',
       chopDir: 1,
@@ -1818,7 +1843,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     focusY: 0.94,
     cameraRadius: 3.2,
     motion: {
-      family: 'core_carry',
+      family: 'old_core_carry',
       posture: 'woodchop',
       equip: 'medicine_ball',
       chopDir: -1,
@@ -1900,7 +1925,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     focusY: 0.74,
     cameraRadius: 3.1,
     motion: {
-      family: 'core_carry',
+      family: 'old_core_carry',
       posture: 'pallof_kneeling',
       equip: 'medicine_ball',
       rom: 0.9,
@@ -2027,7 +2052,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     phaseLabels: ['Clamp to Chest', 'Left Short Step', 'Right Short Step', 'Hold Tall Lean'],
     focusY: 0.96,
     cameraRadius: 3.3,
-    motion: { family: 'core_carry', posture: 'carry_sandbag_hug', equip: 'sandbag' },
+    motion: { family: 'old_core_carry', posture: 'carry_sandbag_hug', equip: 'sandbag' },
   },
   {
     id: 'stman_carry_tombstone_shield_incline_march',
@@ -2060,7 +2085,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     phaseLabels: ['High Chest Pin', 'Drive Left Knee', 'Plant & Shift', 'Drive Right Knee'],
     focusY: 0.96,
     cameraRadius: 3.3,
-    motion: { family: 'core_carry', posture: 'carry_sandbag_hug', equip: 'plate' },
+    motion: { family: 'old_core_carry', posture: 'carry_sandbag_hug', equip: 'plate' },
   },
   {
     id: 'stman_carry_plate_stack_shield_pinch_walk',
@@ -2094,7 +2119,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     phaseLabels: ['Rim Clamp', 'Tall Stride L', 'Tall Stride R', 'Maintain Sternum Contact'],
     focusY: 0.96,
     cameraRadius: 3.3,
-    motion: { family: 'core_carry', posture: 'carry_farmer', equip: 'plate' },
+    motion: { family: 'old_core_carry', posture: 'carry_farmer', equip: 'plate' },
   },
 
   // --- 2B. Conan's Wheel Zercher Circular & Turf Carries (3) ---
@@ -2130,7 +2155,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     phaseLabels: ['Crook Wedge', 'Short Step L', 'Short Step R', 'Fists High'],
     focusY: 0.96,
     cameraRadius: 3.3,
-    motion: { family: 'core_carry', posture: 'carry_zercher', equip: 'barbell' },
+    motion: { family: 'old_core_carry', posture: 'carry_zercher', equip: 'barbell' },
   },
   {
     id: 'stman_carry_thick_axle_zercher_turf_walk',
@@ -2164,7 +2189,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     phaseLabels: ['Axle Crook Set', 'Brisk Step L', 'Brisk Step R', 'Elbows Up'],
     focusY: 0.96,
     cameraRadius: 3.3,
-    motion: { family: 'core_carry', posture: 'carry_zercher', equip: 'barbell' },
+    motion: { family: 'old_core_carry', posture: 'carry_zercher', equip: 'barbell' },
   },
   {
     id: 'stman_carry_cambered_bar_zercher_pendulum_walk',
@@ -2198,7 +2223,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     phaseLabels: ['Even Crook Set', 'Smooth Roll L', 'Smooth Roll R', 'Dampen Swing'],
     focusY: 0.96,
     cameraRadius: 3.3,
-    motion: { family: 'core_carry', posture: 'carry_zercher', equip: 'ez_bar' },
+    motion: { family: 'old_core_carry', posture: 'carry_zercher', equip: 'ez_bar' },
   },
 
   // --- 2C. Unilateral & Bear-Hug Keg, D-Ball & Sandbag Odd-Object Carries (5) ---
@@ -2234,7 +2259,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     phaseLabels: ['Clamp Keg', 'Smooth Step L', 'Absorb Surge', 'Smooth Step R'],
     focusY: 0.96,
     cameraRadius: 3.3,
-    motion: { family: 'core_carry', posture: 'carry_sandbag_hug', equip: 'sandbag' },
+    motion: { family: 'old_core_carry', posture: 'carry_sandbag_hug', equip: 'sandbag' },
   },
   {
     id: 'stman_carry_keg_right_shoulder_unilateral_walk',
@@ -2268,7 +2293,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     phaseLabels: ['Lock Right Shoulder', 'Tall Step L', 'Tall Step R', 'Level Shoulders'],
     focusY: 1.0,
     cameraRadius: 3.3,
-    motion: { family: 'core_carry', posture: 'carry_front_rack', equip: 'sandbag' },
+    motion: { family: 'old_core_carry', posture: 'carry_front_rack', equip: 'sandbag' },
   },
   {
     id: 'stman_carry_keg_overhead_lockout_turf_walk',
@@ -2302,7 +2327,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     phaseLabels: ['Crown Lockout', 'Rib-Down Step L', 'Rib-Down Step R', 'Stack Overhead'],
     focusY: 1.06,
     cameraRadius: 3.4,
-    motion: { family: 'core_carry', posture: 'carry_overhead', equip: 'sandbag' },
+    motion: { family: 'old_core_carry', posture: 'carry_overhead', equip: 'sandbag' },
   },
   {
     id: 'stman_carry_atlas_stone_bear_hug_turf_walk',
@@ -2336,7 +2361,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     phaseLabels: ['Equator Bear-Hug', 'Clear Knee L', 'Clear Knee R', 'Re-Crush Sphere'],
     focusY: 0.96,
     cameraRadius: 3.3,
-    motion: { family: 'core_carry', posture: 'carry_sandbag_hug', equip: 'medicine_ball' },
+    motion: { family: 'old_core_carry', posture: 'carry_sandbag_hug', equip: 'medicine_ball' },
   },
   {
     id: 'stman_carry_sandbag_overhead_crown_walk',
@@ -2370,7 +2395,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     phaseLabels: ['Press Overhead', 'Smooth Step L', 'Smooth Step R', 'Level Bag Ends'],
     focusY: 1.06,
     cameraRadius: 3.4,
-    motion: { family: 'core_carry', posture: 'carry_overhead', equip: 'sandbag' },
+    motion: { family: 'old_core_carry', posture: 'carry_overhead', equip: 'sandbag' },
   },
   // --- 2D. Mixed Rack-Plus-Suitcase Asymmetric Kettlebell & Dumbbell Walks (6) ---
   {
@@ -2407,7 +2432,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     focusY: 0.96,
     cameraRadius: 3.3,
     motion: {
-      family: 'core_carry',
+      family: 'old_core_carry',
       posture: 'carry_front_rack',
       equip: 'kettlebell_dual',
       sideMode: 'left',
@@ -2447,7 +2472,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     focusY: 0.96,
     cameraRadius: 3.3,
     motion: {
-      family: 'core_carry',
+      family: 'old_core_carry',
       posture: 'carry_front_rack',
       equip: 'kettlebell_dual',
       sideMode: 'right',
@@ -2486,7 +2511,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     focusY: 0.98,
     cameraRadius: 3.3,
     motion: {
-      family: 'core_carry',
+      family: 'old_core_carry',
       posture: 'carry_front_rack',
       equip: 'kettlebell_dual',
       sideMode: 'left',
@@ -2565,7 +2590,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     focusY: 0.96,
     cameraRadius: 3.3,
     motion: {
-      family: 'core_carry',
+      family: 'old_core_carry',
       posture: 'carry_front_rack',
       equip: 'dumbbells',
       sideMode: 'left',
@@ -2605,7 +2630,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     focusY: 0.96,
     cameraRadius: 3.3,
     motion: {
-      family: 'core_carry',
+      family: 'old_core_carry',
       posture: 'carry_front_rack',
       equip: 'dumbbells',
       sideMode: 'right',
@@ -2647,7 +2672,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     focusY: 1.04,
     cameraRadius: 3.4,
     motion: {
-      family: 'core_carry',
+      family: 'old_core_carry',
       posture: 'carry_overhead',
       equip: 'kettlebell_dual',
       sideMode: 'left',
@@ -2687,7 +2712,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     focusY: 1.04,
     cameraRadius: 3.4,
     motion: {
-      family: 'core_carry',
+      family: 'old_core_carry',
       posture: 'carry_overhead',
       equip: 'kettlebell_dual',
       sideMode: 'right',
@@ -2727,7 +2752,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     focusY: 1.04,
     cameraRadius: 3.4,
     motion: {
-      family: 'core_carry',
+      family: 'old_core_carry',
       posture: 'carry_overhead',
       equip: 'dumbbells',
       sideMode: 'left',
@@ -2767,7 +2792,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     focusY: 1.04,
     cameraRadius: 3.4,
     motion: {
-      family: 'core_carry',
+      family: 'old_core_carry',
       posture: 'carry_overhead',
       equip: 'kettlebell_dual',
       sideMode: 'left',
@@ -2806,7 +2831,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     focusY: 1.04,
     cameraRadius: 3.4,
     motion: {
-      family: 'core_carry',
+      family: 'old_core_carry',
       posture: 'carry_overhead',
       equip: 'kettlebell_dual',
       sideMode: 'right',
@@ -2844,7 +2869,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     focusY: 1.06,
     cameraRadius: 3.4,
     motion: {
-      family: 'core_carry',
+      family: 'old_core_carry',
       posture: 'carry_overhead',
       equip: 'kettlebell_dual',
       sideMode: 'bilateral',
@@ -2884,7 +2909,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     phaseLabels: ['Grip Band Loops', 'Dampened Step L', 'Dampened Step R', 'Quiet Shoulders'],
     focusY: 0.94,
     cameraRadius: 3.3,
-    motion: { family: 'core_carry', posture: 'carry_farmer', equip: 'kettlebell_dual' },
+    motion: { family: 'old_core_carry', posture: 'carry_farmer', equip: 'kettlebell_dual' },
   },
   {
     id: 'odd_carry_band_hanging_unilateral_suitcase_kb',
@@ -2919,7 +2944,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     focusY: 0.94,
     cameraRadius: 3.3,
     motion: {
-      family: 'core_carry',
+      family: 'old_core_carry',
       posture: 'carry_suitcase',
       equip: 'kettlebell_single',
       sideMode: 'right',
@@ -2957,7 +2982,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     phaseLabels: ['Center Frame', 'Crisp Step L', 'Crisp Step R', 'Controlled Decel'],
     focusY: 0.94,
     cameraRadius: 3.3,
-    motion: { family: 'core_carry', posture: 'carry_farmer', equip: 'trap_bar' },
+    motion: { family: 'old_core_carry', posture: 'carry_farmer', equip: 'trap_bar' },
   },
   {
     id: 'odd_carry_band_hanging_overhead_waiter_walk',
@@ -2993,7 +3018,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     focusY: 1.04,
     cameraRadius: 3.4,
     motion: {
-      family: 'core_carry',
+      family: 'old_core_carry',
       posture: 'carry_overhead',
       equip: 'kettlebell_single',
       sideMode: 'left',
@@ -3030,7 +3055,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     phaseLabels: ['Settle Bar', 'Soft Glide L', 'Soft Glide R', 'Dampen Wave'],
     focusY: 0.96,
     cameraRadius: 3.3,
-    motion: { family: 'core_carry', posture: 'carry_zercher', equip: 'dowel' },
+    motion: { family: 'old_core_carry', posture: 'carry_zercher', equip: 'dowel' },
   },
   {
     id: 'odd_carry_band_hanging_strongman_yoke_walk',
@@ -3100,7 +3125,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     phaseLabels: ['Pack Handles', 'Brisk Shuttle L', 'Brisk Shuttle R', 'Low Cone Turn'],
     focusY: 0.94,
     cameraRadius: 3.3,
-    motion: { family: 'core_carry', posture: 'carry_farmer', equip: 'kettlebell_dual' },
+    motion: { family: 'old_core_carry', posture: 'carry_farmer', equip: 'kettlebell_dual' },
   },
   {
     id: 'tac_carry_unilateral_water_can_offset_march',
@@ -3136,7 +3161,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     focusY: 0.94,
     cameraRadius: 3.3,
     motion: {
-      family: 'core_carry',
+      family: 'old_core_carry',
       posture: 'carry_suitcase',
       equip: 'kettlebell_single',
       sideMode: 'left',
@@ -3176,7 +3201,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     focusY: 0.94,
     cameraRadius: 3.3,
     motion: {
-      family: 'core_carry',
+      family: 'old_core_carry',
       posture: 'carry_suitcase',
       equip: 'dumbbell_single',
       sideMode: 'right',
@@ -3294,7 +3319,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     focusY: 1.42,
     cameraRadius: 3.4,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'dead_hang',
       equip: 'none',
       scapularOnly: false,
@@ -3333,7 +3358,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     phaseLabels: ['Sacrum on Rungs', '90° Knee Lift', 'Peel Tailbone Up', 'Segmental Lower'],
     focusY: 1.38,
     cameraRadius: 3.4,
-    motion: { family: 'core_carry', posture: 'hanging_leg_raise', tuck: true, rom: 1.0 },
+    motion: { family: 'old_core_carry', posture: 'hanging_leg_raise', tuck: true, rom: 1.0 },
   },
   {
     id: 'stallbar_core_strict_ankles_to_top_rung_pike',
@@ -3367,7 +3392,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     phaseLabels: ['Dead-Stop Hang', 'Pass 90° L', 'Touch Top Rung', '3s Strict Descent'],
     focusY: 1.38,
     cameraRadius: 3.4,
-    motion: { family: 'core_carry', posture: 'hanging_leg_raise', tuck: false, rom: 1.0 },
+    motion: { family: 'old_core_carry', posture: 'hanging_leg_raise', tuck: false, rom: 1.0 },
   },
   {
     id: 'stallbar_core_hanging_straddle_90_iso_hold',
@@ -3402,7 +3427,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     focusY: 1.38,
     cameraRadius: 3.4,
     motion: {
-      family: 'core_carry',
+      family: 'old_core_carry',
       posture: 'hanging_leg_raise',
       tuck: false,
       rom: 0.7,
@@ -3441,7 +3466,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     phaseLabels: ['High Tuck Set', 'Sweep Left 45°', 'Center Pass', 'Sweep Right 45°'],
     focusY: 1.38,
     cameraRadius: 3.4,
-    motion: { family: 'core_carry', posture: 'hanging_leg_raise', tuck: true, rom: 0.9 },
+    motion: { family: 'old_core_carry', posture: 'hanging_leg_raise', tuck: true, rom: 0.9 },
   },
 
   // --- 3B. Human-Flag Vertical Support, Clutch-Flag, Tuck-Flag & Straddle-Flag Micro-Progressions (4) ---
@@ -3630,7 +3655,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     focusY: 0.48,
     cameraRadius: 3.1,
     motion: {
-      family: 'core_carry',
+      family: 'old_core_carry',
       posture: 'dragon_flag',
       tuck: true,
       rom: 0.75,
@@ -3669,7 +3694,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     phaseLabels: ['Lock Straight Hips', '3s Open-Tuck Lower', 'Hover Above Pad', 'Concentric Pull'],
     focusY: 0.48,
     cameraRadius: 3.1,
-    motion: { family: 'core_carry', posture: 'dragon_flag', tuck: true, rom: 1.0 },
+    motion: { family: 'old_core_carry', posture: 'dragon_flag', tuck: true, rom: 1.0 },
   },
   {
     id: 'dflag_core_tuck_up_straight_down_hybrid',
@@ -3737,7 +3762,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     phaseLabels: ['Vertical Straddle', 'Lock Hip Plane', '5s Smooth Descent', '1s Hover Hold'],
     focusY: 0.5,
     cameraRadius: 3.2,
-    motion: { family: 'core_carry', posture: 'dragon_flag', tuck: false, rom: 0.95 },
+    motion: { family: 'old_core_carry', posture: 'dragon_flag', tuck: false, rom: 0.95 },
   },
   {
     id: 'dflag_core_paused_60_deg_high_angle_hold',
@@ -3806,7 +3831,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     phaseLabels: ['Tuck Pelvis', 'Roll to Wall', 'Gentle Wall Kiss', 'Lat-Ab Pullback'],
     focusY: 0.48,
     cameraRadius: 3.1,
-    motion: { family: 'core_carry', posture: 'ab_rollout', rom: 0.8 },
+    motion: { family: 'old_core_carry', posture: 'ab_rollout', rom: 0.8 },
   },
   {
     id: 'abwheel_core_incline_ramp_uphill_kneel_roll',
@@ -3840,7 +3865,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     phaseLabels: ['Base Ramp Set', 'Roll Uphill Long', '1s Peak Pause', 'Controlled Return'],
     focusY: 0.48,
     cameraRadius: 3.1,
-    motion: { family: 'core_carry', posture: 'ab_rollout', rom: 0.95 },
+    motion: { family: 'old_core_carry', posture: 'ab_rollout', rom: 0.95 },
   },
   {
     id: 'abwheel_core_kneel_3sec_paused_extension',
@@ -3874,7 +3899,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     phaseLabels: ['Roll to Max Reach', 'Lock Glutes & Ribs', '3s Hover Freeze', 'Smooth Lat Pull'],
     focusY: 0.46,
     cameraRadius: 3.2,
-    motion: { family: 'core_carry', posture: 'ab_rollout', rom: 1.0, isHold: true },
+    motion: { family: 'old_core_carry', posture: 'ab_rollout', rom: 1.0, isHold: true },
   },
   {
     id: 'abwheel_core_kneel_posterior_tilt_hollow_roll',
@@ -3908,7 +3933,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     phaseLabels: ['Cat-Hollow Set', 'Protracted Rollout', 'Hold Pelvic Tuck', 'Hollow Pullback'],
     focusY: 0.48,
     cameraRadius: 3.1,
-    motion: { family: 'core_carry', posture: 'ab_rollout', rom: 0.9 },
+    motion: { family: 'old_core_carry', posture: 'ab_rollout', rom: 0.9 },
   },
   {
     id: 'abwheel_core_standing_wall_stop_three_quarter',
@@ -3946,7 +3971,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     ],
     focusY: 0.52,
     cameraRadius: 3.3,
-    motion: { family: 'core_carry', posture: 'ab_rollout', rom: 1.1 },
+    motion: { family: 'old_core_carry', posture: 'ab_rollout', rom: 1.1 },
   },
 
   // --- 3E. Parallette V-Sit, Manna & Hanging/Seated Pike Compression Micro-Progressions (7) ---
@@ -4199,7 +4224,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     focusY: 1.48,
     cameraRadius: 3.4,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'front_lever',
       equip: 'rings',
       legMode: 'tuck',

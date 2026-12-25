@@ -1750,7 +1750,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     focusY: 0.94,
     cameraRadius: 4.5,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'plyo_skater_bound',
       span: 0.9,
       jumpHeight: 1.05,
@@ -1909,7 +1909,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Base Split', 'Corner Burst', 'Stroke Plant', 'Chasse Return'],
     focusY: 0.93,
     cameraRadius: 4.8,
-    motion: { family: 'spatial_athletic', kind: 'cone_star_touch', span: 0.85, loopSec: 4.2 },
+    motion: { family: 'old_spatial_athletic', kind: 'cone_star_touch', span: 0.85, loopSec: 4.2 },
   },
   {
     id: 'badminton_split_step_flat_drive_defense_crouch',
@@ -2101,7 +2101,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     focusY: 0.93,
     cameraRadius: 4.7,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'cone_backpedal_sprint',
       span: 0.88,
       loopSec: 3.6,
@@ -2139,7 +2139,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Close Front T', 'Chasse Right', 'Chasse Left', 'Retreat Base'],
     focusY: 0.92,
     cameraRadius: 4.8,
-    motion: { family: 'spatial_athletic', kind: 'cone_t_drill', span: 0.88, loopSec: 4.3 },
+    motion: { family: 'old_spatial_athletic', kind: 'cone_t_drill', span: 0.88, loopSec: 4.3 },
   },
   {
     id: 'badminton_two_foot_vertical_block_jump_smash',
@@ -2173,7 +2173,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     focusY: 0.98,
     cameraRadius: 4.5,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'plyo_vertical_jump',
       jumpHeight: 1.05,
       loopSec: 2.2,
@@ -2250,7 +2250,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Wide Split', 'Center Touch', 'Forward Split', 'Reverse Hop'],
     focusY: 0.92,
     cameraRadius: 4.4,
-    motion: { family: 'spatial_athletic', kind: 'dot_five_pattern', loopSec: 2.6 },
+    motion: { family: 'old_spatial_athletic', kind: 'dot_five_pattern', loopSec: 2.6 },
   },
   {
     id: 'badminton_mini_hurdle_chasse_step_over',
@@ -2320,7 +2320,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Forefoot L', 'Forefoot R', 'Fast Retreat', 'Stay Forward'],
     focusY: 0.93,
     cameraRadius: 4.4,
-    motion: { family: 'spatial_athletic', kind: 'ladder_backward_run', loopSec: 1.6 },
+    motion: { family: 'old_spatial_athletic', kind: 'ladder_backward_run', loopSec: 1.6 },
   },
 
   // --- 1D. Squash T-Zone Ghosting, Boast Recovery & Volley-Drop Dryland (16) ---
@@ -2476,7 +2476,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['T Split', 'Ghost Corner', 'Low Plant', 'Reclaim T'],
     focusY: 0.93,
     cameraRadius: 4.8,
-    motion: { family: 'spatial_athletic', kind: 'cone_star_touch', span: 0.85, loopSec: 4.2 },
+    motion: { family: 'old_spatial_athletic', kind: 'cone_star_touch', span: 0.85, loopSec: 4.2 },
   },
   {
     id: 'squash_open_stance_forehand_rail_drive_ghost',
@@ -2632,7 +2632,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Read Boast', 'Diagonal Sprint', 'Low Scoop Brake', 'Clear Lane'],
     focusY: 0.92,
     cameraRadius: 4.7,
-    motion: { family: 'spatial_athletic', kind: 'cone_l_drill', span: 0.88, loopSec: 4.1 },
+    motion: { family: 'old_spatial_athletic', kind: 'cone_l_drill', span: 0.88, loopSec: 4.1 },
   },
   {
     id: 'squash_lateral_t_shuffle_hip_drop_ghost',
@@ -2666,7 +2666,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     focusY: 0.91,
     cameraRadius: 4.6,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'cone_defensive_slide',
       span: 0.88,
       loopSec: 3.3,
@@ -2785,7 +2785,12 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Front Sweep', 'Arc Clear', 'Rear Sweep', 'Return T-Arc'],
     focusY: 0.93,
     cameraRadius: 4.8,
-    motion: { family: 'spatial_athletic', kind: 'cone_curved_sprint', span: 0.85, loopSec: 4.2 },
+    motion: {
+      family: 'old_spatial_athletic',
+      kind: 'cone_curved_sprint',
+      span: 0.85,
+      loopSec: 4.2,
+    },
   },
   {
     id: 'squash_deceleration_skater_stick_sidewall',
@@ -2854,7 +2859,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Forward Close', 'Lateral Slide', 'Back Retreat', 'Base Slide'],
     focusY: 0.92,
     cameraRadius: 4.7,
-    motion: { family: 'spatial_athletic', kind: 'cone_box_drill', span: 0.88, loopSec: 4.2 },
+    motion: { family: 'old_spatial_athletic', kind: 'cone_box_drill', span: 0.88, loopSec: 4.2 },
   },
   {
     id: 'squash_hurdle_lateral_t_rebound_hops',
@@ -2887,7 +2892,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     focusY: 0.93,
     cameraRadius: 4.4,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'hurdle_lateral_hops',
       jumpHeight: 0.95,
       loopSec: 1.75,
@@ -2924,7 +2929,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Center Unweight', 'Split Wide', 'Snap Center', 'Diagonal Pop'],
     focusY: 0.92,
     cameraRadius: 4.4,
-    motion: { family: 'spatial_athletic', kind: 'dot_split_step_react', loopSec: 2.6 },
+    motion: { family: 'old_spatial_athletic', kind: 'dot_split_step_react', loopSec: 2.6 },
   },
 
   // =========================================================================
@@ -3281,7 +3286,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     focusY: 0.95,
     cameraRadius: 4.4,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'hurdle_lateral_hops',
       jumpHeight: 1.05,
       loopSec: 1.85,
@@ -3357,7 +3362,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     focusY: 0.93,
     cameraRadius: 4.5,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'plyo_broad_jump',
       jumpHeight: 0.85,
       loopSec: 2.2,
@@ -3432,7 +3437,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     focusY: 0.95,
     cameraRadius: 4.4,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'plyo_180_jump',
       jumpHeight: 0.9,
       loopSec: 2.1,
@@ -3468,7 +3473,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['In Left', 'In Right', 'Wide Out L', 'Wide Out R'],
     focusY: 0.92,
     cameraRadius: 4.5,
-    motion: { family: 'spatial_athletic', kind: 'ladder_in_in_out_out', loopSec: 1.6 },
+    motion: { family: 'old_spatial_athletic', kind: 'ladder_in_in_out_out', loopSec: 1.6 },
   },
   {
     id: 'basketball_second_jump_pogo_tip_out_conditioning',
@@ -3502,7 +3507,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     focusY: 0.97,
     cameraRadius: 4.4,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'plyo_pogo_hops',
       jumpHeight: 1.05,
       loopSec: 1.4,
@@ -3540,7 +3545,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     focusY: 0.93,
     cameraRadius: 4.4,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'plyo_med_ball_chest_pass',
       loopSec: 1.9,
     },
@@ -3657,7 +3662,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     focusY: 0.98,
     cameraRadius: 4.5,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'plyo_vertical_jump',
       jumpHeight: 1.0,
       loopSec: 1.9,
@@ -3974,7 +3979,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     focusY: 0.95,
     cameraRadius: 4.4,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'hurdle_lateral_hops',
       jumpHeight: 1.0,
       loopSec: 1.85,
@@ -4011,7 +4016,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     focusY: 0.94,
     cameraRadius: 4.5,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'plyo_broad_jump',
       jumpHeight: 0.95,
       loopSec: 2.2,
@@ -4332,7 +4337,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     focusY: 0.93,
     cameraRadius: 4.4,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'hurdle_single_leg',
       singleLeg: true,
       jumpHeight: 0.85,
@@ -4569,7 +4574,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Lock Frame', 'Drive Left', 'Drive Right', 'Sustain Churn'],
     focusY: 0.88,
     cameraRadius: 4.6,
-    motion: { family: 'spatial_athletic', kind: 'sled_push_turf', loopSec: 1.8 },
+    motion: { family: 'old_spatial_athletic', kind: 'sled_push_turf', loopSec: 1.8 },
   },
   {
     id: 'gridiron_rb_lateral_jump_cut_hole_shift',
@@ -4642,7 +4647,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['First Burst', 'Low Turn Plant', '90-Deg Corner', 'Finish Sprint'],
     focusY: 0.92,
     cameraRadius: 4.7,
-    motion: { family: 'spatial_athletic', kind: 'cone_l_drill', span: 0.9, loopSec: 4.1 },
+    motion: { family: 'old_spatial_athletic', kind: 'cone_l_drill', span: 0.9, loopSec: 4.1 },
   },
   {
     id: 'gridiron_rb_five_ten_five_pro_shuttle_plant',
@@ -4880,7 +4885,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Bind & Set', 'Engage Drive', 'Short Piston L', 'Short Piston R'],
     focusY: 0.88,
     cameraRadius: 4.6,
-    motion: { family: 'spatial_athletic', kind: 'sled_push_turf', loopSec: 1.9 },
+    motion: { family: 'old_spatial_athletic', kind: 'sled_push_turf', loopSec: 1.9 },
   },
   {
     id: 'rugby_goose_step_hitch_kick_acceleration',
@@ -4991,7 +4996,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     focusY: 0.93,
     cameraRadius: 4.4,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'plyo_med_ball_rotational',
       loopSec: 2.0,
     },
@@ -5065,7 +5070,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     focusY: 0.98,
     cameraRadius: 4.5,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'plyo_vertical_jump',
       jumpHeight: 1.05,
       loopSec: 2.1,
@@ -5182,7 +5187,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     focusY: 0.94,
     cameraRadius: 4.4,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'plyo_180_jump',
       jumpHeight: 0.88,
       loopSec: 2.05,
@@ -5424,7 +5429,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Carry Low', 'Reverse Pull', 'Eliminate Cone', 'Burst Circle'],
     focusY: 0.91,
     cameraRadius: 4.7,
-    motion: { family: 'spatial_athletic', kind: 'cone_l_drill', span: 0.88, loopSec: 4.1 },
+    motion: { family: 'old_spatial_athletic', kind: 'cone_l_drill', span: 0.88, loopSec: 4.1 },
   },
 
   // --- 3E. Cricket Fast-Bowler Front-Foot Brace, Wicketkeeper Squats & Batting Footwork (3) ---
@@ -5745,7 +5750,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     focusY: 0.92,
     cameraRadius: 4.5,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'ladder_crossover',
       lateral: true,
       loopSec: 1.8,
@@ -5821,7 +5826,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Probe Half-In', 'Snap Back', 'Lateral Shift', 'Center Guard'],
     focusY: 0.92,
     cameraRadius: 4.4,
-    motion: { family: 'spatial_athletic', kind: 'dot_split_step_react', loopSec: 2.5 },
+    motion: { family: 'old_spatial_athletic', kind: 'dot_split_step_react', loopSec: 2.5 },
   },
 
   // --- 4B. Kendo Suri-Ashi Sliding Footwork, Fumikomi & Suburi Strike Conditioning (3) ---
@@ -5896,7 +5901,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     focusY: 0.94,
     cameraRadius: 4.4,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'sport_golf_baseball_swing',
       equip: 'dowel',
       loopSec: 1.9,

@@ -301,7 +301,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     focusY: 0.88,
     cameraRadius: 4.6,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'sprint_carioca',
       loopSec: 1.7,
     },
@@ -411,7 +411,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     focusY: 0.88,
     cameraRadius: 4.6,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'ladder_crossover',
       loopSec: 1.75,
     },
@@ -447,7 +447,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     focusY: 0.88,
     cameraRadius: 4.7,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'plyo_skater_bound',
       span: 1.05,
       loopSec: 2.1,
@@ -484,7 +484,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     focusY: 0.88,
     cameraRadius: 4.8,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'plyo_skater_bound',
       span: 1.1,
       loopSec: 2.2,
@@ -597,7 +597,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     focusY: 0.88,
     cameraRadius: 4.5,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'plyo_180_jump',
       loopSec: 2.3,
     },
@@ -823,7 +823,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     focusY: 0.86,
     cameraRadius: 4.7,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'cone_defensive_slide',
       loopSec: 2.4,
     },
@@ -859,7 +859,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     focusY: 0.78,
     cameraRadius: 4.6,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'sport_mma_sprawl',
       loopSec: 2.3,
     },
@@ -1242,7 +1242,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     focusY: 0.78,
     cameraRadius: 4.5,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'half_kneeling_row',
       equip: 'band_mid',
       sideMode: 'alternating',
@@ -1280,7 +1280,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     focusY: 0.36,
     cameraRadius: 4.4,
     motion: {
-      family: 'core_carry',
+      family: 'old_core_carry',
       posture: 'flutter_kicks',
       equip: 'none',
       loopSec: 1.5,
@@ -1318,7 +1318,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     focusY: 0.36,
     cameraRadius: 4.5,
     motion: {
-      family: 'core_carry',
+      family: 'old_core_carry',
       posture: 'hollow_hold',
       equip: 'none',
       isHold: true,
@@ -1355,7 +1355,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     focusY: 0.34,
     cameraRadius: 4.5,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'prone_superman',
       equip: 'none',
       loopSec: 1.9,
@@ -1392,7 +1392,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     focusY: 0.48,
     cameraRadius: 4.5,
     motion: {
-      family: 'core_carry',
+      family: 'old_core_carry',
       posture: 'v_up',
       equip: 'none',
       loopSec: 2.1,
@@ -1429,7 +1429,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     focusY: 0.38,
     cameraRadius: 4.4,
     motion: {
-      family: 'core_carry',
+      family: 'old_core_carry',
       posture: 'dead_bug',
       equip: 'none',
       loopSec: 2.2,
@@ -1466,7 +1466,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     focusY: 0.94,
     cameraRadius: 4.5,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'plyo_tuck_jump',
       loopSec: 2.0,
     },
@@ -1502,7 +1502,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     focusY: 0.88,
     cameraRadius: 4.7,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'plyo_broad_jump',
       loopSec: 2.3,
     },
@@ -1649,7 +1649,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     focusY: 0.72,
     cameraRadius: 4.5,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'seated_cable_row',
       equip: 'band_mid',
       loopSec: 2.5,
@@ -1761,7 +1761,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     focusY: 0.88,
     cameraRadius: 4.5,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'standing_cable_row',
       equip: 'band_mid',
       loopSec: 2.2,
@@ -1989,7 +1989,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     focusY: 0.92,
     cameraRadius: 4.5,
     motion: {
-      family: 'core_carry',
+      family: 'old_core_carry',
       posture: 'woodchop',
       equip: 'band_high',
       chopDir: 1,
@@ -2028,7 +2028,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     focusY: 0.88,
     cameraRadius: 4.4,
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       posture: 'squat_bilateral',
       equip: 'none',
       onBalancePad: true,
@@ -2067,7 +2067,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     focusY: 0.94,
     cameraRadius: 4.6,
     motion: {
-      family: 'core_carry',
+      family: 'old_core_carry',
       posture: 'landmine_rotation',
       equip: 'landmine',
       loopSec: 2.3,
@@ -2109,7 +2109,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     focusY: 0.78,
     cameraRadius: 4.4,
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       posture: 'squat_bilateral',
       equip: 'none',
       stanceHalf: 0.16,
@@ -2148,7 +2148,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     focusY: 0.84,
     cameraRadius: 4.4,
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       posture: 'squat_spanish',
       equip: 'none',
       rom: 0.85,
@@ -2186,7 +2186,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     focusY: 0.86,
     cameraRadius: 4.4,
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       posture: 'squat_slant_board',
       equip: 'none',
       rom: 0.85,
@@ -2224,7 +2224,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     focusY: 0.82,
     cameraRadius: 4.6,
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       posture: 'squat_cossack',
       equip: 'none',
       loopSec: 2.7,
@@ -2297,7 +2297,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     focusY: 0.88,
     cameraRadius: 4.6,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'hurdle_lateral_hops',
       loopSec: 1.75,
     },
@@ -2333,7 +2333,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     focusY: 0.88,
     cameraRadius: 4.6,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'ladder_ski_hops',
       loopSec: 1.6,
     },
@@ -2369,7 +2369,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     focusY: 0.94,
     cameraRadius: 4.7,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'plyo_box_jump',
       loopSec: 2.5,
     },
@@ -2443,7 +2443,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     focusY: 0.94,
     cameraRadius: 4.5,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'straight_arm_pulldown',
       equip: 'band_high',
       loopSec: 1.65,
@@ -2518,7 +2518,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     focusY: 0.92,
     cameraRadius: 4.7,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'sprint_bounding',
       loopSec: 1.95,
     },
@@ -2592,7 +2592,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     focusY: 0.84,
     cameraRadius: 4.4,
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       posture: 'squat_sumo',
       equip: 'none',
       rom: 0.85,
@@ -2630,7 +2630,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     focusY: 0.88,
     cameraRadius: 4.5,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'plyo_180_jump',
       loopSec: 2.1,
     },
@@ -2666,7 +2666,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     focusY: 0.82,
     cameraRadius: 4.6,
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       posture: 'squat_cossack',
       equip: 'none',
       rom: 0.9,
@@ -2704,7 +2704,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     focusY: 0.86,
     cameraRadius: 4.4,
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       posture: 'squat_bilateral',
       equip: 'none',
       onBalancePad: true,
@@ -2780,7 +2780,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     focusY: 0.86,
     cameraRadius: 4.4,
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       posture: 'squat_slant_board',
       equip: 'none',
       rom: 0.85,
@@ -2931,7 +2931,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     focusY: 0.86,
     cameraRadius: 4.6,
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       posture: 'lunge_walking_turf',
       equip: 'none',
       loopSec: 2.2,
@@ -2968,7 +2968,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     focusY: 0.98,
     cameraRadius: 4.7,
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       posture: 'step_up',
       equip: 'dumbbells',
       loopSec: 2.5,
@@ -3005,7 +3005,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     focusY: 0.88,
     cameraRadius: 4.6,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'ladder_2_in',
       loopSec: 1.6,
     },
@@ -3041,7 +3041,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     focusY: 0.88,
     cameraRadius: 4.6,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'ladder_1_in',
       loopSec: 1.45,
     },
@@ -3157,7 +3157,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     focusY: 0.88,
     cameraRadius: 4.5,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'sprint_carioca',
       loopSec: 1.9,
     },
@@ -3230,7 +3230,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     focusY: 0.88,
     cameraRadius: 4.7,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'cone_box_drill',
       loopSec: 3.4,
     },
@@ -3304,7 +3304,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     focusY: 0.88,
     cameraRadius: 4.6,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'ladder_icky_shuffle',
       loopSec: 1.75,
     },
@@ -3340,7 +3340,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     focusY: 0.88,
     cameraRadius: 4.6,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'ladder_in_in_out_out',
       loopSec: 1.7,
     },
@@ -3376,7 +3376,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     focusY: 0.88,
     cameraRadius: 4.6,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'ladder_hopscotch',
       loopSec: 1.8,
     },
@@ -3456,7 +3456,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     focusY: 0.96,
     cameraRadius: 4.7,
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       posture: 'step_up',
       equip: 'none',
       loopSec: 2.0,
@@ -3493,7 +3493,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     focusY: 0.98,
     cameraRadius: 4.7,
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       posture: 'step_up',
       equip: 'none',
       rom: 1.02,
@@ -3531,7 +3531,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     focusY: 0.88,
     cameraRadius: 4.6,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'hurdle_lateral_hops',
       loopSec: 2.0,
     },
@@ -3567,7 +3567,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     focusY: 0.88,
     cameraRadius: 4.6,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'ladder_in_in_out_out',
       loopSec: 1.8,
     },
@@ -3603,7 +3603,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     focusY: 0.96,
     cameraRadius: 4.7,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'plyo_box_jump',
       loopSec: 2.2,
     },
@@ -3639,7 +3639,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     focusY: 0.98,
     cameraRadius: 4.7,
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       posture: 'step_up',
       equip: 'dumbbells',
       loopSec: 2.25,

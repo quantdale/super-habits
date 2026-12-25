@@ -727,7 +727,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
       'Heaving the bar downward after touching to manufacture an illegal sink rebound.',
     phaseLabels: ['START COMMAND SET', 'CONTROLLED TOUCH', '2S MOTIONLESS PAUSE', 'PRESS TO RACK'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'flat_bench',
       equip: 'barbell',
       width: 0.35,
@@ -760,7 +760,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
       'Slamming the barbell off the sternum and losing scapular retraction on high-rep sets.',
     phaseLabels: ['CONTROLLED DESCENT', 'CRISP TNG TOUCH', 'RHYTHMIC DRIVE', 'LOCKOUT'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'flat_bench',
       equip: 'barbell',
       width: 0.35,
@@ -791,7 +791,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
     commonMistake: 'Losing external shoulder rotation at the bottom of wide touch-and-go sets.',
     phaseLabels: ['81CM WIDE SET', 'CONTROLLED TOUCH', 'PEC-DOMINANT DRIVE', 'SHORT LOCKOUT'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'flat_bench',
       equip: 'barbell',
       width: 0.4,
@@ -822,7 +822,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
     commonMistake: 'Letting elbows drift wide of the wrists at the bottom turnaround.',
     phaseLabels: ['MEDIUM GRIP SET', 'FULL-ROM TOUCH', 'BALANCED PRESS', 'CRISP LOCK'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'flat_bench',
       equip: 'barbell',
       width: 0.29,
@@ -854,7 +854,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
       'Raising the hips off the incline seat to flatten the torso angle under fatigue.',
     phaseLabels: ['30-DEG INCLINE SET', 'CLAVICULAR KISS', 'SMOOTH REVERSAL', 'UPPER-PEC LOCK'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'incline_bench',
       equip: 'barbell',
       width: 0.34,
@@ -885,7 +885,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
     commonMistake: 'Taking an 81cm grip without upper-back arch, straining the anterior shoulders.',
     phaseLabels: ['81CM RING WRAP', 'SHORT-STROKE LOWER', 'COMPETITION PAUSE', 'WIDE-PEC DRIVE'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'flat_bench',
       equip: 'barbell',
       width: 0.4,
@@ -917,7 +917,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
     commonMistake: 'Crashing onto the steel pins and using rebound instead of a true dead stop.',
     phaseLabels: ['LOW-PIN SETTLE', 'PRE-TENSION BAR', 'EXPLOSIVE LAUNCH', 'CONTROLLED RETURN'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'flat_bench',
       equip: 'barbell',
       width: 0.35,
@@ -949,7 +949,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
     commonMistake: 'Flaring elbows out past the bar line before breaking the weight off the pins.',
     phaseLabels: ['4-INCH PIN REST', 'STACK & WEDGE', 'STICKING-ZONE PUNCH', 'EVEN PIN LOWER'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'flat_bench',
       equip: 'barbell',
       width: 0.34,
@@ -981,7 +981,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
     commonMistake: 'Losing upper-back tightness because the stroke is short.',
     phaseLabels: ['HIGH-PIN WEDGE', 'HEAVY BREAK', 'LOCKOUT HOLD', 'GENTLE PIN REST'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'flat_bench',
       equip: 'barbell',
       width: 0.34,
@@ -1014,7 +1014,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
       'Sliding the hips forward on the incline seat to turn the lift into a flat press.',
     phaseLabels: ['HIGH INCLINE PIN', 'UPPER-BACK WEDGE', 'CLAVICULAR PUNCH', 'CONTROLLED REST'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'incline_bench',
       equip: 'barbell',
       width: 0.34,
@@ -1046,7 +1046,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
     commonMistake: 'Decelerating halfway up and getting pinned by steepening band tension.',
     phaseLabels: ['LIVE BAND PIN SET', 'MAX WEDGE', 'RELENTLESS ACCEL', 'CONTROLLED LOWER'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'flat_bench',
       equip: 'barbell',
       width: 0.34,
@@ -1079,7 +1079,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
     commonMistake: 'Rushing the next rep while the chains are still swinging fore and aft.',
     phaseLabels: ['STILL CHAIN PIN', 'TIGHT WEDGE', 'PROGRESSIVE DRIVE', 'QUIET DELINK'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'flat_bench',
       equip: 'barbell',
       width: 0.35,
@@ -1111,7 +1111,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
     commonMistake: 'Going completely slack in the upper back the instant the bar touches steel.',
     phaseLabels: ['J-HOOK UNRACK', '3S LOWER TO PINS', '2S TENSIONED REST', 'EXPLOSIVE PRESS'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'flat_bench',
       equip: 'barbell',
       width: 0.35,
@@ -1143,7 +1143,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
     commonMistake: 'Letting the elastic strap ride up into the throat by touching too high.',
     phaseLabels: ['INCLINE SLING SET', 'CONTROLLED PULL', 'UPPER-CHEST TOUCH', 'HEAVY TOP DRIVE'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'incline_bench',
       equip: 'barbell',
       width: 0.34,
@@ -1174,7 +1174,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
     commonMistake: 'Slamming elbows onto the hard floor under supramaximal overload weights.',
     phaseLabels: ['SUPINE UNRACK', 'CONTROLLED LOWER', 'SOFT TRICEPS TOUCH', 'OVERLOAD PUNCH'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'floor_supine',
       equip: 'barbell',
       width: 0.33,
@@ -1208,7 +1208,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
       'Underestimating top-end resistance growth and stalling two inches short of lock.',
     phaseLabels: ['STABILIZE UNRACK', 'CONTROLLED PULL', 'CRISP PAUSE', 'ALL-OUT LOCKOUT'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'flat_bench',
       equip: 'barbell',
       width: 0.35,
@@ -1241,7 +1241,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
       'Placing feet too narrow on the pad and wobbling laterally with a loaded barbell.',
     phaseLabels: ['FEET-ON-PAD SET', 'STRICT PEC LOWER', 'STERNUM TOUCH', 'PURE PEC LOCK'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'flat_bench',
       equip: 'barbell',
       width: 0.35,
@@ -1273,7 +1273,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
     commonMistake: 'Kicking the suspended legs downward to generate momentum out of the bottom.',
     phaseLabels: ['90/90 TABLETOP', 'BALANCED LOWER', 'STERNUM KISS', 'EVEN PRESS'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'flat_bench',
       equip: 'barbell',
       width: 0.34,
@@ -1308,7 +1308,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
       'Protracting the shoulders toward the ceiling during unrack and losing the arch.',
     phaseLabels: ['ARCH & WEDGE', 'LAT-PULL UNRACK', '15S LOCKED HOLD', 'CONTROLLED RACK'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'flat_bench',
       equip: 'barbell',
       width: 0.35,
@@ -1355,7 +1355,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
       'SLOW RETURN',
     ],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'standing_fly',
       equip: 'crossover',
       sideMode: 'left',
@@ -1393,7 +1393,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
       'Standing square to the stack so the cable rubs the arm before crossing midline.',
     phaseLabels: ['ANGLED STRETCH', 'HORIZONTAL DRIVE', 'WRAP PAST MIDLINE', 'RESISTED ECCENTRIC'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'standing_fly',
       equip: 'crossover',
       sideMode: 'left',
@@ -1436,7 +1436,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
       'SLOW RISE',
     ],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'standing_fly',
       equip: 'cable_d',
       sideMode: 'left',
@@ -1478,7 +1478,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
       'SUPPORTED RETURN',
     ],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'incline_bench',
       equip: 'crossover',
       sideMode: 'left',
@@ -1516,7 +1516,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
     commonMistake: 'Letting the elbow flare above the cable line and irritating the shoulder.',
     phaseLabels: ['ALIGNED STRETCH', 'SUPPORTED PRESS', 'CROSS-STERNUM HOLD', '3S ECCENTRIC'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'incline_bench',
       equip: 'crossover',
       sideMode: 'left',
@@ -1555,7 +1555,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
     commonMistake: 'Slouching forward off the backrest during the downward cross-body finish.',
     phaseLabels: ['HIGH PAD STRETCH', 'DECLINE PRESS-AROUND', 'COSTAL CRAMP', 'CONTROLLED RISE'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'incline_bench',
       equip: 'crossover',
       sideMode: 'left',
@@ -1598,7 +1598,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
       'RIBS-DOWN RETURN',
     ],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'half_kneeling_overhead',
       equip: 'cable_d',
       sideMode: 'left',
@@ -1669,7 +1669,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
     commonMistake: 'Allowing the cables to yank elbows behind the torso past active pec alignment.',
     phaseLabels: ['CUFFED OPEN STRETCH', 'BICEP-LED SWEEP', 'CUFF TOUCH SQUEEZE', 'SLOW OPEN'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'standing_fly',
       equip: 'crossover',
       pulleyY: 1.22,
@@ -1702,7 +1702,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
       'Flexing the elbows into a cuffed bicep curl instead of elevating from the pecs.',
     phaseLabels: ['LOW CUFF STRETCH', '30-DEG UPWARD ARC', 'UPPER-PEC SQUEEZE', 'CONTROLLED OPEN'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'standing_fly',
       equip: 'crossover',
       pulleyY: 0.54,
@@ -1734,7 +1734,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
     commonMistake: 'Pressing downward with triceps extension instead of keeping a fixed elbow arc.',
     phaseLabels: ['HIGH CUFF OPEN', 'DOWNWARD ARC', 'COSTAL SQUEEZE', 'CONTROLLED RISE'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'standing_fly',
       equip: 'crossover',
       pulleyY: 1.78,
@@ -1766,7 +1766,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
     commonMistake: 'Rounding the upper back off the pad to force the cuffs together.',
     phaseLabels: ['PAD-BRACED OPEN', 'STERNAL STRETCH', 'CUFFED SWEEP', 'MIDLINE HOLD'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'incline_fly',
       equip: 'crossover',
       pulleyY: 1.15,
@@ -1801,7 +1801,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
     commonMistake: 'Setting the bench too far forward so cable tension disappears near lockout.',
     phaseLabels: ['30-DEG WIDE OPEN', 'CLAVICULAR STRETCH', 'CUFFED UPWARD ARC', 'TOP SQUEEZE'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'incline_fly',
       equip: 'crossover',
       pulleyY: 0.42,
@@ -1833,7 +1833,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
     commonMistake: 'Dropping elbows far below the bench pad into passive anterior shoulder stress.',
     phaseLabels: ['SUPINE WIDE OPEN', 'BENCH-LEVEL STRETCH', 'CUFFED HUG ARC', 'STERNAL SQUEEZE'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'flat_bench',
       equip: 'crossover',
       pulleyY: 0.84,
@@ -1867,7 +1867,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
     commonMistake: 'Bending sideways at the waist to chase extra downward reach.',
     phaseLabels: ['HIGH CUFF STRETCH', 'COSTAL SWEEP', 'CROSS-HIP SQUEEZE', 'SLOW RISE'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'standing_fly',
       equip: 'cable_d',
       sideMode: 'left',
@@ -1900,7 +1900,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
     commonMistake: 'Setting cuffs loosely so they slide toward the wrists mid-set.',
     phaseLabels: ['ELBOW-CUFF STRETCH', 'HUMERAL ADDUCTION', 'INNER-PEC CRAMP', 'CONTROLLED OPEN'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'standing_fly',
       equip: 'crossover',
       pulleyY: 1.24,
@@ -1936,7 +1936,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
       'Bouncing out of the deep stretch instead of executing a smooth muscular turnaround.',
     phaseLabels: ['DEEP CUFF STRETCH', 'SOFT REVERSAL', 'HALFWAY SWEEP', 'SLOW RE-STRETCH'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'incline_fly',
       equip: 'crossover',
       pulleyY: 0.4,
@@ -1973,7 +1973,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
       'Setting pulleys too high so the line of pull flattens into a horizontal sternal press.',
     phaseLabels: ['75-DEG PAD LOCK', 'ALIGNED LOWER', 'CLAVICULAR PRESS', 'CONVERGING TOP'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'incline_bench',
       equip: 'crossover',
       pulleyY: 0.45,
@@ -2007,7 +2007,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
       'Setting pulleys far wider or higher than elbow path and creating shoulder torque.',
     phaseLabels: ['80-DEG PAD BRACE', 'CABLE-ALIGNED LOWER', 'HEAVY CONVERGE', 'STERNAL LOCK'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'incline_bench',
       equip: 'crossover',
       pulleyY: 1.05,
@@ -2043,7 +2043,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
     commonMistake: 'Crunching the ribcage downward off the backrest to assist the press.',
     phaseLabels: ['UPRIGHT BRACE', 'COSTAL STRETCH', 'DECLINE-LINE PRESS', 'LOWER-PEC LOCK'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'incline_bench',
       equip: 'crossover',
       pulleyY: 1.62,
@@ -2081,7 +2081,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
       'Lifting the opposite glute or scapula as the heavy single cable pulls sideways.',
     phaseLabels: ['FLAT RAIL BRACE', 'UNILATERAL LOWER', 'CONVERGING PRESS', 'STERNAL LOCK'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'flat_bench',
       equip: 'cable_d',
       sideMode: 'left',
@@ -2118,7 +2118,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
     commonMistake: 'Jerking out of the stretched turnaround and straining the biceps tendon.',
     phaseLabels: ['PEAK STRETCH', 'CONTROLLED REVERSE', 'HALF ARC UP', '3S RE-STRETCH'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'incline_fly',
       equip: 'crossover',
       pulleyY: 0.38,
@@ -2153,7 +2153,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
     commonMistake: 'Arching ribs off the pad as handles approach collarbone height.',
     phaseLabels: ['SUPPORTED STRETCH', '30-DEG SCOOP', 'UPPER-PEC TOUCH', 'CONTROLLED LOWER'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'incline_fly',
       equip: 'crossover',
       grip: 'supinated',
@@ -2189,7 +2189,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
     commonMistake: 'Flexing the spine forward off the backrest during the bottom squeeze.',
     phaseLabels: ['PAD-LOCKED HIGH OPEN', 'DOWNWARD HUG ARC', 'COSTAL SQUEEZE', 'SLOW RISE'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'incline_fly',
       equip: 'crossover',
       pulleyY: 1.65,
@@ -2225,7 +2225,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
     commonMistake: 'Rocking body weight back and forth between front and rear feet.',
     phaseLabels: ['STAGGERED SET', '30-DEG STRETCH', 'UPWARD CONVERGE', 'CLAVICULAR LOCK'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'split_stance_press',
       equip: 'crossover',
       pulleyY: 0.52,
@@ -2261,7 +2261,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
     commonMistake: 'Shrugging the upper traps instead of keeping shoulder blades depressed.',
     phaseLabels: ['STAGGERED LEAN', 'HIGH ELBOW STRETCH', 'DECLINE PRESS', 'COSTAL SQUEEZE'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'split_stance_press',
       equip: 'crossover',
       pulleyY: 1.76,
@@ -2298,7 +2298,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
     commonMistake: 'Stopping shoulder-width apart at the top and wasting cable convergence.',
     phaseLabels: ['ALIGNED STRETCH', 'CONVERGING PRESS', '2S THUMB-TOUCH', 'CONTROLLED RETURN'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'split_stance_press',
       equip: 'crossover',
       pulleyY: 1.22,
@@ -2335,7 +2335,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
       'Stepping too far forward so cables pull backward instead of outward at stretch.',
     phaseLabels: ['PERPENDICULAR STRETCH', 'SOFT REVERSE', 'HALF ADDUCTION', 'SLOW OPEN'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'standing_fly',
       equip: 'crossover',
       pulleyY: 1.22,
@@ -2368,7 +2368,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
     commonMistake: 'Locking elbows rigid and resting on bone instead of active pec adduction.',
     phaseLabels: ['STEP & SWEEP', 'DEPRESS SCAPULAE', '25S MIDLINE HOLD', 'CONTROLLED RELEASE'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'standing_fly',
       equip: 'crossover',
       pulleyY: 1.22,
@@ -2406,7 +2406,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
       'Twisting the torso dynamically with the press instead of keeping the angled ribcage fixed.',
     phaseLabels: ['35-DEG SEAT WEDGE', 'ALIGNED STRETCH', 'CROSS-MIDLINE PRESS', '2S PEC CRAMP'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'machine_chest',
       equip: 'none',
       sideMode: 'left',
@@ -2441,7 +2441,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
     commonMistake: 'Counting fast through the hardest bottom two seconds of the negative.',
     phaseLabels: ['CRISP CONVERGE', '5S SLOW NEGATIVE', '1S LIVE PAUSE', 'SMOOTH DRIVE'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'machine_chest',
       equip: 'none',
       rom: 1,
@@ -2476,7 +2476,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
       'Resting on bone at lockout instead of keeping active inner-pec adduction on the hold side.',
     phaseLabels: ['LEFT LOWER', 'LEFT CONVERGE', 'RIGHT LOWER', 'RIGHT CONVERGE'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'machine_chest',
       equip: 'none',
       sideMode: 'alternating',
@@ -2508,7 +2508,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
     commonMistake: 'Rotating the ribcage open to dodge the stretched pectoral load.',
     phaseLabels: ['UNILATERAL STRETCH', 'SOFT TURN', 'HALF CAM SWEEP', 'SLOW RETURN'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'pec_deck',
       equip: 'none',
       sideMode: 'left',
@@ -2544,7 +2544,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
     commonMistake: 'Letting the plates touch back onto the rest stops halfway through the hold.',
     phaseLabels: ['UNRACK 2CM', 'PACK SCAPULAE', '30S STRETCH HOLD', 'GENTLE REST'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'machine_chest',
       equip: 'none',
       rom: 0.35,
@@ -2719,7 +2719,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
       'POWER ADDUCTION',
     ],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'pushup_floor',
       equip: 'none',
       width: 0.43,
@@ -2752,7 +2752,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
       'Losing friction control halfway down and letting sliders shoot wide uncontrollably.',
     phaseLabels: ['TOP PLANK LOCK', '5S BRAKED FLY GLIDE', 'SOFT MAT TOUCH', 'CLEAN PLANK RESET'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'pushup_floor',
       equip: 'none',
       width: 0.44,
@@ -2784,7 +2784,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
     commonMistake: 'Sitting hips back toward the heels to unload the pectoral adduction pull.',
     phaseLabels: ['KNEELING PLANK', 'WIDE FLY GLIDE', 'STERNAL STRETCH', 'ADDUCTION SWEEP'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'pushup_kneeling',
       equip: 'none',
       width: 0.42,
@@ -2819,7 +2819,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
       'Rushing the circle with shoulder momentum while barely bending the pressing arm.',
     phaseLabels: ['FORWARD GLIDE', 'WIDE ARC DEPTH', 'INWARD SWEEP', 'PEC LOCKOUT'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'pushup_floor',
       equip: 'none',
       width: 0.35,
@@ -2857,7 +2857,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
     commonMistake: 'Allowing the lower back to sag when the slider passes overhead.',
     phaseLabels: ['LATERAL OPEN', 'OVERHEAD ARC', 'LAT-PEC PULLBACK', 'LOCKOUT'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'pushup_floor',
       equip: 'none',
       width: 0.35,
@@ -2891,7 +2891,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
     commonMistake: 'Hyperextending the lumbar spine as the forward slider lengthens the lever.',
     phaseLabels: ['HOLLOW SET', '12-OCLOCK GLIDE', 'UNILATERAL PRESS', 'PULLBACK LOCK'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'pushup_floor',
       equip: 'none',
       width: 0.3,
@@ -2927,7 +2927,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
     commonMistake: 'Rolling the torso open toward the diagonal reach arm.',
     phaseLabels: ['PLANK ALIGN', '45-DEG Y-GLIDE', 'CLAVICULAR ADDUCT', 'SQUARE LOCKOUT'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'pushup_floor',
       equip: 'none',
       width: 0.36,
@@ -2963,7 +2963,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
     commonMistake: 'Collapsing dead flat on the floor before pulling sliders inward to press.',
     phaseLabels: ['4S WIDE FLY GLIDE', 'HOVER ELBOW TUCK', 'POWER PUSH-UP', 'TOP PLANK'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'pushup_floor',
       equip: 'none',
       width: 0.42,
@@ -3134,7 +3134,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
     commonMistake: 'Popping the lower ribs off the mat as the chest squeezes the ring.',
     phaseLabels: ['SUPINE MAT ANCHOR', 'COMPRESS RING', 'CEILING PEC PRESS', 'CONTROLLED RETURN'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'floor_supine',
       equip: 'none',
       grip: 'neutral',
@@ -3167,7 +3167,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
       'Landing on stiff locked elbows instead of absorbing impact smoothly into chest stretch.',
     phaseLabels: ['ELASTIC LOAD', 'EXPLOSIVE LAUNCH', 'AIRBORNE CHEST TAP', 'SOFT ELBOW CATCH'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'pushup_plyo',
       equip: 'none',
       width: 0.31,
@@ -3200,7 +3200,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
     commonMistake: 'Shuffling one hand at a time instead of launching both hands cleanly together.',
     phaseLabels: ['OFFSET CATCH', 'DEEP PEC LOAD', 'AIRBORNE SCISSOR', 'OPPOSITE LAND'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'pushup_plyo',
       equip: 'none',
       width: 0.31,
@@ -3235,7 +3235,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
       'Moving only the hands sideways while leaving feet behind in a crooked banana line.',
     phaseLabels: ['LOAD DEPTH', 'LATERAL LAUNCH', 'PLANK FLIGHT', 'YIELDING CATCH'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'pushup_plyo',
       equip: 'none',
       width: 0.32,
@@ -3268,7 +3268,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
     commonMistake: 'Snaking the upper chest up before the pelvis leaves the mat.',
     phaseLabels: ['CONTROLLED LOWER', '2S DEAD STOP', 'CONCENTRIC BLAST', 'CONTROLLED LAND'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'pushup_plyo',
       equip: 'none',
       width: 0.31,
@@ -3303,7 +3303,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
       'Over-rotating violently at the bottom and straining the extended anterior shoulder.',
     phaseLabels: ['WIDE ARCHER SET', 'ROTATIONAL STRETCH', 'SQUARE & DRIVE', 'CENTER LOCKOUT'],
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'pushup_floor',
       equip: 'none',
       width: 0.38,

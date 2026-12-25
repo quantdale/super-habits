@@ -516,7 +516,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 0.96,
     cameraRadius: 2.95,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'grip_pinch_hold',
       equip: 'plate',
       sideMode: 'bilateral',
@@ -675,7 +675,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 0.96,
     cameraRadius: 2.95,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'grip_pinch_hold',
       equip: 'plate',
       sideMode: 'bilateral',
@@ -756,7 +756,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 0.95,
     cameraRadius: 3.15,
     motion: {
-      family: 'core_carry',
+      family: 'old_core_carry',
       posture: 'carry_farmer',
       equip: 'plate',
       archetype: 'plyo_rhythmic',
@@ -795,7 +795,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 0.95,
     cameraRadius: 3.15,
     motion: {
-      family: 'core_carry',
+      family: 'old_core_carry',
       posture: 'carry_suitcase',
       equip: 'kettlebell_single',
       sideMode: 'right',
@@ -1230,7 +1230,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 0.95,
     cameraRadius: 3.15,
     motion: {
-      family: 'core_carry',
+      family: 'old_core_carry',
       posture: 'carry_farmer',
       equip: 'dumbbells',
       archetype: 'plyo_rhythmic',
@@ -1268,7 +1268,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 1.02,
     cameraRadius: 3.0,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_standing',
       equip: 'cable_d',
       sideMode: 'right',
@@ -1309,7 +1309,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 0.96,
     cameraRadius: 2.95,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_preacher',
       equip: 'cable_d',
       sideMode: 'right',
@@ -1352,7 +1352,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 0.96,
     cameraRadius: 2.95,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_preacher',
       equip: 'cable_d',
       sideMode: 'right',
@@ -1394,7 +1394,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 1.02,
     cameraRadius: 3.0,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_standing',
       equip: 'cable_d',
       sideMode: 'right',
@@ -1435,7 +1435,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 0.96,
     cameraRadius: 2.95,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_preacher',
       equip: 'cable_rope',
       grip: 'neutral',
@@ -1595,7 +1595,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 1.45,
     cameraRadius: 3.35,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'dead_hang',
       equip: 'rings',
       isHold: true,
@@ -1633,7 +1633,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 1.45,
     cameraRadius: 3.35,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'pull_up',
       equip: 'rings',
       grip: 'neutral',
@@ -1673,7 +1673,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 1.15,
     cameraRadius: 3.25,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'lat_pulldown',
       equip: 'cable_rope',
       grip: 'neutral',
@@ -1714,7 +1714,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 0.96,
     cameraRadius: 3.1,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'kneeling_pulldown',
       equip: 'cable_d',
       sideMode: 'right',
@@ -1755,7 +1755,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 1.05,
     cameraRadius: 3.05,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'tricep_pushdown',
       equip: 'cable_rope',
       grip: 'neutral',
@@ -1796,7 +1796,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 0.95,
     cameraRadius: 3.15,
     motion: {
-      family: 'core_carry',
+      family: 'old_core_carry',
       posture: 'carry_farmer',
       equip: 'kettlebell_dual',
       archetype: 'plyo_rhythmic',
@@ -1834,7 +1834,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 1.02,
     cameraRadius: 3.0,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_standing',
       equip: 'band_mid',
       sideMode: 'right',
@@ -1877,7 +1877,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 1.02,
     cameraRadius: 3.0,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_standing',
       equip: 'band_mid',
       sideMode: 'right',
@@ -1920,7 +1920,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 1.02,
     cameraRadius: 3.0,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_standing',
       equip: 'cable_d',
       sideMode: 'right',
@@ -1962,7 +1962,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 0.96,
     cameraRadius: 2.95,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_preacher',
       equip: 'cable_d',
       sideMode: 'right',
@@ -2004,7 +2004,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 1.02,
     cameraRadius: 3.0,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'rotator_int_standing',
       equip: 'cable_d',
       sideMode: 'right',
@@ -2044,7 +2044,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 1.02,
     cameraRadius: 3.0,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'rotator_int_standing',
       equip: 'band_mid',
       sideMode: 'right',
@@ -2084,7 +2084,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 1.02,
     cameraRadius: 3.0,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_standing',
       equip: 'band_floor',
       sideMode: 'right',
@@ -2126,7 +2126,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 1.02,
     cameraRadius: 3.0,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'tricep_pushdown',
       equip: 'cable_d',
       sideMode: 'right',
@@ -2171,7 +2171,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 0.72,
     cameraRadius: 2.95,
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'flat_bench',
       equip: 'ez_bar',
       width: 0.2,
@@ -2210,7 +2210,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 0.72,
     cameraRadius: 2.95,
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'flat_bench',
       equip: 'dumbbells',
       grip: 'neutral',
@@ -2250,7 +2250,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 0.86,
     cameraRadius: 3.05,
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'incline_bench',
       equip: 'barbell',
       width: 0.22,
@@ -2289,7 +2289,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 0.45,
     cameraRadius: 2.95,
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'floor_supine',
       equip: 'barbell',
       width: 0.22,
@@ -2328,7 +2328,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 1.05,
     cameraRadius: 3.1,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'tricep_pushdown',
       equip: 'crossover',
       grip: 'neutral',
@@ -2369,7 +2369,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 1.05,
     cameraRadius: 3.1,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'tricep_pushdown',
       equip: 'crossover',
       grip: 'neutral',
@@ -2409,7 +2409,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 1.05,
     cameraRadius: 3.1,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'tricep_pushdown',
       equip: 'crossover',
       grip: 'neutral',
@@ -2450,7 +2450,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 1.05,
     cameraRadius: 3.0,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'tricep_pushdown',
       equip: 'cable_d',
       sideMode: 'right',
@@ -2491,7 +2491,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 0.92,
     cameraRadius: 3.05,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'tricep_kickback',
       equip: 'crossover',
       width: 0.26,
@@ -2531,7 +2531,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 0.92,
     cameraRadius: 3.0,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'tricep_kickback',
       equip: 'cable_d',
       sideMode: 'right',
@@ -2571,7 +2571,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 1.25,
     cameraRadius: 3.15,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'tricep_overhead_standing',
       equip: 'cable_rope',
       grip: 'neutral',
@@ -2612,7 +2612,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 1.15,
     cameraRadius: 3.15,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'tricep_ring_ext',
       equip: 'rings',
       rom: 1.0,
@@ -2650,7 +2650,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 1.15,
     cameraRadius: 3.15,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'tricep_ring_ext',
       equip: 'rings',
       isHold: true,
@@ -2688,7 +2688,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 0.45,
     cameraRadius: 2.95,
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'pushup_kneeling',
       equip: 'none',
       width: 0.22,
@@ -2726,7 +2726,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 0.65,
     cameraRadius: 3.05,
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'pushup_incline',
       equip: 'none',
       width: 0.22,
@@ -2764,7 +2764,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 0.48,
     cameraRadius: 3.0,
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'pushup_parallettes',
       equip: 'none',
       width: 0.22,
@@ -2807,7 +2807,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 1.02,
     cameraRadius: 3.1,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_bayesian',
       equip: 'crossover',
       sideMode: 'bilateral',
@@ -2848,7 +2848,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 1.02,
     cameraRadius: 3.1,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_bayesian',
       equip: 'crossover',
       sideMode: 'alternating',
@@ -2889,7 +2889,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 0.96,
     cameraRadius: 2.95,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_preacher',
       equip: 'cable_d',
       sideMode: 'right',
@@ -2930,7 +2930,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 0.96,
     cameraRadius: 2.95,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_preacher',
       equip: 'cable_bar',
       grip: 'supinated',
@@ -2969,7 +2969,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 0.95,
     cameraRadius: 3.1,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_spider',
       equip: 'ez_bar',
       grip: 'supinated',
@@ -3009,7 +3009,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 0.95,
     cameraRadius: 3.1,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_spider',
       equip: 'ez_bar',
       grip: 'pronated',
@@ -3049,7 +3049,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 0.95,
     cameraRadius: 3.0,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_spider',
       equip: 'dumbbell_single',
       sideMode: 'right',
@@ -3090,7 +3090,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 0.95,
     cameraRadius: 3.05,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_spider',
       equip: 'dumbbells',
       sideMode: 'alternating',
@@ -3131,7 +3131,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 0.95,
     cameraRadius: 3.1,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_spider',
       equip: 'cable_rope',
       grip: 'neutral',
@@ -3171,7 +3171,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 0.96,
     cameraRadius: 3.05,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_incline',
       equip: 'dumbbells',
       grip: 'supinated',
@@ -3210,7 +3210,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 0.96,
     cameraRadius: 3.05,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_incline',
       equip: 'dumbbells',
       sideMode: 'seesaw',
@@ -3252,7 +3252,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 0.95,
     cameraRadius: 3.0,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_spider',
       equip: 'dumbbell_single',
       sideMode: 'right',
@@ -3293,7 +3293,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 0.95,
     cameraRadius: 3.05,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_spider',
       equip: 'dumbbells',
       sideMode: 'alternating',
@@ -3334,7 +3334,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 1.05,
     cameraRadius: 3.05,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_standing',
       equip: 'dumbbells',
       sideMode: 'seesaw',
@@ -3375,7 +3375,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 1.12,
     cameraRadius: 3.15,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_rings',
       equip: 'rings',
       grip: 'supinated',
@@ -3415,7 +3415,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 1.12,
     cameraRadius: 3.15,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_rings',
       equip: 'rings',
       grip: 'neutral',
@@ -3494,7 +3494,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 1.12,
     cameraRadius: 3.15,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_rings',
       equip: 'rings',
       grip: 'pronated',
@@ -3534,7 +3534,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 0.96,
     cameraRadius: 2.95,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_preacher',
       equip: 'dumbbell_single',
       sideMode: 'right',
@@ -3576,7 +3576,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 0.96,
     cameraRadius: 2.95,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_preacher',
       equip: 'dumbbell_single',
       sideMode: 'left',
@@ -4435,7 +4435,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 0.86,
     cameraRadius: 2.85,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'wrist_curl_seated',
       equip: 'band_floor',
       width: 0.32,
@@ -4554,7 +4554,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 1.02,
     cameraRadius: 3.0,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'rotator_int_standing',
       equip: 'cable_d',
       sideMode: 'right',
@@ -4593,7 +4593,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 0.86,
     cameraRadius: 2.85,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'wrist_curl_seated',
       equip: 'dumbbells',
       width: 0.34,
@@ -4672,7 +4672,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 0.86,
     cameraRadius: 2.85,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'wrist_curl_seated',
       equip: 'band_floor',
       width: 0.32,
@@ -4710,7 +4710,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 0.86,
     cameraRadius: 2.85,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'wrist_reverse_curl',
       equip: 'band_floor',
       width: 0.32,
@@ -4863,7 +4863,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 1.0,
     cameraRadius: 2.9,
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'car_wrist',
       equip: 'none',
       rom: 0.9,
@@ -4901,7 +4901,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     focusY: 0.55,
     cameraRadius: 2.85,
     motion: {
-      family: 'mobility_balance',
+      family: 'old_mobility_balance',
       kind: 'stretch_kneeling_wrist',
       equip: 'none',
       rom: 0.85,

@@ -160,7 +160,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     focusY: 0.96,
     cameraRadius: 4.2,
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       posture: 'squat_overhead',
       equip: 'dowel',
       archetype: 'explosive_ballistic',
@@ -442,7 +442,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     focusY: 0.88,
     cameraRadius: 4.2,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'plyo_split_jump',
       equip: 'none',
       jumpHeight: 0.7,
@@ -851,7 +851,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     focusY: 0.88,
     cameraRadius: 4.3,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'hurdle_single_leg',
     },
   },
@@ -1741,7 +1741,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     focusY: 0.94,
     cameraRadius: 4.1,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'plyo_med_ball_rotational',
       equip: 'medicine_ball',
     },
@@ -2613,7 +2613,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     focusY: 0.94,
     cameraRadius: 4.3,
     motion: {
-      family: 'core_carry',
+      family: 'old_core_carry',
       posture: 'landmine_rotation',
       equip: 'landmine',
     },
@@ -3018,7 +3018,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     focusY: 0.84,
     cameraRadius: 4.2,
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       posture: 'monster_walk_turf',
       equip: 'none',
     },
@@ -3711,7 +3711,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     focusY: 0.86,
     cameraRadius: 4.3,
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       posture: 'lunge_bulgarian',
       equip: 'dumbbells',
       archetype: 'explosive_ballistic',
@@ -3751,7 +3751,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     focusY: 0.88,
     cameraRadius: 4.2,
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       posture: 'lunge_static_split',
       equip: 'barbell',
     },
@@ -3790,7 +3790,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     focusY: 0.8,
     cameraRadius: 4.1,
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       posture: 'lunge_static_split',
       equip: 'dumbbells',
       isHold: true,
@@ -3829,7 +3829,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     focusY: 0.86,
     cameraRadius: 4.1,
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       posture: 'lunge_curtsy',
       equip: 'kettlebell_goblet',
     },
@@ -3868,7 +3868,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     focusY: 0.86,
     cameraRadius: 4.2,
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       posture: 'hinge_single_leg_rdl',
       equip: 'kettlebell_single',
       sideMode: 'right',

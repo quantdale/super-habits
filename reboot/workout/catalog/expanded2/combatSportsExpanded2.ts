@@ -347,7 +347,12 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Jab 1', 'Jab 2', 'Jab 3', 'Step Back'],
     focusY: 0.96,
     cameraRadius: 4.5,
-    motion: { family: 'spatial_athletic', kind: 'sport_boxing_footwork', span: 1.1, loopSec: 2.0 },
+    motion: {
+      family: 'old_spatial_athletic',
+      kind: 'sport_boxing_footwork',
+      span: 1.1,
+      loopSec: 2.0,
+    },
   },
   {
     id: 'boxing_check_jab_exit_step',
@@ -375,7 +380,12 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Push Off', 'Backstep Jab', 'Anchor', 'Stance Reset'],
     focusY: 0.96,
     cameraRadius: 4.5,
-    motion: { family: 'spatial_athletic', kind: 'sport_boxing_footwork', span: 1.0, loopSec: 2.0 },
+    motion: {
+      family: 'old_spatial_athletic',
+      kind: 'sport_boxing_footwork',
+      span: 1.0,
+      loopSec: 2.0,
+    },
   },
   {
     id: 'boxing_slip_left_counter_cross',
@@ -403,7 +413,12 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Guard', 'Outside Slip', 'Counter Cross', 'Reset'],
     focusY: 0.94,
     cameraRadius: 4.4,
-    motion: { family: 'spatial_athletic', kind: 'sport_boxing_slip_roll', span: 1.0, loopSec: 2.0 },
+    motion: {
+      family: 'old_spatial_athletic',
+      kind: 'sport_boxing_slip_roll',
+      span: 1.0,
+      loopSec: 2.0,
+    },
   },
   {
     id: 'boxing_slip_inside_counter_hook',
@@ -431,7 +446,12 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Guard', 'Lead Slip', 'Counter Hook', 'Reset'],
     focusY: 0.94,
     cameraRadius: 4.4,
-    motion: { family: 'spatial_athletic', kind: 'sport_boxing_slip_roll', span: 1.0, loopSec: 2.0 },
+    motion: {
+      family: 'old_spatial_athletic',
+      kind: 'sport_boxing_slip_roll',
+      span: 1.0,
+      loopSec: 2.0,
+    },
   },
   {
     id: 'boxing_roll_under_hook_cross',
@@ -460,7 +480,12 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Drop', 'Roll Under', 'Rise Counter', 'Guard'],
     focusY: 0.9,
     cameraRadius: 4.4,
-    motion: { family: 'spatial_athletic', kind: 'sport_boxing_slip_roll', span: 1.1, loopSec: 2.1 },
+    motion: {
+      family: 'old_spatial_athletic',
+      kind: 'sport_boxing_slip_roll',
+      span: 1.1,
+      loopSec: 2.1,
+    },
   },
   {
     id: 'boxing_pull_counter_cross',
@@ -489,7 +514,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     focusY: 0.95,
     cameraRadius: 4.4,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'sport_boxing_slip_roll',
       span: 0.95,
       loopSec: 1.9,
@@ -605,7 +630,12 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Rear Load', 'Dart In', 'Snap Strike', 'Bounce Out'],
     focusY: 0.95,
     cameraRadius: 4.6,
-    motion: { family: 'spatial_athletic', kind: 'sport_boxing_footwork', span: 1.15, loopSec: 1.8 },
+    motion: {
+      family: 'old_spatial_athletic',
+      kind: 'sport_boxing_footwork',
+      span: 1.15,
+      loopSec: 1.8,
+    },
   },
   {
     id: 'boxing_quarter_turn_pivot_drill',
@@ -718,7 +748,12 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Lead Push', 'Side Slide', 'Anchor', 'Jab Check'],
     focusY: 0.94,
     cameraRadius: 4.6,
-    motion: { family: 'spatial_athletic', kind: 'sport_boxing_footwork', span: 1.15, loopSec: 2.0 },
+    motion: {
+      family: 'old_spatial_athletic',
+      kind: 'sport_boxing_footwork',
+      span: 1.15,
+      loopSec: 2.0,
+    },
   },
   {
     id: 'boxing_weighted_db_one_two_shadow',
@@ -967,7 +1002,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     focusY: 0.96,
     cameraRadius: 4.5,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'sport_boxing_slip_roll',
       span: 0.95,
       loopSec: 1.9,
@@ -1033,7 +1068,12 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Dart In', '1-2 Snap', 'Push Out', 'Bounce'],
     focusY: 0.95,
     cameraRadius: 4.6,
-    motion: { family: 'spatial_athletic', kind: 'sport_boxing_footwork', span: 1.15, loopSec: 1.8 },
+    motion: {
+      family: 'old_spatial_athletic',
+      kind: 'sport_boxing_footwork',
+      span: 1.15,
+      loopSec: 1.8,
+    },
   },
   {
     id: 'boxing_feint_level_change_cross',
@@ -2107,7 +2147,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Collar Snap', 'Hip Drop', 'Ankle Scoop', 'Drive'],
     focusY: 0.76,
     cameraRadius: 4.5,
-    motion: { family: 'spatial_athletic', kind: 'sport_wrestling_shot', loopSec: 2.0 },
+    motion: { family: 'old_spatial_athletic', kind: 'sport_wrestling_shot', loopSec: 2.0 },
   },
   {
     id: 'wrestling_duck_under_level_drive',
@@ -2163,7 +2203,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Tie Up', 'Drop Snap', 'Step Space', 'Circle Go-Behind'],
     focusY: 0.84,
     cameraRadius: 4.5,
-    motion: { family: 'spatial_athletic', kind: 'sport_wrestling_shot', loopSec: 1.9 },
+    motion: { family: 'old_spatial_athletic', kind: 'sport_wrestling_shot', loopSec: 1.9 },
   },
   {
     id: 'wrestling_arm_drag_step_around',
@@ -2333,7 +2373,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Guard', 'Kick Back', 'Snap Feet', 'Guard Up'],
     focusY: 0.68,
     cameraRadius: 4.5,
-    motion: { family: 'spatial_athletic', kind: 'sport_mma_sprawl', loopSec: 1.8 },
+    motion: { family: 'old_spatial_athletic', kind: 'sport_mma_sprawl', loopSec: 1.8 },
   },
   {
     id: 'wrestling_sit_out_hip_heist_turn',
@@ -2418,7 +2458,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Tuck Side', 'Shoulder Roll', 'Hip Invert', 'Recover'],
     focusY: 0.56,
     cameraRadius: 4.4,
-    motion: { family: 'spatial_athletic', kind: 'sport_bjj_shrimp', loopSec: 2.4 },
+    motion: { family: 'old_spatial_athletic', kind: 'sport_bjj_shrimp', loopSec: 2.4 },
   },
   {
     id: 'wrestling_referee_base_standup_burst',
@@ -2503,7 +2543,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Turn Side', 'Bridge Push', 'Hip Shoot', 'Switch Side'],
     focusY: 0.44,
     cameraRadius: 4.4,
-    motion: { family: 'spatial_athletic', kind: 'sport_bjj_shrimp', loopSec: 2.1 },
+    motion: { family: 'old_spatial_athletic', kind: 'sport_bjj_shrimp', loopSec: 2.1 },
   },
   {
     id: 'bjj_alternating_bridge_hip_escape',
@@ -2531,7 +2571,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['High Bridge', 'Turn Shoulder', 'Hip Escape', 'Knee Insert'],
     focusY: 0.46,
     cameraRadius: 4.4,
-    motion: { family: 'spatial_athletic', kind: 'sport_bjj_shrimp', loopSec: 2.2 },
+    motion: { family: 'old_spatial_athletic', kind: 'sport_bjj_shrimp', loopSec: 2.2 },
   },
   {
     id: 'bjj_upa_trap_and_roll_bridge',
@@ -2559,7 +2599,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Heel Set', 'High Thrust', 'Shoulder Arc', 'Reset'],
     focusY: 0.46,
     cameraRadius: 4.4,
-    motion: { family: 'spatial_athletic', kind: 'sport_bjj_shrimp', loopSec: 2.0 },
+    motion: { family: 'old_spatial_athletic', kind: 'sport_bjj_shrimp', loopSec: 2.0 },
   },
   {
     id: 'bjj_knee_cut_pass_footwork_drill',
@@ -3003,7 +3043,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     focusY: 1.0,
     cameraRadius: 4.6,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'plyo_vertical_jump',
       jumpHeight: 1.1,
       loopSec: 2.1,
@@ -3035,7 +3075,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Shuffle', 'Micro Hop', 'Set Base', 'Burst'],
     focusY: 0.9,
     cameraRadius: 4.6,
-    motion: { family: 'spatial_athletic', kind: 'dot_split_step_react', loopSec: 2.2 },
+    motion: { family: 'old_spatial_athletic', kind: 'dot_split_step_react', loopSec: 2.2 },
   },
   {
     id: 'soccer_backpedal_to_wing_sprint',
@@ -3063,7 +3103,12 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Backpedal', 'Hip Open', 'Sprint Break', 'Decel'],
     focusY: 0.92,
     cameraRadius: 4.9,
-    motion: { family: 'spatial_athletic', kind: 'cone_backpedal_sprint', span: 1.05, loopSec: 3.8 },
+    motion: {
+      family: 'old_spatial_athletic',
+      kind: 'cone_backpedal_sprint',
+      span: 1.05,
+      loopSec: 3.8,
+    },
   },
   {
     id: 'soccer_box_to_box_tempo_shuttle',
@@ -3091,7 +3136,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Sprint Out', 'Low Brake', 'Turn Drive', 'Sprint Back'],
     focusY: 0.9,
     cameraRadius: 4.9,
-    motion: { family: 'spatial_athletic', kind: 'cone_pro_shuttle', span: 1.1, loopSec: 4.0 },
+    motion: { family: 'old_spatial_athletic', kind: 'cone_pro_shuttle', span: 1.1, loopSec: 4.0 },
   },
 
   // --- 4B. Baseball / Softball & Golf (10) ---
@@ -3238,7 +3283,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Step Behind', 'Hip Load', 'Lead Block', 'Explosive Toss'],
     focusY: 0.94,
     cameraRadius: 4.5,
-    motion: { family: 'spatial_athletic', kind: 'plyo_med_ball_rotational', loopSec: 2.1 },
+    motion: { family: 'old_spatial_athletic', kind: 'plyo_med_ball_rotational', loopSec: 2.1 },
   },
   {
     id: 'baseball_med_ball_shotput_hip_fire',
@@ -3301,7 +3346,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     focusY: 0.94,
     cameraRadius: 4.4,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'sport_golf_baseball_swing',
       equip: 'dowel',
       loopSec: 2.3,
@@ -3334,7 +3379,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     focusY: 0.94,
     cameraRadius: 4.5,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'sport_golf_baseball_swing',
       equip: 'dowel',
       loopSec: 1.7,
@@ -3403,7 +3448,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     focusY: 0.94,
     cameraRadius: 4.5,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'sport_golf_baseball_swing',
       equip: 'band_mid',
       loopSec: 2.2,
@@ -3521,7 +3566,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Split Step', 'Low Shuffle', 'Quiet Stop', 'Pass Angle'],
     focusY: 0.88,
     cameraRadius: 4.7,
-    motion: { family: 'spatial_athletic', kind: 'dot_split_step_react', loopSec: 2.2 },
+    motion: { family: 'old_spatial_athletic', kind: 'dot_split_step_react', loopSec: 2.2 },
   },
   {
     id: 'volleyball_back_row_pipe_attack_leap',
@@ -3549,7 +3594,12 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Approach', 'Line Launch', 'Air Arc', 'Deep Absorb'],
     focusY: 0.98,
     cameraRadius: 4.8,
-    motion: { family: 'spatial_athletic', kind: 'plyo_broad_jump', jumpHeight: 1.15, loopSec: 2.3 },
+    motion: {
+      family: 'old_spatial_athletic',
+      kind: 'plyo_broad_jump',
+      jumpHeight: 1.15,
+      loopSec: 2.3,
+    },
   },
   {
     id: 'basketball_euro_step_deceleration',
@@ -3610,7 +3660,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Triple Threat', 'Sharp Jab', 'Drop Shoulder', 'First-Step Burst'],
     focusY: 0.9,
     cameraRadius: 4.8,
-    motion: { family: 'spatial_athletic', kind: 'cone_pro_shuttle', span: 1.0, loopSec: 3.8 },
+    motion: { family: 'old_spatial_athletic', kind: 'cone_pro_shuttle', span: 1.0, loopSec: 3.8 },
   },
   {
     id: 'basketball_closeout_to_defensive_slide',
@@ -3639,7 +3689,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     focusY: 0.9,
     cameraRadius: 4.9,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'sport_basketball_closeout',
       span: 1.1,
       loopSec: 2.3,
@@ -3672,7 +3722,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     focusY: 1.0,
     cameraRadius: 4.7,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'plyo_vertical_jump',
       jumpHeight: 1.15,
       loopSec: 2.1,
@@ -3706,7 +3756,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     focusY: 1.0,
     cameraRadius: 4.7,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'plyo_vertical_jump',
       singleLeg: true,
       jumpHeight: 1.1,
@@ -3739,7 +3789,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Sprint', 'Low Touch', 'Pivot Launch', 'Return'],
     focusY: 0.9,
     cameraRadius: 4.9,
-    motion: { family: 'spatial_athletic', kind: 'cone_pro_shuttle', span: 1.15, loopSec: 3.8 },
+    motion: { family: 'old_spatial_athletic', kind: 'cone_pro_shuttle', span: 1.15, loopSec: 3.8 },
   },
 
   // --- 4D. Surfing, Skiing, Skating & Paddle Sports (9) ---
@@ -3853,7 +3903,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Tuck Catch L', 'Side Push', 'Glide Flight', 'Tuck Catch R'],
     focusY: 0.84,
     cameraRadius: 4.9,
-    motion: { family: 'spatial_athletic', kind: 'plyo_skater_bound', span: 1.25, loopSec: 2.0 },
+    motion: { family: 'old_spatial_athletic', kind: 'plyo_skater_bound', span: 1.25, loopSec: 2.0 },
   },
   {
     id: 'hockey_crossover_pushoff_drive',
@@ -3881,7 +3931,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Low Base', 'Cross Over', 'Under Push', 'Reset'],
     focusY: 0.86,
     cameraRadius: 4.8,
-    motion: { family: 'spatial_athletic', kind: 'sprint_carioca', loopSec: 1.9 },
+    motion: { family: 'old_spatial_athletic', kind: 'sprint_carioca', loopSec: 1.9 },
   },
   {
     id: 'hockey_quick_stop_start_burst',
@@ -4033,7 +4083,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Set Hips', 'Arm Split', '45-Deg Drive', 'Cycle'],
     focusY: 0.88,
     cameraRadius: 4.7,
-    motion: { family: 'spatial_athletic', kind: 'sprint_wall_drive', loopSec: 1.6 },
+    motion: { family: 'old_spatial_athletic', kind: 'sprint_wall_drive', loopSec: 1.6 },
   },
   {
     id: 'track_lead_leg_hurdle_snap_down',
@@ -4119,7 +4169,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Strike', 'Triple Extend', 'Flat Flight', 'Switch'],
     focusY: 0.96,
     cameraRadius: 4.8,
-    motion: { family: 'spatial_athletic', kind: 'sprint_bounding', loopSec: 1.4 },
+    motion: { family: 'old_spatial_athletic', kind: 'sprint_bounding', loopSec: 1.4 },
   },
   {
     id: 'track_curve_running_lean_drill',
@@ -4147,7 +4197,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Bank In', 'Tangent Strike', 'Arm Counter', 'Drive Arc'],
     focusY: 0.94,
     cameraRadius: 4.9,
-    motion: { family: 'spatial_athletic', kind: 'cone_curved_sprint', span: 1.0, loopSec: 3.6 },
+    motion: { family: 'old_spatial_athletic', kind: 'cone_curved_sprint', span: 1.0, loopSec: 3.6 },
   },
   {
     id: 'parkour_precision_jump_stick',
@@ -4670,7 +4720,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     focusY: 0.94,
     cameraRadius: 4.3,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'upright_row',
       equip: 'kettlebell_dual',
       sideMode: 'seesaw',
@@ -5141,7 +5191,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     focusY: 0.94,
     cameraRadius: 4.4,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'olympic_pull_clean',
       equip: 'barbell',
       loopSec: 2.4,
@@ -5272,7 +5322,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Push-Up', 'Row L/R', 'Squat Clean', 'Thruster'],
     focusY: 0.84,
     cameraRadius: 4.5,
-    motion: { family: 'pull', posture: 'renegade_row', equip: 'dumbbells', loopSec: 2.4 },
+    motion: { family: 'old_pull', posture: 'renegade_row', equip: 'dumbbells', loopSec: 2.4 },
   },
   {
     id: 'dumbbell_devils_press_conditioning',
@@ -5301,7 +5351,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     focusY: 0.84,
     cameraRadius: 4.5,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'olympic_snatch',
       equip: 'dumbbells',
       archetype: 'explosive_ballistic',
@@ -5368,7 +5418,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     focusY: 0.96,
     cameraRadius: 4.3,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'olympic_thruster',
       equip: 'dumbbells',
       loopSec: 2.4,
@@ -5537,7 +5587,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['High Reach', 'Power Slam', 'Sprawl Out', 'Snap Up'],
     focusY: 0.86,
     cameraRadius: 4.5,
-    motion: { family: 'spatial_athletic', kind: 'plyo_med_ball_slam', loopSec: 2.2 },
+    motion: { family: 'old_spatial_athletic', kind: 'plyo_med_ball_slam', loopSec: 2.2 },
   },
   {
     id: 'bodyweight_sprawl_to_tuck_jump',
@@ -5565,7 +5615,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Sprawl', 'Snap Base', 'Tuck Apex', 'Soft Absorb'],
     focusY: 0.88,
     cameraRadius: 4.5,
-    motion: { family: 'spatial_athletic', kind: 'burpee_variant', loopSec: 2.1 },
+    motion: { family: 'old_spatial_athletic', kind: 'burpee_variant', loopSec: 2.1 },
   },
 
   // --- 5C. Battle Ropes & Sled Conditioning (12) ---
@@ -5595,7 +5645,12 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Load Left', 'Arc Over', 'Slam Right', 'Arc Back'],
     focusY: 0.9,
     cameraRadius: 4.6,
-    motion: { family: 'spatial_athletic', kind: 'battle_ropes_variant', variant: 1, loopSec: 1.7 },
+    motion: {
+      family: 'old_spatial_athletic',
+      kind: 'battle_ropes_variant',
+      variant: 1,
+      loopSec: 1.7,
+    },
   },
   {
     id: 'battle_rope_split_stance_waves',
@@ -5628,7 +5683,12 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Split Set', 'Wave L', 'Wave R', 'Sustain'],
     focusY: 0.9,
     cameraRadius: 4.5,
-    motion: { family: 'spatial_athletic', kind: 'battle_ropes_variant', variant: 0, loopSec: 1.5 },
+    motion: {
+      family: 'old_spatial_athletic',
+      kind: 'battle_ropes_variant',
+      variant: 0,
+      loopSec: 1.5,
+    },
   },
   {
     id: 'battle_rope_reverse_lunge_waves',
@@ -5656,7 +5716,12 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Step Back L', 'Wave Sustain', 'Drive Up', 'Step Back R'],
     focusY: 0.88,
     cameraRadius: 4.6,
-    motion: { family: 'spatial_athletic', kind: 'battle_ropes_variant', variant: 0, loopSec: 1.8 },
+    motion: {
+      family: 'old_spatial_athletic',
+      kind: 'battle_ropes_variant',
+      variant: 0,
+      loopSec: 1.8,
+    },
   },
   {
     id: 'battle_rope_single_arm_iso_waves',
@@ -5686,7 +5751,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     focusY: 0.9,
     cameraRadius: 4.5,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'straight_arm_pulldown',
       equip: 'band_mid',
       sideMode: 'right',
@@ -5721,7 +5786,12 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Whip Left', 'Core Brake', 'Whip Right', 'Core Brake'],
     focusY: 0.9,
     cameraRadius: 4.6,
-    motion: { family: 'spatial_athletic', kind: 'battle_ropes_variant', variant: 1, loopSec: 1.6 },
+    motion: {
+      family: 'old_spatial_athletic',
+      kind: 'battle_ropes_variant',
+      variant: 1,
+      loopSec: 1.6,
+    },
   },
   {
     id: 'battle_rope_double_jump_slam',
@@ -5749,7 +5819,12 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Load', 'Jump Lift', 'Violent Slam', 'Absorb'],
     focusY: 0.92,
     cameraRadius: 4.6,
-    motion: { family: 'spatial_athletic', kind: 'battle_ropes_variant', variant: 1, loopSec: 1.9 },
+    motion: {
+      family: 'old_spatial_athletic',
+      kind: 'battle_ropes_variant',
+      variant: 1,
+      loopSec: 1.9,
+    },
   },
   {
     id: 'sled_low_drive_10m_acceleration',
@@ -5777,7 +5852,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['45-Deg Lean', 'Piston Drive L', 'Full Extend', 'Piston Drive R'],
     focusY: 0.9,
     cameraRadius: 4.8,
-    motion: { family: 'spatial_athletic', kind: 'sled_push_turf', loopSec: 1.5 },
+    motion: { family: 'old_spatial_athletic', kind: 'sled_push_turf', loopSec: 1.5 },
   },
   {
     id: 'sled_backward_high_knee_quad_drag',
@@ -5810,7 +5885,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Lean Tension', 'Toe Reach', 'Heel Roll', 'Quad Lock'],
     focusY: 0.92,
     cameraRadius: 4.8,
-    motion: { family: 'spatial_athletic', kind: 'sled_reverse_drag_turf', loopSec: 1.9 },
+    motion: { family: 'old_spatial_athletic', kind: 'sled_reverse_drag_turf', loopSec: 1.9 },
   },
   {
     id: 'sled_lateral_shuffle_pull',
@@ -5839,7 +5914,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Low Base', 'Outside Push', 'Slide Clear', 'Reset Base'],
     focusY: 0.9,
     cameraRadius: 4.8,
-    motion: { family: 'spatial_athletic', kind: 'sled_lateral_drag_turf', loopSec: 1.8 },
+    motion: { family: 'old_spatial_athletic', kind: 'sled_lateral_drag_turf', loopSec: 1.8 },
   },
   {
     id: 'sled_hand_over_hand_rope_pull',
@@ -5867,7 +5942,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Reach L', 'Haul Hip', 'Reach R', 'Haul Hip'],
     focusY: 0.9,
     cameraRadius: 4.7,
-    motion: { family: 'spatial_athletic', kind: 'sled_reverse_drag_turf', loopSec: 1.6 },
+    motion: { family: 'old_spatial_athletic', kind: 'sled_reverse_drag_turf', loopSec: 1.6 },
   },
   {
     id: 'sled_single_arm_row_walk',
@@ -5897,7 +5972,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     focusY: 0.92,
     cameraRadius: 4.8,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'standing_cable_row',
       equip: 'cable_d',
       sideMode: 'alternating',
@@ -5931,7 +6006,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Quick Lean', 'Fast Stride L', 'Cycle', 'Fast Stride R'],
     focusY: 0.92,
     cameraRadius: 4.8,
-    motion: { family: 'spatial_athletic', kind: 'sled_push_turf', loopSec: 1.3 },
+    motion: { family: 'old_spatial_athletic', kind: 'sled_push_turf', loopSec: 1.3 },
   },
 
   // --- 5D. Erg Intervals & Jump-Rope Footwork (20) ---
@@ -5961,7 +6036,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Uphill Plant', 'Glute Push', 'Arm Drive', 'Stride Cycle'],
     focusY: 1.0,
     cameraRadius: 4.6,
-    motion: { family: 'spatial_athletic', kind: 'erg_treadmill', loopSec: 1.5 },
+    motion: { family: 'old_spatial_athletic', kind: 'erg_treadmill', loopSec: 1.5 },
   },
   {
     id: 'treadmill_lactate_threshold_tempo',
@@ -5989,7 +6064,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Midfoot Strike', 'Stance Roll', 'Hip Extend', 'Swing'],
     focusY: 1.0,
     cameraRadius: 4.6,
-    motion: { family: 'spatial_athletic', kind: 'erg_treadmill', loopSec: 1.1 },
+    motion: { family: 'old_spatial_athletic', kind: 'erg_treadmill', loopSec: 1.1 },
   },
   {
     id: 'treadmill_fartlek_surge_intervals',
@@ -6017,7 +6092,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Float Stride', 'Surge Build', 'Fast Turnover', 'Settle'],
     focusY: 1.0,
     cameraRadius: 4.6,
-    motion: { family: 'spatial_athletic', kind: 'erg_treadmill', loopSec: 1.15 },
+    motion: { family: 'old_spatial_athletic', kind: 'erg_treadmill', loopSec: 1.15 },
   },
   {
     id: 'treadmill_thirty_thirty_vo2_sprints',
@@ -6045,7 +6120,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['High Drive', 'Paw Strike', 'Toe Pop', 'Fast Cycle'],
     focusY: 1.0,
     cameraRadius: 4.6,
-    motion: { family: 'spatial_athletic', kind: 'erg_treadmill', loopSec: 0.95 },
+    motion: { family: 'old_spatial_athletic', kind: 'erg_treadmill', loopSec: 0.95 },
   },
   {
     id: 'air_bike_tabata_20_10_sprints',
@@ -6073,7 +6148,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Push-Pull L', 'Stomp Drive', 'Push-Pull R', 'Max RPM'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: { family: 'spatial_athletic', kind: 'erg_air_bike', loopSec: 0.95 },
+    motion: { family: 'old_spatial_athletic', kind: 'erg_air_bike', loopSec: 0.95 },
   },
   {
     id: 'air_bike_legs_only_quad_flush',
@@ -6101,7 +6176,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Top Push', 'Down Drive', 'Bottom Pull', 'Up Return'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: { family: 'spatial_athletic', kind: 'erg_bike', loopSec: 1.1 },
+    motion: { family: 'old_spatial_athletic', kind: 'erg_bike', loopSec: 1.1 },
   },
   {
     id: 'air_bike_zone2_aerobic_ride',
@@ -6129,7 +6204,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Smooth Push', 'Glide', 'Smooth Pull', 'Cycle'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: { family: 'spatial_athletic', kind: 'erg_air_bike', loopSec: 1.5 },
+    motion: { family: 'old_spatial_athletic', kind: 'erg_air_bike', loopSec: 1.5 },
   },
   {
     id: 'stationary_bike_high_cadence_spinups',
@@ -6157,7 +6232,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Wind Up', 'Smooth Circle', 'Peak RPM', 'Spin Easy'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: { family: 'spatial_athletic', kind: 'erg_bike', loopSec: 0.9 },
+    motion: { family: 'old_spatial_athletic', kind: 'erg_bike', loopSec: 0.9 },
   },
   {
     id: 'stationary_bike_heavy_seated_grinder',
@@ -6185,7 +6260,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Heavy Push L', 'Torque Bottom', 'Heavy Push R', 'Torque Bottom'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: { family: 'spatial_athletic', kind: 'erg_bike', loopSec: 1.6 },
+    motion: { family: 'old_spatial_athletic', kind: 'erg_bike', loopSec: 1.6 },
   },
   {
     id: 'rower_2k_race_pace_intervals',
@@ -6213,7 +6288,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Catch', 'Leg Drive', 'Body-Arm Finish', 'Slide Recover'],
     focusY: 0.78,
     cameraRadius: 4.7,
-    motion: { family: 'spatial_athletic', kind: 'erg_rower', loopSec: 1.9 },
+    motion: { family: 'old_spatial_athletic', kind: 'erg_rower', loopSec: 1.9 },
   },
   {
     id: 'rower_low_stroke_power_pulls',
@@ -6241,7 +6316,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Vertical Catch', 'Max Leg Drive', 'Strong Finish', 'Slow Glide'],
     focusY: 0.78,
     cameraRadius: 4.7,
-    motion: { family: 'spatial_athletic', kind: 'erg_rower', loopSec: 2.5 },
+    motion: { family: 'old_spatial_athletic', kind: 'erg_rower', loopSec: 2.5 },
   },
   {
     id: 'rower_250m_anaerobic_sprint_repeats',
@@ -6269,7 +6344,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Fast Catch', 'Explosive Drive', 'Crisp Finish', 'Quick Return'],
     focusY: 0.78,
     cameraRadius: 4.7,
-    motion: { family: 'spatial_athletic', kind: 'erg_rower', loopSec: 1.5 },
+    motion: { family: 'old_spatial_athletic', kind: 'erg_rower', loopSec: 1.5 },
   },
   {
     id: 'skierg_100m_max_power_sprint',
@@ -6298,7 +6373,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Tall Reach', 'Body Drop', 'Hip Crunch', 'Fast Rise'],
     focusY: 0.96,
     cameraRadius: 4.5,
-    motion: { family: 'spatial_athletic', kind: 'erg_ski', loopSec: 1.4 },
+    motion: { family: 'old_spatial_athletic', kind: 'erg_ski', loopSec: 1.4 },
   },
   {
     id: 'skierg_split_stance_pull',
@@ -6327,7 +6402,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Split Reach', 'Lat Anchor', 'Hip Drive', 'Tall Reset'],
     focusY: 0.96,
     cameraRadius: 4.5,
-    motion: { family: 'spatial_athletic', kind: 'erg_ski', loopSec: 1.7 },
+    motion: { family: 'old_spatial_athletic', kind: 'erg_ski', loopSec: 1.7 },
   },
   {
     id: 'skierg_steady_aerobic_endurance',
@@ -6355,7 +6430,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Relaxed Reach', 'Smooth Hinge', 'Pocket Finish', 'Float Up'],
     focusY: 0.96,
     cameraRadius: 4.5,
-    motion: { family: 'spatial_athletic', kind: 'erg_ski', loopSec: 2.0 },
+    motion: { family: 'old_spatial_athletic', kind: 'erg_ski', loopSec: 2.0 },
   },
   {
     id: 'jump_rope_heel_to_toe_shuffle',
@@ -6383,7 +6458,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Hop', 'Heel Tap L', 'Switch', 'Heel Tap R'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: { family: 'spatial_athletic', kind: 'jump_rope_variant', variant: 1, loopSec: 1.0 },
+    motion: { family: 'old_spatial_athletic', kind: 'jump_rope_variant', variant: 1, loopSec: 1.0 },
   },
   {
     id: 'jump_rope_crossover_double_under',
@@ -6412,7 +6487,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     focusY: 0.98,
     cameraRadius: 4.4,
     motion: {
-      family: 'spatial_athletic',
+      family: 'old_spatial_athletic',
       kind: 'jump_rope_variant',
       jumpHeight: 1.25,
       loopSec: 1.1,
@@ -6444,7 +6519,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Swing Left', 'Swing Right', 'Open Loop', 'Jump Clear'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: { family: 'spatial_athletic', kind: 'jump_rope_variant', variant: 1, loopSec: 1.2 },
+    motion: { family: 'old_spatial_athletic', kind: 'jump_rope_variant', variant: 1, loopSec: 1.2 },
   },
   {
     id: 'jump_rope_backward_turn_conditioning',
@@ -6472,7 +6547,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Reverse Whip', 'Over Head', 'Forefoot Pop', 'Rebound'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: { family: 'spatial_athletic', kind: 'jump_rope_variant', variant: 0, loopSec: 1.1 },
+    motion: { family: 'old_spatial_athletic', kind: 'jump_rope_variant', variant: 0, loopSec: 1.1 },
   },
   {
     id: 'jump_rope_running_in_place_sprint',
@@ -6500,7 +6575,12 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Fast L', 'Spin Whip', 'Fast R', 'Spin Whip'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: { family: 'spatial_athletic', kind: 'jump_rope_variant', variant: 1, loopSec: 0.85 },
+    motion: {
+      family: 'old_spatial_athletic',
+      kind: 'jump_rope_variant',
+      variant: 1,
+      loopSec: 0.85,
+    },
   },
 
   // --- 5E. Low-Impact, Joint-Friendly & Chair Cardio Conditioning (8) ---

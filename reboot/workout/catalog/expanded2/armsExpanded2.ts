@@ -152,7 +152,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 0.88,
     cameraRadius: 2.95,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'wrist_reverse_curl',
       equip: 'cable_d',
       sideMode: 'right',
@@ -356,7 +356,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 0.88,
     cameraRadius: 2.95,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'wrist_curl_seated',
       equip: 'cable_d',
       sideMode: 'right',
@@ -625,7 +625,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 0.88,
     cameraRadius: 2.95,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'wrist_pronation_supination',
       equip: 'cable_d',
       sideMode: 'right',
@@ -666,7 +666,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 0.88,
     cameraRadius: 2.95,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'wrist_pronation_supination',
       equip: 'cable_d',
       sideMode: 'right',
@@ -819,7 +819,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 0.88,
     cameraRadius: 2.95,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'wrist_deviation',
       equip: 'cable_d',
       sideMode: 'right',
@@ -856,7 +856,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 0.92,
     cameraRadius: 2.95,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'wrist_deviation',
       equip: 'cable_d',
       sideMode: 'right',
@@ -933,7 +933,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 0.62,
     cameraRadius: 2.95,
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'pushup_kneeling',
       equip: 'none',
       width: 0.24,
@@ -1046,7 +1046,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 1.24,
     cameraRadius: 3.3,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'dead_hang',
       equip: 'none',
       grip: 'pronated',
@@ -1084,7 +1084,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 1.24,
     cameraRadius: 3.3,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'dead_hang',
       equip: 'none',
       grip: 'pronated',
@@ -1121,7 +1121,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 1.24,
     cameraRadius: 3.3,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'dead_hang',
       equip: 'none',
       grip: 'pronated',
@@ -1161,7 +1161,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 1.18,
     cameraRadius: 3.25,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'dead_hang',
       equip: 'none',
       grip: 'pronated',
@@ -1565,7 +1565,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 0.56,
     cameraRadius: 2.9,
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'pushup_kneeling',
       equip: 'none',
       width: 0.24,
@@ -1604,7 +1604,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 0.56,
     cameraRadius: 2.9,
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'pushup_kneeling',
       equip: 'none',
       width: 0.26,
@@ -1643,7 +1643,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 0.56,
     cameraRadius: 2.9,
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'pushup_kneeling',
       equip: 'none',
       width: 0.22,
@@ -1754,7 +1754,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 0.92,
     cameraRadius: 2.95,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_seated',
       equip: 'dumbbell_single',
       sideMode: 'right',
@@ -1795,7 +1795,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 1.02,
     cameraRadius: 3.0,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'tricep_pushdown',
       equip: 'cable_d',
       sideMode: 'right',
@@ -1836,7 +1836,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 1.02,
     cameraRadius: 3.0,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_standing',
       equip: 'cable_d',
       sideMode: 'right',
@@ -1875,7 +1875,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 1.02,
     cameraRadius: 3.0,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_standing',
       equip: 'band_floor',
       sideMode: 'right',
@@ -1918,7 +1918,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 1.02,
     cameraRadius: 3.0,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'tricep_pushdown',
       equip: 'band_high',
       sideMode: 'right',
@@ -2105,7 +2105,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 1.24,
     cameraRadius: 3.3,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'dead_hang',
       equip: 'none',
       grip: 'pronated',
@@ -2145,7 +2145,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 1.08,
     cameraRadius: 3.15,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_rings',
       equip: 'rings',
       grip: 'supinated',
@@ -2184,7 +2184,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 1.08,
     cameraRadius: 3.15,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_rings',
       equip: 'rings',
       grip: 'supinated',
@@ -2223,7 +2223,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 1.08,
     cameraRadius: 3.15,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'tricep_ring_ext',
       equip: 'rings',
       grip: 'neutral',
@@ -2262,7 +2262,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 1.04,
     cameraRadius: 3.2,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'tricep_ring_ext',
       equip: 'rings',
       grip: 'neutral',
@@ -2301,7 +2301,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 1.08,
     cameraRadius: 3.15,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'tricep_ring_ext',
       equip: 'rings',
       grip: 'supinated',
@@ -2341,7 +2341,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 1.24,
     cameraRadius: 3.25,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'pull_up',
       equip: 'rings',
       grip: 'supinated',
@@ -2376,7 +2376,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 1.08,
     cameraRadius: 3.15,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_rings',
       equip: 'rings',
       grip: 'supinated',
@@ -2446,7 +2446,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 1.08,
     cameraRadius: 3.15,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_rings',
       equip: 'rings',
       grip: 'neutral',
@@ -2481,7 +2481,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 1.08,
     cameraRadius: 3.15,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_rings',
       equip: 'rings',
       grip: 'pronated',
@@ -2516,7 +2516,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 1.24,
     cameraRadius: 3.3,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'pull_up',
       equip: 'rings',
       grip: 'supinated',
@@ -2557,7 +2557,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 0.88,
     cameraRadius: 3.1,
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'pushup_incline',
       equip: 'none',
       width: 0.22,
@@ -2596,7 +2596,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 0.68,
     cameraRadius: 3.1,
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'pushup_parallettes',
       equip: 'none',
       width: 0.24,
@@ -2669,7 +2669,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 0.66,
     cameraRadius: 3.1,
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'pushup_parallettes',
       equip: 'none',
       width: 0.24,
@@ -2710,7 +2710,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 1.18,
     cameraRadius: 3.25,
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'dip_bars',
       equip: 'none',
       isHold: true,
@@ -2783,7 +2783,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 0.66,
     cameraRadius: 3.1,
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'planche_lean',
       equip: 'none',
       width: 0.26,
@@ -2824,7 +2824,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 0.68,
     cameraRadius: 3.1,
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'pushup_parallettes',
       equip: 'none',
       width: 0.24,
@@ -2866,7 +2866,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 1.08,
     cameraRadius: 3.15,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_rings',
       equip: 'rings',
       grip: 'supinated',
@@ -2902,7 +2902,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 1.08,
     cameraRadius: 3.15,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_rings',
       equip: 'rings',
       grip: 'neutral',
@@ -2937,7 +2937,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 0.92,
     cameraRadius: 3.15,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'inverted_row',
       equip: 'none',
       grip: 'neutral',
@@ -2973,7 +2973,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 1.24,
     cameraRadius: 3.3,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'pull_up',
       equip: 'none',
       grip: 'neutral',
@@ -3012,7 +3012,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 0.92,
     cameraRadius: 2.95,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_seated',
       equip: 'dumbbells',
       grip: 'supinated',
@@ -3047,7 +3047,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 1.05,
     cameraRadius: 3.05,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_standing',
       equip: 'kettlebell_goblet',
       grip: 'supinated',
@@ -3082,7 +3082,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 0.96,
     cameraRadius: 3.05,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_incline',
       equip: 'dumbbell_single',
       grip: 'supinated',
@@ -3121,7 +3121,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 1.08,
     cameraRadius: 3.2,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_high_cable',
       equip: 'crossover',
       sideMode: 'alternating',
@@ -3157,7 +3157,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 1.08,
     cameraRadius: 3.2,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_high_cable',
       equip: 'crossover',
       grip: 'neutral',
@@ -3198,7 +3198,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 1.05,
     cameraRadius: 3.1,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_bayesian',
       equip: 'cable_d',
       sideMode: 'right',
@@ -3239,7 +3239,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 1.05,
     cameraRadius: 3.1,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_bayesian',
       equip: 'cable_d',
       sideMode: 'right',
@@ -3279,7 +3279,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 0.96,
     cameraRadius: 3.1,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_incline',
       equip: 'cable_bar',
       grip: 'supinated',
@@ -3319,7 +3319,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 1.05,
     cameraRadius: 3.1,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_bayesian',
       equip: 'band_mid',
       sideMode: 'right',
@@ -3355,7 +3355,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 1.05,
     cameraRadius: 3.05,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_standing',
       equip: 'ez_bar',
       grip: 'supinated',
@@ -3392,7 +3392,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 0.92,
     cameraRadius: 2.95,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_seated',
       equip: 'dumbbells',
       grip: 'supinated',
@@ -3427,7 +3427,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 0.94,
     cameraRadius: 2.95,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_preacher',
       equip: 'dumbbells',
       grip: 'supinated',
@@ -3462,7 +3462,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 1.05,
     cameraRadius: 3.1,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_standing',
       equip: 'crossover',
       grip: 'supinated',
@@ -3498,7 +3498,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 1.05,
     cameraRadius: 3.05,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_standing',
       equip: 'kettlebell_goblet',
       grip: 'neutral',
@@ -3538,7 +3538,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 1.05,
     cameraRadius: 3.05,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_standing',
       equip: 'kettlebell_single',
       sideMode: 'right',
@@ -3574,7 +3574,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 1.05,
     cameraRadius: 3.1,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_standing',
       equip: 'sandbag',
       grip: 'neutral',
@@ -3613,7 +3613,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 0.78,
     cameraRadius: 3.1,
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'flat_bench',
       equip: 'barbell',
       grip: 'pronated',
@@ -3653,7 +3653,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 0.78,
     cameraRadius: 3.1,
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'flat_bench',
       equip: 'ez_bar',
       grip: 'pronated',
@@ -3690,7 +3690,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 0.78,
     cameraRadius: 3.15,
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'pullover',
       equip: 'dumbbell_single',
       grip: 'neutral',
@@ -3726,7 +3726,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 0.78,
     cameraRadius: 3.15,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'tricep_skull_crusher',
       equip: 'ez_bar',
       grip: 'pronated',
@@ -3761,7 +3761,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 0.78,
     cameraRadius: 3.15,
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'pullover',
       equip: 'kettlebell_goblet',
       grip: 'neutral',
@@ -3800,7 +3800,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 0.78,
     cameraRadius: 3.15,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'tricep_skull_crusher',
       equip: 'cable_rope',
       grip: 'neutral',
@@ -3840,7 +3840,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 0.94,
     cameraRadius: 3.1,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'tricep_incline_ext',
       equip: 'dumbbells',
       grip: 'neutral',
@@ -3879,7 +3879,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 0.56,
     cameraRadius: 3.05,
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'floor_supine',
       equip: 'dumbbells',
       grip: 'neutral',
@@ -3918,7 +3918,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 0.78,
     cameraRadius: 3.1,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'tricep_skull_crusher',
       equip: 'kettlebell_dual',
       grip: 'neutral',
@@ -3958,7 +3958,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 1.08,
     cameraRadius: 3.15,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'tricep_overhead_standing',
       equip: 'cable_d',
       sideMode: 'right',
@@ -4001,7 +4001,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 1.04,
     cameraRadius: 3.1,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'tricep_pushdown',
       equip: 'cable_d',
       sideMode: 'right',
@@ -4081,7 +4081,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 1.04,
     cameraRadius: 3.05,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'tricep_pushdown',
       equip: 'cable_bar',
       grip: 'supinated',
@@ -4120,7 +4120,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 1.04,
     cameraRadius: 3.1,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'tricep_pushdown',
       equip: 'cable_rope',
       grip: 'neutral',
@@ -4159,7 +4159,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 0.94,
     cameraRadius: 3.1,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'tricep_incline_ext',
       equip: 'cable_bar',
       grip: 'pronated',
@@ -4196,7 +4196,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 0.78,
     cameraRadius: 3.1,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'tricep_skull_crusher',
       equip: 'dumbbell_single',
       sideMode: 'right',
@@ -4237,7 +4237,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 0.78,
     cameraRadius: 3.15,
     motion: {
-      family: 'push',
+      family: 'old_push',
       posture: 'flat_bench',
       equip: 'barbell',
       grip: 'pronated',
@@ -4278,7 +4278,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 1.04,
     cameraRadius: 3.05,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'tricep_pushdown',
       equip: 'band_high',
       sideMode: 'right',
@@ -4356,7 +4356,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 0.9,
     cameraRadius: 2.95,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_seated',
       equip: 'band_floor',
       sideMode: 'alternating',
@@ -4397,7 +4397,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 0.9,
     cameraRadius: 2.95,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_seated',
       equip: 'band_floor',
       sideMode: 'right',
@@ -4437,7 +4437,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 0.9,
     cameraRadius: 2.95,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_seated',
       equip: 'band_floor',
       grip: 'supinated',
@@ -4476,7 +4476,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 0.96,
     cameraRadius: 3.0,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'tricep_overhead_seated',
       equip: 'band_floor',
       grip: 'neutral',
@@ -4517,7 +4517,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 0.96,
     cameraRadius: 3.0,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'tricep_overhead_seated',
       equip: 'band_floor',
       sideMode: 'right',
@@ -4636,7 +4636,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 0.88,
     cameraRadius: 2.9,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'wrist_curl_seated',
       equip: 'dowel',
       grip: 'pronated',
@@ -4675,7 +4675,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 0.88,
     cameraRadius: 2.9,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'wrist_reverse_curl',
       equip: 'dowel',
       grip: 'pronated',
@@ -4791,7 +4791,7 @@ export const ARMS_EXPANDED2_SPECS = [
     focusY: 0.9,
     cameraRadius: 2.95,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'curl_seated',
       equip: 'band_floor',
       grip: 'supinated',

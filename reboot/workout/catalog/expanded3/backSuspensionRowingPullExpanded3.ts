@@ -34,7 +34,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.85,
     cameraRadius: 3.35,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'ring_row',
       equip: 'rings',
       grip: 'neutral',
@@ -72,7 +72,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.85,
     cameraRadius: 3.35,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'ring_row',
       equip: 'rings',
       grip: 'neutral',
@@ -111,7 +111,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.88,
     cameraRadius: 3.35,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'ring_row',
       equip: 'rings',
       grip: 'pronated',
@@ -149,7 +149,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.85,
     cameraRadius: 3.35,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'ring_row',
       equip: 'rings',
       grip: 'supinated',
@@ -188,7 +188,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.85,
     cameraRadius: 3.35,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'ring_row',
       equip: 'rings',
       grip: 'supinated',
@@ -226,7 +226,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.86,
     cameraRadius: 3.35,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'ring_row',
       equip: 'rings',
       grip: 'pronated',
@@ -264,7 +264,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.85,
     cameraRadius: 3.35,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'ring_row',
       equip: 'rings',
       grip: 'neutral',
@@ -302,7 +302,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.82,
     cameraRadius: 3.4,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'ring_row',
       equip: 'rings',
       grip: 'neutral',
@@ -340,7 +340,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.85,
     cameraRadius: 3.35,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'ring_row',
       equip: 'rings',
       grip: 'neutral',
@@ -378,7 +378,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.86,
     cameraRadius: 3.35,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'ring_row',
       equip: 'rings',
       grip: 'neutral',
@@ -1016,7 +1016,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.85,
     cameraRadius: 3.35,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'ring_row',
       equip: 'rings',
       grip: 'neutral',
@@ -1055,7 +1055,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 1.52,
     cameraRadius: 3.4,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'dead_hang',
       equip: 'none',
       width: 0.36,
@@ -1092,7 +1092,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 1.52,
     cameraRadius: 3.4,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'pull_up',
       equip: 'none',
       width: 0.46,
@@ -1129,7 +1129,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 1.5,
     cameraRadius: 3.4,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'pull_up',
       equip: 'none',
       width: 0.34,
@@ -1167,7 +1167,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 1.48,
     cameraRadius: 3.4,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'pull_up',
       equip: 'none',
       width: 0.34,
@@ -1205,7 +1205,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 1.55,
     cameraRadius: 3.4,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'pull_up',
       equip: 'none',
       width: 0.38,
@@ -1242,7 +1242,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 1.52,
     cameraRadius: 3.4,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'pull_up',
       equip: 'rings',
       width: 0.32,
@@ -1279,7 +1279,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 1.52,
     cameraRadius: 3.4,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'dead_hang',
       equip: 'rings',
       width: 0.3,
@@ -1317,7 +1317,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 1.54,
     cameraRadius: 3.4,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'pull_up',
       equip: 'rings',
       width: 0.3,
@@ -1359,7 +1359,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 1.08,
     cameraRadius: 3.35,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'lat_pulldown',
       equip: 'cable_d',
       sideMode: 'left',
@@ -1399,7 +1399,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.92,
     cameraRadius: 3.3,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'half_kneeling_row',
       equip: 'cable_d',
       sideMode: 'left',
@@ -1440,7 +1440,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.92,
     cameraRadius: 3.3,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'seated_cable_row',
       equip: 'cable_d',
       sideMode: 'right',
@@ -1480,7 +1480,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 1.08,
     cameraRadius: 3.35,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'lat_pulldown',
       equip: 'crossover',
       grip: 'neutral',
@@ -1518,7 +1518,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.92,
     cameraRadius: 3.3,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'seated_cable_row',
       equip: 'crossover',
       grip: 'neutral',
@@ -1557,7 +1557,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.94,
     cameraRadius: 3.3,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'seated_cable_row',
       equip: 'cable_d',
       sideMode: 'left',
@@ -1597,7 +1597,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.92,
     cameraRadius: 3.3,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'seated_cable_row',
       equip: 'crossover',
       sideMode: 'alternating',
@@ -1636,7 +1636,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 1.08,
     cameraRadius: 3.35,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'lat_pulldown',
       equip: 'crossover',
       grip: 'pronated',
@@ -1675,7 +1675,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 1.08,
     cameraRadius: 3.35,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'lat_pulldown',
       equip: 'cable_d',
       sideMode: 'left',
@@ -1714,7 +1714,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.96,
     cameraRadius: 3.3,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'kneeling_pulldown',
       equip: 'crossover',
       grip: 'pronated',
@@ -1753,7 +1753,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 1.06,
     cameraRadius: 3.35,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'lat_pulldown',
       equip: 'cable_d',
       sideMode: 'right',
@@ -1794,7 +1794,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 1.08,
     cameraRadius: 3.35,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'lat_pulldown',
       equip: 'crossover',
       grip: 'neutral',
@@ -1833,7 +1833,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.94,
     cameraRadius: 3.3,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'half_kneeling_row',
       equip: 'cable_d',
       sideMode: 'left',
@@ -1873,7 +1873,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.98,
     cameraRadius: 3.35,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'standing_cable_row',
       equip: 'cable_d',
       sideMode: 'left',
@@ -1914,7 +1914,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 1.02,
     cameraRadius: 3.35,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'straight_arm_pulldown',
       equip: 'crossover',
       width: 0.34,
@@ -1952,7 +1952,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 1.02,
     cameraRadius: 3.35,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'straight_arm_pulldown',
       equip: 'cable_d',
       sideMode: 'left',
@@ -1990,7 +1990,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.96,
     cameraRadius: 3.3,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'kneeling_pulldown',
       equip: 'cable_rope',
       width: 0.26,
@@ -2028,7 +2028,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.92,
     cameraRadius: 3.3,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'seated_cable_row',
       equip: 'cable_d',
       sideMode: 'right',
@@ -2070,7 +2070,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.92,
     cameraRadius: 3.3,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'seated_cable_row',
       equip: 'cable_d',
       sideMode: 'left',
@@ -2110,7 +2110,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.88,
     cameraRadius: 3.3,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'chest_supported_incline_row',
       equip: 'dumbbells',
       grip: 'pronated',
@@ -2149,7 +2149,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.88,
     cameraRadius: 3.3,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'chest_supported_incline_row',
       equip: 'barbell',
       grip: 'pronated',
@@ -2187,7 +2187,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.88,
     cameraRadius: 3.3,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'chest_supported_incline_row',
       equip: 'kettlebell_dual',
       width: 0.38,
@@ -2224,7 +2224,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.92,
     cameraRadius: 3.3,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'seated_cable_row',
       equip: 'cable_v',
       grip: 'neutral',
@@ -2262,7 +2262,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.94,
     cameraRadius: 3.3,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'half_kneeling_row',
       equip: 'cable_rope',
       width: 0.26,
@@ -2300,7 +2300,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 1.02,
     cameraRadius: 3.35,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'shrug',
       equip: 'crossover',
       width: 0.38,
@@ -2338,7 +2338,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 1.0,
     cameraRadius: 3.35,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'shrug',
       equip: 'cable_d',
       sideMode: 'left',
@@ -2376,7 +2376,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 1.05,
     cameraRadius: 3.35,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'face_pull',
       equip: 'crossover',
       rom: 0.95,
@@ -2412,7 +2412,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 1.06,
     cameraRadius: 3.35,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'face_pull',
       equip: 'cable_rope',
       rom: 0.95,
@@ -2448,7 +2448,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.9,
     cameraRadius: 3.3,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'delt_rear_fly_incline',
       equip: 'dumbbells',
       rom: 0.88,
@@ -2521,7 +2521,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 1.06,
     cameraRadius: 3.35,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'face_pull',
       equip: 'crossover',
       isHold: true,
@@ -2557,7 +2557,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.94,
     cameraRadius: 3.3,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'seated_cable_row',
       equip: 'cable_bar',
       grip: 'pronated',
@@ -2596,7 +2596,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.98,
     cameraRadius: 3.3,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'machine_row',
       equip: 'none',
       pullHeightBias: 0.09,
@@ -2633,7 +2633,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 1.0,
     cameraRadius: 3.35,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'standing_cable_row',
       equip: 'crossover',
       width: 0.38,
@@ -2671,7 +2671,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.94,
     cameraRadius: 3.3,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'half_kneeling_row',
       equip: 'cable_rope',
       width: 0.28,
@@ -2710,7 +2710,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.35,
     cameraRadius: 3.25,
     motion: {
-      family: 'arm_iso',
+      family: 'old_arm_iso',
       posture: 'delt_prone_ytwi',
       equip: 'dumbbells',
       raisePlane: 'W',
@@ -2747,7 +2747,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 1.1,
     cameraRadius: 3.35,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'lat_pulldown',
       equip: 'cable_bar',
       grip: 'pronated',
@@ -2787,7 +2787,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.92,
     cameraRadius: 3.3,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'seated_cable_row',
       equip: 'cable_v',
       grip: 'neutral',
@@ -2826,7 +2826,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.95,
     cameraRadius: 3.3,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'machine_row',
       equip: 'none',
       pullHeightBias: -0.08,
@@ -2863,7 +2863,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.96,
     cameraRadius: 3.3,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'machine_row',
       equip: 'none',
       pullHeightBias: 0,
@@ -2900,7 +2900,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.98,
     cameraRadius: 3.3,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'machine_row',
       equip: 'none',
       pullHeightBias: 0.1,
@@ -2938,7 +2938,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.96,
     cameraRadius: 3.3,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'machine_row',
       equip: 'none',
       sideMode: 'alternating',
@@ -2979,7 +2979,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.76,
     cameraRadius: 3.35,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'seal_row',
       equip: 'barbell',
       grip: 'pronated',
@@ -3018,7 +3018,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.76,
     cameraRadius: 3.35,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'seal_row',
       equip: 'ez_bar',
       grip: 'supinated',
@@ -3057,7 +3057,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.76,
     cameraRadius: 3.35,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'seal_row',
       equip: 'dumbbells',
       grip: 'neutral',
@@ -3096,7 +3096,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.76,
     cameraRadius: 3.35,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'seal_row',
       equip: 'dumbbells',
       grip: 'neutral',
@@ -3136,7 +3136,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.76,
     cameraRadius: 3.35,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'seal_row',
       equip: 'dumbbell_single',
       grip: 'neutral',
@@ -3176,7 +3176,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.76,
     cameraRadius: 3.35,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'seal_row',
       equip: 'kettlebell_dual',
       sideMode: 'alternating',
@@ -3216,7 +3216,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.96,
     cameraRadius: 3.35,
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       posture: 'hinge_rdl',
       equip: 'barbell',
       rom: 0.5,
@@ -3252,7 +3252,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 1.02,
     cameraRadius: 3.35,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'shrug',
       equip: 'barbell',
       width: 0.52,
@@ -3290,7 +3290,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 1.02,
     cameraRadius: 3.35,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'shrug',
       equip: 'barbell',
       width: 0.52,
@@ -3327,7 +3327,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.98,
     cameraRadius: 3.4,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'bent_over_row',
       equip: 'barbell',
       grip: 'pronated',
@@ -3366,7 +3366,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 1.02,
     cameraRadius: 3.4,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'shrug',
       equip: 'barbell',
       width: 0.54,
@@ -3403,7 +3403,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.92,
     cameraRadius: 3.4,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'bent_over_row',
       equip: 'barbell',
       grip: 'pronated',
@@ -3443,7 +3443,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.96,
     cameraRadius: 3.4,
     motion: {
-      family: 'lower',
+      family: 'old_lower',
       posture: 'hinge_rdl',
       equip: 'trap_bar',
       rom: 0.52,
@@ -3479,7 +3479,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.88,
     cameraRadius: 3.35,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'bent_over_row',
       equip: 'barbell',
       grip: 'pronated',
@@ -3519,7 +3519,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.9,
     cameraRadius: 3.35,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'bent_over_row',
       equip: 'barbell',
       grip: 'pronated',
@@ -3558,7 +3558,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.94,
     cameraRadius: 3.35,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'bent_over_row',
       equip: 'barbell',
       grip: 'pronated',
@@ -3597,7 +3597,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.94,
     cameraRadius: 3.35,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'bent_over_row',
       equip: 'barbell',
       grip: 'supinated',
@@ -3638,7 +3638,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.88,
     cameraRadius: 3.35,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'bent_over_row',
       equip: 'dumbbell_single',
       grip: 'pronated',
@@ -3681,7 +3681,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.88,
     cameraRadius: 3.4,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'bent_over_row',
       equip: 'landmine',
       sideMode: 'right',
@@ -3723,7 +3723,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.88,
     cameraRadius: 3.4,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'bent_over_row',
       equip: 'landmine',
       sideMode: 'right',
@@ -3762,7 +3762,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.88,
     cameraRadius: 3.35,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'bent_over_row',
       equip: 'barbell',
       grip: 'pronated',
@@ -3801,7 +3801,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.86,
     cameraRadius: 3.35,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'bent_over_row',
       equip: 'barbell',
       grip: 'pronated',
@@ -3841,7 +3841,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.76,
     cameraRadius: 3.35,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'seal_row',
       equip: 'barbell',
       grip: 'pronated',
@@ -3879,7 +3879,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.88,
     cameraRadius: 3.35,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'bent_over_row',
       equip: 'sandbag',
       width: 0.34,
@@ -4156,7 +4156,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 1.02,
     cameraRadius: 3.35,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'straight_arm_pulldown',
       equip: 'cable_d',
       sideMode: 'left',
@@ -4194,7 +4194,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 0.92,
     cameraRadius: 3.3,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'seated_cable_row',
       equip: 'cable_bar',
       grip: 'pronated',
@@ -4389,7 +4389,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     focusY: 1.0,
     cameraRadius: 3.35,
     motion: {
-      family: 'pull',
+      family: 'old_pull',
       posture: 'standing_cable_row',
       equip: 'cable_d',
       sideMode: 'right',
