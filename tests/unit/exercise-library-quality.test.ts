@@ -142,6 +142,8 @@ describe('workout exercise library quality, athleticism & 3D biomechanical fidel
         ) {
           mirroredFeet = false;
         }
+        // A planted wide stance (side-to-side lunge) works one leg by moving the hips over it.
+        if (Math.abs(pose.pelvis.x) > 0.12) mirroredFeet = false;
       }
 
       const name = exercise.name;
