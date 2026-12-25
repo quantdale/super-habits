@@ -201,6 +201,8 @@ describe('workout exercise library quality, athleticism & 3D biomechanical fidel
         exercise.equipment === 'barbell' &&
         !eq.barbell.visible &&
         !eq.built.smithRack?.root.visible &&
+        !eq.built.camberedBar?.root.visible &&
+        !(eq.built.pressKit?.root.visible && eq.built.pressKit.camberBar.visible) &&
         !hasPlateVisible
       ) {
         missingPropIssues.push(`${exercise.id}: missing barbell`);
