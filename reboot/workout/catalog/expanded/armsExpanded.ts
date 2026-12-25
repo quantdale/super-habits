@@ -2189,16 +2189,15 @@ export const ARMS_EXPANDED_SPECS = [
     commonMistake:
       'Rowing the chest to the bar with back muscles instead of isolating elbow flexion.',
     phaseLabels: ['LOWER RIGID', 'STRAIGHT HANG', 'INVERTED CURL', 'BAR PEAK'],
-    focusY: 0.85,
-    cameraRadius: 3.45,
+    focusY: 0.7,
+    cameraRadius: 3.8,
     motion: {
       family: 'pull',
       posture: 'inverted_row',
       equip: 'none',
       grip: 'supinated',
-      width: 0.24,
-      rom: 0.95,
-      archetype: 'strength_controlled',
+      width: 0.22,
+      style: 'curl',
     },
   },
   {

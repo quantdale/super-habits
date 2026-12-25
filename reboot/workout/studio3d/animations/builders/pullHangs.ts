@@ -44,9 +44,14 @@ function pelvisYAt(span: number, handX: number, dz: number, lift: number): numbe
  * Hangs the rings from a tall frame and turns each one with its hand: 0 palms away, 1 palms
  * facing each other, 2 palms back.
  */
-function hangRings(eq: EquipmentSet, pose: RigPose, turn: number, anchorX: number) {
+export function hangRings(
+  eq: EquipmentSet,
+  pose: RigPose,
+  turn: number,
+  anchorX: number,
+  k = RING_FRAME_STRETCH,
+) {
   const rings = eq.use('gymRings');
-  const k = RING_FRAME_STRETCH;
   rings.root.scale.set(1, k, 1);
   for (const side of ['L', 'R'] as const) {
     const s = side === 'L' ? 1 : -1;
@@ -71,7 +76,7 @@ function hangRings(eq: EquipmentSet, pose: RigPose, turn: number, anchorX: numbe
 }
 
 /** Curls the wrists over the bar so the heel of the hand, not the fingers, carries the weight. */
-function hookWrists(pose: RigPose, curl: THREE.Vector3) {
+export function hookWrists(pose: RigPose, curl: THREE.Vector3) {
   const over = curl.clone().normalize();
   const bar = { L: pose.handL.clone(), R: pose.handR.clone() };
   for (const side of ['L', 'R'] as const) {

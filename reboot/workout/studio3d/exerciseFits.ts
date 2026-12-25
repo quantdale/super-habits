@@ -1003,6 +1003,10 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     footL: [0, 0.06, 0.015],
     footR: [0, 0.06, 0.015],
   },
+  archer_inverted_row: {
+    elbowL: [0, 0.53, 0],
+    elbowR: [0, 0.53, 0],
+  },
   incline_bench_db_shrug: {
     footL: [0.045, 0.06, 0],
     footR: [-0.045, 0.06, 0],
@@ -1024,6 +1028,37 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   kelso_machine_shrug: {
     footL: [0, 0.06, 0.015],
     footR: [0, 0.06, 0.015],
+  },
+  weighted_45_back_extension: {
+    pelvis: [0, 0.015, 0],
+    footL: [0, 0, 0.015],
+    footR: [0, 0, 0.015],
+  },
+  barbell_45_back_extension: {
+    pelvis: [0, 0.015, 0],
+    footL: [0, 0, 0.015],
+    footR: [0, 0, 0.015],
+  },
+  single_leg_back_extension: {
+    elbowR: [-0.3, 0, 0],
+    chest: [0, 0.015, 0],
+    pelvis: [0, 0.008, 0],
+    footL: [0, 0, 0.015],
+  },
+  isometric_back_extension_hold: {
+    elbowL: [-0.23, 0, 0],
+    footL: [0, 0, 0.015],
+    footR: [0, 0, 0.015],
+  },
+  rounded_upper_back_erector_ext: {
+    footL: [0, 0, 0.015],
+    footR: [0, 0, 0.015],
+  },
+  banded_45_back_extension: {
+    chest: [0, 0.001, 0.045],
+    pelvis: [0, 0.001, 0.03],
+    footL: [0, 0, 0.016],
+    footR: [0, 0, 0.016],
   },
   isometric_row_mid_range_hold: {
     pelvis: [0, 0.025, 0.011],
