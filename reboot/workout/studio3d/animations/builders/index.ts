@@ -99,11 +99,5 @@ export function defaultLoopSecondsFor(spec: MotionBuilderSpec): number | undefin
   if (spec.family === 'core_carry') {
     if (spec.posture.startsWith('carry_') || spec.posture.startsWith('crawl_')) return 1.8;
   }
-  if (
-    spec.family === 'lower' &&
-    (spec.posture === 'lunge_walking_turf' || spec.posture === 'monster_walk_turf')
-  ) {
-    return 2.4;
-  }
   return undefined;
 }

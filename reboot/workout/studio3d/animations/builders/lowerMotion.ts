@@ -2,10 +2,6 @@ import type { ExerciseEvaluator } from '@/reboot/workout/studio3d/poseHelpers';
 import type { Side } from '@/reboot/workout/studio3d/rigTypes';
 import type { LowerLoad } from '@/reboot/workout/studio3d/animations/builders/lower/loads';
 import {
-  createLegacyEvaluator,
-  type LegacySpec,
-} from '@/reboot/workout/studio3d/animations/builders/lower/legacy';
-import {
   evalCableBeltSquat,
   evalLandmineHang,
   evalSpanishSquat,
@@ -64,7 +60,6 @@ import {
   evalSeatedLegCurl,
   evalSledCalfPress,
 } from '@/reboot/workout/studio3d/animations/builders/lower/machines';
-
 import {
   evalBandWalk,
   evalKickback,
@@ -72,7 +67,6 @@ import {
   evalStandingAbduction,
   evalStandingAdduction,
 } from '@/reboot/workout/studio3d/animations/builders/lower/hipIso';
-
 import {
   evalCalfRaise,
   evalDonkeyCalfRaise,
@@ -214,10 +208,9 @@ export type LowerSpec = {
   barBands?: boolean;
 };
 
-export type LowerMotionSpec = LowerSpec | LegacySpec;
+export type LowerMotionSpec = LowerSpec;
 
 export function createLowerEvaluator(spec: LowerMotionSpec): ExerciseEvaluator {
-  const evaluate = EVALUATORS[spec.posture as LowerPosture];
-  if (!evaluate) return createLegacyEvaluator(spec as LegacySpec);
-  return (ctx) => evaluate(spec as LowerSpec, ctx);
+  const evaluate = EVALUATORS[spec.posture];
+  return (ctx) => evaluate(spec, ctx);
 }

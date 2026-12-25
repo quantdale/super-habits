@@ -1379,8 +1379,8 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     elbowR: [-0.9, 0.3, 0],
   },
   assisted_banded_nordic_curl: {
-    pelvis: [0, 0.038, 0.06],
-    chest: [0, 0.053, 0.053],
+    pelvis: [0, 0.03, 0.045],
+    chest: [0, 0.045, 0.045],
     footL: [0, 0, 0.045],
     footR: [0, 0, 0.045],
   },

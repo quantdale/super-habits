@@ -79,8 +79,8 @@ export function evalNordicCurl(spec: LowerSpec, ctx: ExerciseAnimContext) {
     // High anchor behind, band under the arms and across the front of the chest.
     eq.pullupRig.visible = true;
     eq.pullupRig.position.z = -1.05;
-    const bar = (s: number) => v(s * 0.12, 2.2, -1.05);
-    const chest = (s: number) => onChest(pose, s * 0.125, -0.09, 0.125);
+    const bar = (s: number) => v(s * 0.24, 2.2, -1.05);
+    const chest = (s: number) => onChest(pose, s * 0.15, -0.11, 0.13);
     bandThrough(eq, [bar(1), chest(1), chest(-1), bar(-1)]);
   }
   return { pose, phaseIndex: ctx.phaseIndex, contraction01: depth, cycle01: t };
