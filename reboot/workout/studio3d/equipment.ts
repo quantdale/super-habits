@@ -102,6 +102,24 @@ import {
   type WoodBlocksProp,
   type YogaBlockProp,
 } from '@/reboot/workout/studio3d/equipmentProps';
+import {
+  buildBandPost,
+  buildBarTowels,
+  buildCamberedBar,
+  buildDipBelt,
+  buildLandmineRowBars,
+  buildPullAssist,
+  buildPulldownMachine,
+  buildWideNeutralBar,
+  type BandPostProp,
+  type CamberedBarProp,
+  type LandmineRowBarsProp,
+  type BarTowelsProp,
+  type DipBeltProp,
+  type PullAssistStation,
+  type PulldownMachineStation,
+  type WideNeutralBarProp,
+} from '@/reboot/workout/studio3d/equipmentPullProps';
 
 /** Where the hips rest on `inclineBench`; its low and high settings turn about this point. */
 export const INCLINE_HIP = { y: 0.472, z: 0.145 } as const;
@@ -154,6 +172,14 @@ export type LazyStations = {
   sandbag: SandbagProp;
   woodBlocks: WoodBlocksProp;
   pressKit: PressKitProp;
+  pullAssist: PullAssistStation;
+  barTowels: BarTowelsProp;
+  dipBelt: DipBeltProp;
+  camberedBar: CamberedBarProp;
+  landmineRowBars: LandmineRowBarsProp;
+  wideNeutralBar: WideNeutralBarProp;
+  bandPost: BandPostProp;
+  pulldownMachine: PulldownMachineStation;
 };
 
 export type LazyStationKey = keyof LazyStations;
@@ -272,6 +298,14 @@ const ALL_LAZY_KEYS: readonly LazyStationKey[] = [
   'sandbag',
   'woodBlocks',
   'pressKit',
+  'pullAssist',
+  'barTowels',
+  'dipBelt',
+  'camberedBar',
+  'landmineRowBars',
+  'wideNeutralBar',
+  'bandPost',
+  'pulldownMachine',
 ];
 
 function createLazyStation<K extends LazyStationKey>(
@@ -370,6 +404,22 @@ function createLazyStation<K extends LazyStationKey>(
       return buildWoodBlocks(m) as LazyStations[K];
     case 'pressKit':
       return buildPressKit(m) as LazyStations[K];
+    case 'pullAssist':
+      return buildPullAssist(m) as LazyStations[K];
+    case 'barTowels':
+      return buildBarTowels(m) as LazyStations[K];
+    case 'dipBelt':
+      return buildDipBelt(m) as LazyStations[K];
+    case 'camberedBar':
+      return buildCamberedBar(m) as LazyStations[K];
+    case 'landmineRowBars':
+      return buildLandmineRowBars(m) as LazyStations[K];
+    case 'wideNeutralBar':
+      return buildWideNeutralBar(m) as LazyStations[K];
+    case 'bandPost':
+      return buildBandPost(m) as LazyStations[K];
+    case 'pulldownMachine':
+      return buildPulldownMachine(m) as LazyStations[K];
   }
 }
 

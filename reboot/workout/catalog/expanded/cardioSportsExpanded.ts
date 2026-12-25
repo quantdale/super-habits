@@ -6887,7 +6887,7 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
   {
     id: 'climbing_lock_off_pull_conditioning',
     name: 'Climbing Lock-Off Pull Conditioning',
-    aliases: ['climbing lock-offs', '90-degree bar lock-off', 'bouldering pull lock-off'],
+    aliases: ['90-degree bar lock-off', 'bouldering pull lock-off'],
     bodyPart: 'cardio',
     equipment: 'pull-up bar',
     trainingStyle: 'Conditioning',
@@ -6901,22 +6901,25 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     description:
       'Climbing-specific pull-up conditioning pausing solidly in strict 90-degree and top-chest lock-offs with crisp scapular depression to build wall-move stability and forearm stamina.',
     formCues: [
-      'Pull cleanly above the bar and pause motionless with shoulders packed away from ears.',
+      'Pull until your chin is over the bar and pause motionless with shoulders packed away from ears.',
       'Lower halfway to 90 degrees and hold a crisp lock-off without swinging the legs.',
       'Keep hollow-body core tension locked throughout every isometric stop.',
     ],
     breathingCue: 'Breathe steadily in controlled exhales during each lock-off hold.',
-    commonMistake: 'Shrugging shoulders upward or kipping the knees to escape the mid-range lock.',
-    phaseLabels: ['Top Pull', 'Top Lock-Off', '90-Deg Lock', 'Control Lower'],
-    focusY: 1.15,
-    cameraRadius: 4.5,
+    commonMistake:
+      'Avoid shrugging the shoulders upward or kipping the knees to escape the mid-range lock.',
+    phaseLabels: ['LOWER TO 90°', '90° LOCK-OFF', 'PULL TO TOP', 'TOP LOCK-OFF'],
+    focusY: 1.5,
+    cameraRadius: 3.8,
+    sideTheta: 1.25,
     motion: {
       family: 'pull',
       posture: 'pull_up',
       equip: 'none',
       grip: 'pronated',
-      width: 0.32,
-      loopSec: 3.0,
+      width: 0.3,
+      bodyPath: 'lock_off_90',
+      loopSec: 7,
     },
   },
   {
