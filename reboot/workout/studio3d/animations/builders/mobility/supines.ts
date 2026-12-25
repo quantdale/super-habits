@@ -114,8 +114,8 @@ const FACE_DOWN: Record<string, Shape> = {
       neck: [0.25, 0, 0],
     });
     const z = p.ribcage.z + 0.1;
-    palm(p, 'L', -0.31, z + 0.05, [-1, 0, 0.1], [0.2, -0.2, 1]);
-    palm(p, 'R', 0.32, z - 0.02, [-1, 0, 0.1], [0.2, -0.2, 1], 0.05);
+    palm(p, 'L', -0.31, z + 0.065, [-1, 0, 0.1], [0.2, -0.2, 1]);
+    palm(p, 'R', 0.32, z - 0.03, [-1, 0, 0.1], [0.2, -0.2, 1], 0.056);
     return p;
   },
   // Both shins swing out, then in, from bent knees.

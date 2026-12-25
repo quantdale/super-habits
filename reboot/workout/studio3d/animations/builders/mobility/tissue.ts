@@ -152,7 +152,7 @@ const ROLL_LEGS: Record<string, Shape> = {
     innerThigh(eq, lerp(0.07, -0.06, d), [lerp(0.25, 0.6, d), -0.2, lerp(-1, -0.72, d)]),
   adductor_foot_lift: ({ d, eq }) => innerThigh(eq, 0, [0.22, lerp(-0.26, 0.75, d), -1]),
   both_heels_curl: ({ d, eq }) => frontThigh(eq, 0, 1.75 * d, true),
-  outer_quad_bend: ({ d, eq }) => frontThigh(eq, -0.62, 1.35 * d, false),
+  outer_quad_bend: ({ d, eq }) => frontThigh(eq, -0.62, lerp(0.14, 1.35, d), false),
   // On hands and one knee, outer shin on the roller; only the ankle moves.
   shin_point: ({ d, eq }) => {
     mat(eq);

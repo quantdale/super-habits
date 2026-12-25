@@ -235,7 +235,7 @@ export const FUNCTIONAL_MOBILITY_FASCIA_SPECS = [
     tags: ['internal-rotation', 'rails', 'isometric', '90-90', 'hip-capsule', 'tennis'],
     spatialMotion: 'stationary',
     description:
-      'High-effort end-range isometric hover holding the 90/90 trail ankle elevated above the mat to Bulletproof deep hip internal rotation against high-torque forehand and backhand loading.',
+      'High-effort end-range isometric hover holding the 90/90 trail ankle elevated above the mat to strengthen deep hip internal rotation for high-torque forehand and backhand loading.',
     formCues: [
       'Keep the rear knee heavy on the mat while hovering the rear foot and ankle near max height.',
       'Squeeze fists and brace the obliques to stop the ribcage from collapsing away from the trail hip.',

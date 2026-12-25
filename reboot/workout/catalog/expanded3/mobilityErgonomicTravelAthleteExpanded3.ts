@@ -3651,7 +3651,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     name: 'Bouldering Heel-Hook Wide Cossack Hamstring-Adductor Shift',
     aliases: [
       'rock climber high heel hook hamstring groin warm-up',
-      'boulderer cossack squat hamstring strain prevention',
+      'boulderer cossack squat hamstring warm-up',
     ],
     bodyPart: 'mobility',
     equipment: 'bodyweight',
@@ -3798,10 +3798,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
   {
     id: 'climber_postclimb_ape_hanger_open_book_pec_unwind',
     name: 'Climber Post-Session Thoracic Open-Book Pectoral Unwind',
-    aliases: [
-      'climber hunch prevention open book cooldown',
-      'post climbing pec and lat thoracic open book',
-    ],
+    aliases: ['climber open book cooldown', 'post climbing pec and lat thoracic open book'],
     bodyPart: 'mobility',
     equipment: 'bodyweight',
     trainingStyle: 'Recovery',
@@ -4271,7 +4268,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     name: 'Pitcher Pre-Bullpen Side-Lying Thoracic & Shoulder Windup',
     aliases: [
       'baseball pitcher pre-game side-lying t-spine windup',
-      'thrower gird prevention side-lying open book',
+      'thrower side-lying open book',
     ],
     bodyPart: 'mobility',
     equipment: 'bodyweight',
@@ -4749,7 +4746,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Mulligan Mobilization-With-Movement protocol pairing sustained pain-free posterior-inferior talar band traction with rhythmic closed-chain dorsiflexion oscillations.',
     formCues: [
       'Stand with the working foot on a low step and check that the anchor point sits slightly lower than the ankle crease.',
-      'Verify the mobilization completely eliminates any front-of-ankle pinching during the rock.',
+      'Verify the mobilization leaves no front-of-ankle pinching during the rock.',
       'Perform 10 to 15 smooth, pain-free oscillations per set.',
     ],
     breathingCue: 'Keep relaxed nasal breaths across smooth rhythmic oscillations.',

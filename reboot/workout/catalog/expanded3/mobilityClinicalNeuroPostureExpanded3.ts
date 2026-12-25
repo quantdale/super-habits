@@ -1931,8 +1931,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
     tempo: '3-2-3-1',
     unilateral: true,
     tags: ['fai', 'trendelenburg', 'hip hitch', 'centration', 'gait rehab'],
-    description:
-      'Eliminates Trendelenburg pelvic drop and dynamic dynamic-valgus hip impingement during gait by training controlled coronal pelvic leveling over a centered stance hip.',
+    description: 'Trains controlled coronal pelvic leveling over a centered stance hip.',
     formCues: [
       'Stand tall on one leg with knee softly unlocked (10°) and kneecap aligned over the second toe.',
       'Allow the free hip to dip 1 inch smoothly, then press through the stance glute to hike it level.',
@@ -5275,10 +5274,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
   {
     id: 'posture_osteo_single_leg_fall_prevention_hip_balance',
     name: 'Osteoporosis Fall-Prevention Femoral-Neck Single-Leg Stance',
-    aliases: [
-      'hip fracture prevention single leg stance osteo',
-      'unilateral femoral neck loading balance hold',
-    ],
+    aliases: ['osteoporosis single leg stance', 'unilateral femoral neck loading balance hold'],
     bodyPart: 'mobility',
     equipment: 'bodyweight',
     trainingStyle: 'Stability',

@@ -2850,7 +2850,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     tags: ['frontal-plane', 'cossack', 'isometric', 'groin-armor', 'racket-sc'],
     spatialMotion: 'stationary',
     description:
-      'End-range Cossack isometric hold strengthening the lengthened adductor magnus/longus and deeply flexed outside quad/glute to bulletproof hard-court sliding and wide splits.',
+      'End-range Cossack isometric hold strengthening the lengthened adductor magnus/longus and deeply flexed outside quad/glute for hard-court sliding and wide splits.',
     formCues: [
       'Sit deeply onto one rooted heel while pivoting the straight opposite leg toes-up on its heel.',
       'Actively press the straight heel downward into the mat so the inner thigh fires isometrically.',

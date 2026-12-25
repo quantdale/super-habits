@@ -7266,7 +7266,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     difficulty: 'Beginner',
     tempo: 'Hold 20-35s',
     isHold: true,
-    tags: ['prenatal yoga', 'downward dog', 'wide stance', 'calf cramp prevention', 'short hold'],
+    tags: ['prenatal yoga', 'downward dog', 'wide stance', 'prenatal calf stretch', 'short hold'],
     description:
       'Modified prenatal Downward-Facing Dog stepping feet mat-width apart with soft bent knees and keeping holds brief (3-5 breaths) to lengthen calves and spine comfortably.',
     formCues: [

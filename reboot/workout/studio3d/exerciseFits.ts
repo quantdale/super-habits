@@ -2305,15 +2305,37 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     elbowL: [-0.53, 0, 0],
     elbowR: [0.53, 0, 0],
   },
+  cone_two_cone_crossover_shuttle: {
+    kneeL: [0.3, 0, 0],
+  },
+  cone_single_leg_plant_cut: {
+    kneeL: [0.6, 0, -0.15],
+    kneeR: [-0.6, 0, -0.6],
+    footL: [0.06, 0, 0],
+  },
+  cone_illinois_agility_weave: {
+    kneeR: [0, 0.15, 0],
+    footR: [0.038, 0, 0],
+  },
+  cone_crossover_to_sprint_break: {
+    footR: [0.031, 0, 0],
+  },
   med_ball_squat_to_press_throw: {
     chest: [0, 0, -0.09],
     head: [0, 0, -0.03],
     pelvis: [0, 0, -0.053],
   },
+  depth_jump_to_box_jump: {
+    kneeL: [0, 0, 0.08],
+    kneeR: [0, 0, 0.23],
+  },
   sandbag_clean_to_shoulder: {
     pelvis: [0, 0.015, -0.023],
     elbowL: [0, 0.45, 0.6],
     elbowR: [0, 0.45, 0.6],
+  },
+  bjj_reverse_shrimp_drill: {
+    chest: [0, -0.03, 0],
   },
   rowing_machine_500m_pace_drive: {
     pelvis: [0, 0.038, 0],
@@ -3191,7 +3213,8 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     chest: [0, 0.06, -0.015],
   },
   yin_criss_cross_wings_anterior_deltoid: {
-    chest: [0, 0.023, 0],
+    elbowL: [0, 0, 0.45],
+    elbowR: [0, 0.6, -0.6],
   },
   ashtanga_padangusthasana_big_toe_fold: {
     chest: [0, 0.023, 0.06],
@@ -3311,9 +3334,9 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     footR: [0, 0.03, 0],
   },
   mfr_roller_vastus_lateralis_bias_pin_and_tibial_sweep: {
-    pelvis: [0, 0.06, 0],
-    chest: [0, 0.008, 0],
-    elbowL: [0.9, 0.6, 0],
+    pelvis: [0, 0.06, 0.03],
+    chest: [0, 0.06, 0.045],
+    elbowL: [0.3, 0, 0],
   },
   mfr_roller_adductor_pin_and_hip_internal_rotation_lift: {
     pelvis: [0, 0, 0.008],
@@ -3513,27 +3536,5 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   kinetic_mob_lacrosse_wall_teres_minor_axillary_floss: {
     chest: [-0.038, 0, 0],
     pelvis: [-0.038, 0, 0],
-  },
-  cone_two_cone_crossover_shuttle: {
-    kneeL: [0.3, 0, 0],
-  },
-  cone_single_leg_plant_cut: {
-    kneeL: [0.6, 0, -0.15],
-    kneeR: [-0.6, 0, -0.6],
-    footL: [0.06, 0, 0],
-  },
-  cone_illinois_agility_weave: {
-    kneeR: [0, 0.15, 0],
-    footR: [0.038, 0, 0],
-  },
-  cone_crossover_to_sprint_break: {
-    footR: [0.031, 0, 0],
-  },
-  depth_jump_to_box_jump: {
-    kneeL: [0, 0, 0.08],
-    kneeR: [0, 0, 0.23],
-  },
-  bjj_reverse_shrimp_drill: {
-    chest: [0, -0.03, 0],
   },
 };
