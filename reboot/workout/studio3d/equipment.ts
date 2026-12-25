@@ -65,6 +65,7 @@ import {
   buildStudioWall,
   buildSwissBall,
   buildTrapBar,
+  buildTowel,
   buildTurfTrack,
   buildWeightPlate,
   buildYogaBlock,
@@ -92,6 +93,7 @@ import {
   type StudioWallProp,
   type SwissBallProp,
   type TrapBarProp,
+  type TowelProp,
   type TurfTrackProp,
   type WeightPlateProp,
   type YogaBlockProp,
@@ -120,6 +122,7 @@ export type LazyStations = {
   resistanceBand: ResistanceBandProp;
   medicineBall: MedicineBallProp;
   weightPlate: WeightPlateProp;
+  towel: TowelProp;
   abWheel: AbWheelProp;
   swissBall: SwissBallProp;
   gymRings: GymRingsProp;
@@ -143,6 +146,9 @@ export type LazyStations = {
 };
 
 export type LazyStationKey = keyof LazyStations;
+
+/** Hand distance from the middle of `cableNeutralBar`. */
+export const NEUTRAL_BAR_HALF_WIDTH = 0.21;
 
 export type EquipmentSet = {
   root: THREE.Group;
@@ -174,6 +180,10 @@ export type EquipmentSet = {
   cableHandle: THREE.Group;
   cableDHandle: THREE.Group;
   cableVGrip: THREE.Group;
+  /** Shoulder-width bar with palms-facing grips. Its origin sits level with the hands. */
+  cableNeutralBar: THREE.Group;
+  /** Padded band worn on a limb, its axis along local Y. */
+  cableCuff: THREE.Group;
   cableRope: THREE.Group;
   cableRopeLeft: THREE.Mesh;
   cableRopeRight: THREE.Mesh;
@@ -224,6 +234,7 @@ const ALL_LAZY_KEYS: readonly LazyStationKey[] = [
   'resistanceBand',
   'medicineBall',
   'weightPlate',
+  'towel',
   'abWheel',
   'swissBall',
   'gymRings',
@@ -295,6 +306,8 @@ function createLazyStation<K extends LazyStationKey>(
       return buildMedicineBall(m) as LazyStations[K];
     case 'weightPlate':
       return buildWeightPlate(m) as LazyStations[K];
+    case 'towel':
+      return buildTowel(m) as LazyStations[K];
     case 'abWheel':
       return buildAbWheel(m) as LazyStations[K];
     case 'swissBall':
@@ -1118,6 +1131,9 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
     cableStrands.push(strand);
   }
 
+  const cuffMat = rubberMat.clone();
+  cuffMat.side = THREE.DoubleSide;
+
   const cableHandle = new THREE.Group();
   const chCenter = new THREE.CylinderGeometry(0.015, 0.015, 0.44, 14);
   chCenter.rotateZ(Math.PI / 2);
@@ -1175,6 +1191,34 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
     Math.PI / 2,
   );
   cableTower.add(cableVGrip);
+
+  const cableNeutralBar = new THREE.Group();
+  const nbShaft = new THREE.CylinderGeometry(0.014, 0.014, NEUTRAL_BAR_HALF_WIDTH * 2 + 0.04, 14);
+  nbShaft.rotateZ(Math.PI / 2);
+  addPart(cableNeutralBar, nbShaft, chromeMat, 0, 0.085, 0);
+  for (const sx of [-NEUTRAL_BAR_HALF_WIDTH, NEUTRAL_BAR_HALF_WIDTH]) {
+    const grip = new THREE.CylinderGeometry(0.016, 0.016, 0.13, 14);
+    grip.rotateX(Math.PI / 2);
+    addPart(cableNeutralBar, grip, rubberMat, sx, 0, 0);
+    for (const sz of [-1, 1]) {
+      addPart(
+        cableNeutralBar,
+        createSmoothRoundedBox(0.02, 0.11, 0.012, 0.003, 2),
+        steelDarkMat,
+        sx,
+        0.042,
+        sz * 0.032,
+        sz * -0.7,
+      );
+    }
+  }
+  addPart(cableNeutralBar, new THREE.TorusGeometry(0.02, 0.005, 8, 16), chromeMat, 0, 0.115, 0);
+  cableTower.add(cableNeutralBar);
+
+  const cableCuff = new THREE.Group();
+  addPart(cableCuff, new THREE.CylinderGeometry(0.06, 0.057, 0.075, 18, 1, true), cuffMat);
+  addPart(cableCuff, new THREE.TorusGeometry(0.014, 0.004, 8, 16), chromeMat, 0, 0, 0.07);
+  cableTower.add(cableCuff);
 
   const cableRope = new THREE.Group();
   addPart(cableRope, new THREE.CylinderGeometry(0.018, 0.018, 0.038, 14), chromeMat, 0, 0, 0);
@@ -2030,6 +2074,8 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
     cableVGrip.position.set(0, 0, 0);
     cableVGrip.rotation.set(0, 0, 0);
     cableVGrip.scale.set(1, 1, 1);
+    cableNeutralBar.visible = false;
+    cableCuff.visible = false;
     cableRope.visible = false;
     cableRope.position.set(0, 0, 0);
     cableRope.rotation.set(0, 0, 0);
@@ -2107,6 +2153,9 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
         st.root.scale.set(1, 1, 1);
       }
     }
+    if (lazyCache.preacherBench) {
+      lazyCache.preacherBench.curlMachine.visible = false;
+    }
     if (lazyCache.smithRack) {
       lazyCache.smithRack.bar.visible = true;
       lazyCache.smithRack.bar.position.set(0, 1.2, 0.04);
@@ -2173,7 +2222,9 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
     if (lazyCache.landmine) {
       lazyCache.landmine.bar.position.copy(lazyCache.landmine.basePos);
       lazyCache.landmine.bar.rotation.set(0, 0, 0);
+      lazyCache.landmine.bar.scale.set(1, 1, 1);
       lazyCache.landmine.tBarHandle.visible = false;
+      lazyCache.landmine.yoke.visible = false;
     }
     if (lazyCache.resistanceBand) {
       for (const seg of lazyCache.resistanceBand.segments) {
@@ -2247,6 +2298,8 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
     cableHandle,
     cableDHandle,
     cableVGrip,
+    cableNeutralBar,
+    cableCuff,
     cableRope,
     cableRopeLeft,
     cableRopeRight,

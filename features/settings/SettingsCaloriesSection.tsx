@@ -9,7 +9,6 @@ import {
 import { NumberStepperField } from '@/core/ui/NumberStepperField';
 import { ScreenSection } from '@/core/ui/ScreenSection';
 import { ValidationError } from '@/core/ui/ValidationError';
-import { SECTION_COLORS } from '@/constants/sectionColors';
 import type { CalorieGoal } from '@/features/calories/types';
 import {
   buildCalorieGoalForm,
@@ -45,11 +44,8 @@ export function SettingsCaloriesSection({
 
   return (
     <ScreenSection>
-      <SettingsSectionHeading
-        title="Daily calorie and macro goals"
-        accentColor={SECTION_COLORS.calories}
-      />
-      <SettingsGroup accentColor={SECTION_COLORS.calories}>
+      <SettingsSectionHeading title="Nutrition" />
+      <SettingsGroup>
         <SettingsRow
           first
           label="Saved goal"
@@ -110,7 +106,6 @@ export function SettingsCaloriesSection({
             label={calorieGoalSaving ? 'Saving...' : 'Save nutrition defaults'}
             onPress={onSave}
             disabled={calorieGoalLoading || calorieGoalSaving}
-            color={SECTION_COLORS.calories}
             fullWidth
           />
           {changed ? (

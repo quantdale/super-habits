@@ -1,147 +1,150 @@
-import React from 'react';
-import { Platform, Pressable, Text, View, useWindowDimensions } from 'react-native';
+import React, { useCallback, useState } from 'react';
+import { Platform, Pressable, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { DISPLAY_FONT, STUDIO_TYPE, useWorldTheme } from '@/reboot/theme';
+import {
+  STUDIO_LAYOUT,
+  STUDIO_RADIUS,
+  STUDIO_TYPE,
+  bigNumber,
+  useWorldTheme,
+} from '@/reboot/theme';
+import { useTightText } from '@/core/ui/useTextScale';
 import { useRebootFX } from '@/reboot/rebootFxContext';
-import { GlossyProgressBar, TactileCard } from '@/reboot/components/TactileKit';
-import { wholeWords } from '@/reboot/components/wholeWords';
+import { SegmentBar } from '@/reboot/components/TactileKit';
 import { V2DialogHeader, V2ModalDialog } from '@/reboot/components/V2ModalDialog';
 import {
   LivingHabitMonument,
   type LivingHabitMonumentProps,
 } from '@/reboot/components/monument3d/LivingHabitMonument';
-import { MonumentMedallion } from '@/reboot/components/monument3d/MonumentMedallion';
+import { LiveMonument } from '@/reboot/components/monument3d/LiveMonument';
 import {
   COLLECTIBLE_THRESHOLD,
+  MAX_EMBELLISHMENT_TIERS,
   MAX_STRUCTURAL_STAGES,
   type TodayAlmanacState,
 } from '@/reboot/progression/almanacEngine';
 
-const webPointer = Platform.OS === 'web' ? ({ cursor: 'pointer' } as const) : null;
-
 /**
- * Today's monument as compact vector art plus its real build progress. The 3D scene, camera,
- * festivals and embellishments open on demand, so no WebGL runs behind the habit list.
+ * Today's building, live in its card with its real progress. The view button opens camera
+ * angles, extras and the other buildings to choose from.
  */
 export function TodayMonument({
   almanac,
   layout,
-  artSize,
+  height,
   openerRef,
   onOpen,
 }: {
   almanac: TodayAlmanacState;
-  layout: 'strip' | 'panel';
-  /** Medallion size in the panel. */
-  artSize: number;
+  /** `card` spans the list with text on the left; `panel` stands beside it with text on top. */
+  layout: 'card' | 'panel';
+  height: number;
   openerRef: React.Ref<View>;
   onOpen: () => void;
 }) {
   const { palette } = useWorldTheme();
-  const { fontScale } = useWindowDimensions();
+  const [turned, setTurned] = useState(false);
+  const onTurn = useCallback(() => setTurned(true), []);
   const { activeMonument: monument, structuralStage, embellishmentTier } = almanac;
-  const panel = layout === 'panel';
-  const collected = almanac.isCollectedToday;
-  const reward = collected
-    ? `Collected${embellishmentTier > 0 ? ` with ${embellishmentTier} of 4 extras` : ''}`
-    : null;
-  const occasion = monument.kind === 'festival' ? (monument.occasionName ?? 'Festival') : null;
-  const choices =
-    almanac.overlappingChoices.length > 1
-      ? `${almanac.overlappingChoices.length} monuments to choose from`
-      : null;
-  const status = reward ?? `Stage ${structuralStage} of ${MAX_STRUCTURAL_STAGES}`;
+  // Large text takes the full width, with the building below it as in the side panel.
+  const tight = useTightText();
+  const panel = layout === 'panel' || tight;
+  const extras = structuralStage >= MAX_STRUCTURAL_STAGES ? embellishmentTier : 0;
+  const status = almanac.isCollectedToday
+    ? `Collected${extras ? ` with ${extras} of ${MAX_EMBELLISHMENT_TIERS} extras` : ''}`
+    : `Stage ${structuralStage} of ${MAX_STRUCTURAL_STAGES}`;
+  const caption =
+    monument.kind === 'festival' ? (monument.occasionName ?? 'Festival') : 'Building today';
+  const choices = almanac.overlappingChoices.length;
+  const goal = `Finish ${Math.round(COLLECTIBLE_THRESHOLD * 100)}% of today’s habits to complete it.`;
+  const hint = turned || Platform.OS !== 'web' ? null : 'Drag to turn';
+  const note = panel && !almanac.isCollectedToday ? goal : hint;
+  const small = { ...STUDIO_TYPE.label, color: palette.skySoft } as const;
 
   return (
-    <Pressable
-      ref={openerRef}
-      accessibilityRole="button"
-      accessibilityLabel={`View today’s monument in 3D: ${monument.name}. ${status}`}
-      onPress={onOpen}
-      style={[{ borderRadius: 24 }, webPointer]}
+    <View
+      style={{
+        height: tight ? height + 190 : height,
+        borderRadius: STUDIO_RADIUS.block,
+        overflow: 'hidden',
+        backgroundColor: palette.sky,
+      }}
     >
-      <TactileCard
-        style={
-          panel
-            ? { padding: 18, gap: 14, alignItems: 'center' }
-            : {
-                paddingVertical: 8,
-                paddingLeft: 8,
-                paddingRight: 12,
-                gap: 12,
-                flexDirection: 'row',
-                flexWrap: 'wrap',
-                alignItems: 'center',
-              }
-        }
+      <LiveMonument
+        monument={monument}
+        structuralStage={structuralStage}
+        embellishmentTier={embellishmentTier}
+        placement={panel ? 'center' : 'side'}
+        accessibilityLabel={`${monument.name}, ${status}. Use the left and right arrow keys to turn it.`}
+        onTurn={onTurn}
+      />
+      <View
+        pointerEvents="none"
+        style={{
+          position: 'absolute',
+          top: tight ? 64 : 20,
+          left: 20,
+          right: tight ? 20 : panel ? (almanac.overlappingChoices.length > 1 ? 124 : 72) : '52%',
+          gap: 3,
+        }}
       >
-        <MonumentMedallion
-          monument={monument}
-          size={panel ? artSize : 56}
-          structuralStage={structuralStage}
-          embellishmentTier={embellishmentTier}
-        />
-        <View
-          style={
-            panel
-              ? { width: '100%', gap: 8 }
-              : { ...wholeWords({ text: monument.name, fontSize: 15, fontScale }), gap: 4 }
-          }
+        <Text style={small}>{caption}</Text>
+        <Text
+          accessibilityRole="header"
+          style={[STUDIO_TYPE.section, { lineHeight: 25, color: palette.skyInk }]}
         >
-          <View>
-            {occasion ? (
-              <Text style={[STUDIO_TYPE.label, { color: palette.inkSoft }]}>{occasion}</Text>
-            ) : null}
-            <Text
-              style={{
-                fontFamily: DISPLAY_FONT,
-                fontWeight: '800',
-                fontSize: panel ? 18 : 15,
-                lineHeight: panel ? 23 : 19,
-                color: palette.ink,
-              }}
-            >
-              {monument.name}
-            </Text>
+          {monument.name}
+        </Text>
+        {note ? <Text style={[small, { marginTop: 5, fontSize: 13 }]}>{note}</Text> : null}
+      </View>
+      <View
+        pointerEvents="none"
+        style={{ position: 'absolute', left: 20, right: 20, bottom: 20, gap: 10 }}
+      >
+        <View accessible accessibilityLabel={status}>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
+            <Text style={[bigNumber(44), { color: palette.skyInk }]}>{structuralStage}</Text>
+            <Text style={small}>of {MAX_STRUCTURAL_STAGES}</Text>
           </View>
-          <GlossyProgressBar
-            ratio={structuralStage / MAX_STRUCTURAL_STAGES}
-            color={collected ? palette.green : monument.accentHex}
-            height={panel ? 9 : 6}
-          />
-          <Text style={[STUDIO_TYPE.label, { color: palette.inkSoft }]}>{status}</Text>
-          {panel && !collected ? (
-            <Text style={[STUDIO_TYPE.label, { fontWeight: '500', color: palette.inkSoft }]}>
-              {`Finish ${Math.round(COLLECTIBLE_THRESHOLD * 100)}% of today’s habits to complete it.`}
+          {extras ? (
+            <Text style={small}>
+              {extras} of {MAX_EMBELLISHMENT_TIERS} extras
             </Text>
-          ) : null}
-          {choices ? (
-            <Text style={[STUDIO_TYPE.label, { color: palette.inkSoft }]}>{choices}</Text>
           ) : null}
         </View>
-        <View
-          style={{
+        <SegmentBar total={MAX_STRUCTURAL_STAGES} filled={structuralStage} color={palette.skyInk} />
+      </View>
+      <Pressable
+        ref={openerRef}
+        accessibilityRole="button"
+        accessibilityLabel={`View today’s monument in 3D: ${monument.name}. ${status}${
+          choices > 1 ? `. ${choices} monuments to choose from` : ''
+        }`}
+        onPress={onOpen}
+        style={[
+          {
+            position: 'absolute',
+            top: 12,
+            right: 12,
+            minWidth: STUDIO_LAYOUT.target,
+            height: STUDIO_LAYOUT.target,
             flexDirection: 'row',
+            gap: 6,
+            paddingHorizontal: choices > 1 ? 14 : 0,
+            borderRadius: STUDIO_RADIUS.pill,
             alignItems: 'center',
             justifyContent: 'center',
-            gap: 6,
-            minHeight: panel ? 44 : 36,
-            width: panel ? '100%' : undefined,
-            marginLeft: 'auto',
-            paddingHorizontal: 11,
-            borderRadius: 999,
-            borderWidth: 1.5,
-            borderColor: palette.borderStrong,
-            backgroundColor: palette.surfaceSubtle,
-          }}
-        >
-          <Ionicons name="cube-outline" size={16} color={palette.ink} />
-          <Text style={[STUDIO_TYPE.label, { color: palette.ink }]}>
-            {panel ? 'View in 3D' : '3D'}
-          </Text>
-        </View>
-      </TactileCard>
-    </Pressable>
+            backgroundColor: palette.isDark ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.72)',
+          },
+          Platform.OS === 'web' ? { cursor: 'pointer' } : null,
+        ]}
+      >
+        {choices > 1 ? (
+          <Text style={[STUDIO_TYPE.label, { color: palette.skyInk }]}>{choices} today</Text>
+        ) : null}
+        <Ionicons name="expand-outline" size={19} color={palette.skyInk} />
+      </Pressable>
+    </View>
   );
 }
 

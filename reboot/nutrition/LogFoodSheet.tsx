@@ -11,7 +11,7 @@ import {
 import { getSaveFailureMessage } from '@/core/storage/storageSafety';
 import { useUnsavedDraft } from '@/core/ui/unsavedDrafts';
 import { useTextScale } from '@/core/ui/useTextScale';
-import { FilterChip, TactileButton, type StudioIconName } from '@/reboot/components/TactileKit';
+import { FilterChip, TactileButton } from '@/reboot/components/TactileKit';
 import { V2DialogHeader, V2ModalDialog } from '@/reboot/components/V2ModalDialog';
 import { FoodAtlasBrowser, FoodIconTile, PantrySearch } from '@/reboot/nutrition/FoodAtlasCard';
 import {
@@ -36,7 +36,7 @@ import { loadRepeatMeals, type RepeatMeal } from '@/reboot/store/repeatMeals';
 import { SavedMeals } from '@/reboot/nutrition/SavedMeals';
 import type { MealCourseId } from '@/reboot/progression/livingWorlds';
 import { useRebootFX } from '@/reboot/rebootFxContext';
-import { STUDIO_TYPE, useWorldTheme } from '@/reboot/theme';
+import { STUDIO_RADIUS, STUDIO_TYPE, useWorldTheme, fieldStyle } from '@/reboot/theme';
 
 export type LogFoodView = 'entry' | 'recent' | 'pantry';
 
@@ -47,10 +47,10 @@ export type MealDraft = Nutrients & {
   savedMeal?: ReturnType<typeof savedServing>;
 };
 
-const VIEWS: readonly { id: LogFoodView; label: string; icon: StudioIconName }[] = [
-  { id: 'entry', label: 'Quick entry', icon: 'create-outline' },
-  { id: 'recent', label: 'Recent', icon: 'time-outline' },
-  { id: 'pantry', label: 'Pantry', icon: 'grid-outline' },
+const VIEWS: readonly { id: LogFoodView; label: string }[] = [
+  { id: 'entry', label: 'Quick entry' },
+  { id: 'recent', label: 'Recent' },
+  { id: 'pantry', label: 'Pantry' },
 ];
 
 const MACRO_FIELDS = [
@@ -303,7 +303,7 @@ export function LogFoodSheet({
       try {
         await logMeal(meal);
         setPantryLogged(
-          `Logged ${item.name} to ${mealCourseLabel(mealType)} · ${item.calories} kcal`,
+          `Logged ${item.name} to ${mealCourseLabel(mealType)}, ${item.calories} kcal`,
         );
         // Another food's failure stays until that food is saved or the view changes.
         setPantryFailure((prev) => {
@@ -326,17 +326,7 @@ export function LogFoodSheet({
   };
 
   const label = { ...STUDIO_TYPE.label, color: palette.inkSoft };
-  const input = {
-    ...STUDIO_TYPE.body,
-    minHeight: 46,
-    minWidth: 0,
-    fontWeight: '700' as const,
-    color: palette.ink,
-    backgroundColor: palette.surfaceSubtle,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  };
+  const input = fieldStyle(palette);
   const shortcut = (key: string, name: string, kcal: number, onPress: () => void) => (
     <Pressable
       key={key}
@@ -353,14 +343,13 @@ export function LogFoodSheet({
           paddingLeft: 6,
           paddingRight: 12,
           paddingVertical: 5,
-          borderRadius: 16,
-          borderWidth: 1,
-          borderColor: palette.borderStrong,
+          borderRadius: STUDIO_RADIUS.pill,
+          backgroundColor: palette.surfaceSubtle,
         },
         Platform.OS === 'web' ? { cursor: 'pointer' } : null,
       ]}
     >
-      <FoodIconTile foodId={matchFoodIconForMealName(name)?.id} name={name} size={30} radius={10} />
+      <FoodIconTile foodId={matchFoodIconForMealName(name)?.id} name={name} size={32} radius={16} />
       <Text style={{ ...STUDIO_TYPE.label, flexShrink: 1, color: palette.ink }}>
         {name} <Text style={{ color: palette.inkSoft }}>{kcal.toLocaleString()} kcal</Text>
       </Text>
@@ -372,10 +361,10 @@ export function LogFoodSheet({
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
         {MEAL_COURSES.map((course) => (
           <FilterChip
+            choice
             key={course.id}
             label={course.label}
             active={mealType === course.id}
-            accent={palette[course.tone]}
             disabled={savingMeal}
             onPress={() => setMealType(course.id)}
           />
@@ -392,7 +381,7 @@ export function LogFoodSheet({
     <Text
       key={key}
       accessibilityRole="alert"
-      style={{ ...STUDIO_TYPE.label, color: palette.coral }}
+      style={{ ...STUDIO_TYPE.label, color: palette.alert }}
     >
       {text}
     </Text>
@@ -421,9 +410,9 @@ export function LogFoodSheet({
                 style={{
                   flexDirection: 'row',
                   flexWrap: 'wrap',
-                  padding: 3,
-                  borderRadius: 14,
-                  backgroundColor: palette.surfaceSubtle,
+                  padding: 4,
+                  borderRadius: 26,
+                  backgroundColor: palette.fill,
                 }}
               >
                 {VIEWS.map((item) => {
@@ -448,10 +437,8 @@ export function LogFoodSheet({
                           alignItems: 'center',
                           justifyContent: 'center',
                           paddingHorizontal: 4,
-                          borderRadius: 11,
-                          borderWidth: 1,
-                          borderColor: active ? palette.borderStrong : 'transparent',
-                          backgroundColor: active ? palette.surfaceRaised : 'transparent',
+                          borderRadius: 22,
+                          backgroundColor: active ? palette.surface : 'transparent',
                         },
                         Platform.OS === 'web' ? { cursor: 'pointer' } : null,
                       ]}
@@ -515,9 +502,9 @@ export function LogFoodSheet({
                 onPress={onClose}
               />
               <TactileButton
-                label={savingMeal ? 'Saving...' : 'Log food'}
+                label={savingMeal ? 'Saving…' : 'Log food'}
                 icon="checkmark"
-                tone="amber"
+                tone="ink"
                 disabled={!foodName.trim() || savingMeal}
                 onPress={() => void submitEntry()}
               />
@@ -552,8 +539,8 @@ export function LogFoodSheet({
               <FoodIconTile
                 foodId={matchedFood?.id}
                 name={foodName || 'Meal preview'}
-                size={46}
-                radius={12}
+                size={52}
+                radius={16}
               />
               <TextInput
                 accessibilityLabel="Meal name"
@@ -597,7 +584,7 @@ export function LogFoodSheet({
                   style={{ flex: 1 }}
                 >
                   <Text style={label}>Portion</Text>
-                  <Text style={{ ...STUDIO_TYPE.body, fontWeight: '800', color: palette.ink }}>
+                  <Text style={{ ...STUDIO_TYPE.name, color: palette.ink }}>
                     {picked.portion} {picked.portion === 1 ? 'serving' : 'servings'}
                   </Text>
                   {picked.serving ? <Text style={label}>{picked.serving} per serving</Text> : null}
@@ -650,7 +637,7 @@ export function LogFoodSheet({
                       keyboardType="numeric"
                       placeholder="Optional"
                       placeholderTextColor={palette.inkSoft}
-                      style={{ ...input, width: '100%', paddingHorizontal: width < 360 ? 8 : 12 }}
+                      style={{ ...input, width: '100%', paddingHorizontal: width < 400 ? 10 : 16 }}
                     />
                   </View>
                 ))}

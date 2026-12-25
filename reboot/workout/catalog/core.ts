@@ -822,7 +822,7 @@ export const CORE_EXERCISES: readonly ExerciseDemoEntry[] = [
     breathingCue: 'Exhale driving up and across the rainbow arc, inhale lowering controlled.',
     commonMistake:
       'Avoid keeping feet glued flat while torqueing knees — pivot your back heel naturally.',
-    phaseLabels: ['ARC TO RIGHT HIP', 'OBLIQUE CATCH', 'ARC TO LEFT HIP', 'OVERHEAD APEX'],
+    phaseLabels: ['ARC TO LEFT HIP', 'OBLIQUE CATCH', 'ARC TO RIGHT HIP', 'OBLIQUE CATCH'],
     focusY: 1.05,
     cameraRadius: 3.6,
   },
@@ -990,7 +990,7 @@ export const CORE_EXERCISES: readonly ExerciseDemoEntry[] = [
     ],
     breathingCue: 'Steady controlled exhales keeping ribs stacked and hips elevated.',
     commonMistake: 'Do not let hips sag toward the floor or rotate your top toe skyward.',
-    phaseLabels: ['STACK ELBOW', 'ELEVATE HIPS', 'ABDUCT TOP LEG', 'HOLD LINE'],
+    phaseLabels: ['RAISE TOP LEG', 'LEG HIGH', 'LOWER SLOWLY', 'BRACE & STACK'],
     focusY: 0.48,
     cameraRadius: 3.25,
   },

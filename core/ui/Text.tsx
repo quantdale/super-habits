@@ -7,10 +7,10 @@ import type { ThemeTokens } from '@/core/theme/tokens';
 /**
  * The app's single text primitive.
  *
- * Pop carries weight in the *family* (Nunito ships as one file per weight) and
+ * Pop carries weight in the *family* (Plus Jakarta Sans ships as one file per weight) and
  * RN does not synthesise weights for a custom family, so this component is the
- * one place that maps a role/weight onto `Nunito_400Regular` …
- * `Nunito_900Black`. Every screen imports `Text` from here, which is why the
+ * one place that maps a role/weight onto its
+ * bundled file. Every screen imports `Text` from here, which is why the
  * whole product changed typeface in one move.
  *
  * Two inputs are honoured for backwards compatibility while screens migrate:
@@ -110,7 +110,7 @@ export function Text({
     familyFromClassName(className) ?? familyFromWeight(flat?.fontWeight) ?? role.fontFamily;
 
   // `fontWeight` is intentionally dropped: with a weight-specific family it
-  // would ask the platform to synthesise a second bold on top of Nunito's.
+  // would ask the platform to synthesise a second bold on top of the family's.
   const roleStyle = role as TextStyle;
   const { fontWeight: _ignoredWeight, ...roleWithoutWeight } = roleStyle;
   // A class-declared size wins over the role's default size (see CLASSNAME_SIZE).

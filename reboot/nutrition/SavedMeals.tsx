@@ -6,7 +6,7 @@ import { FoodIconTile } from '@/reboot/nutrition/FoodAtlasCard';
 import { matchFoodIconForMealName } from '@/reboot/nutrition/foodAtlas';
 import { grams, macroSummary, mealCourseLabel } from '@/reboot/nutrition/mealLogging';
 import { loadRepeatMeals, type RepeatMeal } from '@/reboot/store/repeatMeals';
-import { STUDIO_TYPE, useWorldTheme } from '@/reboot/theme';
+import { STUDIO_TYPE, useWorldTheme, fieldStyle } from '@/reboot/theme';
 
 export function SavedMeals({
   todayKey,
@@ -76,12 +76,15 @@ export function SavedMeals({
         {result.groups.map(({ title, meals }) =>
           meals.length ? (
             <View key={title}>
-              <Text accessibilityRole="header" style={label}>
+              <Text
+                accessibilityRole="header"
+                style={{ ...STUDIO_TYPE.section, color: palette.ink, paddingTop: 6 }}
+              >
                 {title}
               </Text>
               {meals.slice(0, limit).map((meal) => {
-                const details = `${meal.calories.toLocaleString()} kcal · ${macroSummary(meal)}${
-                  meal.fiber ? ` · ${grams('Fiber', meal.fiber)}` : ''
+                const details = `${meal.calories.toLocaleString()} kcal, ${macroSummary(meal)}${
+                  meal.fiber ? `, ${grams('Fiber', meal.fiber)}` : ''
                 }`;
                 return (
                   <Pressable
@@ -93,11 +96,11 @@ export function SavedMeals({
                     onPress={() => onChoose(meal)}
                     style={[
                       {
-                        minHeight: 56,
+                        minHeight: 64,
                         flexDirection: 'row',
                         alignItems: 'center',
                         paddingVertical: 8,
-                        gap: 10,
+                        gap: 14,
                         borderBottomWidth: 1,
                         borderColor: palette.border,
                       },
@@ -109,11 +112,11 @@ export function SavedMeals({
                         foodId={matchFoodIconForMealName(meal.food_name)?.id}
                         name={meal.food_name}
                         size={40}
-                        radius={11}
+                        radius={13}
                       />
                     )}
                     <View style={{ flex: 1, gap: 2 }}>
-                      <Text style={{ ...STUDIO_TYPE.body, fontWeight: '800', color: palette.ink }}>
+                      <Text style={{ ...STUDIO_TYPE.name, color: palette.ink }}>
                         {meal.food_name}
                       </Text>
                       <Text style={label}>{details}</Text>
@@ -147,14 +150,7 @@ export function SavedMeals({
           setLimit(10);
         }}
         placeholderTextColor={palette.inkSoft}
-        style={{
-          ...STUDIO_TYPE.body,
-          minHeight: 46,
-          padding: 10,
-          borderRadius: 12,
-          color: palette.ink,
-          backgroundColor: palette.surfaceSubtle,
-        }}
+        style={fieldStyle(palette)}
       />
       {body}
     </View>

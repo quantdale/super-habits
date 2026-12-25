@@ -118,6 +118,11 @@ function solveTrunk(pose: RigPose) {
   };
 }
 
+/** Hip joint of one leg. */
+export function solveHip(pose: RigPose, side: Side, trunk = solveTrunk(pose)): THREE.Vector3 {
+  return at(pose.pelvis, trunk.hipAxis, (side === 'L' ? -1 : 1) * RIG_DIMS.hipHalfWidth);
+}
+
 /** Where the arm ends up for a pose. Animations use this to put weights in the real hand. */
 export function solveArm(pose: RigPose, side: Side, trunk = solveTrunk(pose)) {
   const left = side === 'L';
@@ -139,7 +144,15 @@ export function solveArm(pose: RigPose, side: Side, trunk = solveTrunk(pose)) {
   if (missing > 0) shoulder.add(toHand.setLength(Math.min(missing, MAX_SHOULDER_SLIDE)));
   const hand = clampReach(shoulder, target, MAX_ARM_REACH);
   const elbow = solveTwoBoneIK(shoulder, hand, RIG_DIMS.upperArm, RIG_DIMS.forearm, pole);
-  return { shoulder, elbow, hand, pole };
+  const forearmDir = unit(vec().subVectors(hand, elbow), vec(0, -1, 0));
+  const knuckles = left ? pose.knucklesL : pose.knucklesR;
+  const handDir = knuckles ? unit(knuckles, forearmDir) : forearmDir;
+  if (knuckles) {
+    hand
+      .addScaledVector(forearmDir, -RIG_DIMS.wristToGrip)
+      .addScaledVector(handDir, RIG_DIMS.wristToGrip);
+  }
+  return { shoulder, elbow, hand, pole, forearmDir, handDir };
 }
 
 // ---------------------------------------------------------------------------
@@ -193,7 +206,7 @@ function lowestShoePoint(sole: THREE.Vector3, toe: THREE.Vector3, up: THREE.Vect
 
 export function solveRig(pose: RigPose): SolvedRig {
   const trunk = solveTrunk(pose);
-  const { spineMid, spineUp, upperUp, lowerUp, torsoFront, pelvisFront, hipAxis } = trunk;
+  const { spineMid, spineUp, upperUp, lowerUp, torsoFront, pelvisFront } = trunk;
 
   const neckUp = unit(vec().subVectors(pose.head, at(pose.ribcage, upperUp, 0.04)), upperUp);
   const gaze = pose.headForward ?? torsoFront;
@@ -202,18 +215,17 @@ export function solveRig(pose: RigPose): SolvedRig {
 
   const solveSide = (side: Side): SolvedLimbs => {
     const left = side === 'L';
-    const outward = left ? -1 : 1;
 
     // --- Arm ---
-    const { shoulder, elbow, hand, pole } = solveArm(pose, side, trunk);
+    const arm = solveArm(pose, side, trunk);
+    const { shoulder, elbow, hand, pole, forearmDir } = arm;
     const armFront = limbFront(shoulder, elbow, hand, pole, 1, torsoFront);
-    const forearmDir = unit(vec().subVectors(hand, elbow), vec(0, -1, 0));
 
     const palmNormal = left ? pose.handPalmNormalL : pose.handPalmNormalR;
     const handFlat =
       (left ? pose.handPostureL : pose.handPostureR) === 'flat' &&
       (palmNormal !== undefined || forearmDir.y < -0.35 || hand.y <= 0.14);
-    let handDir = forearmDir;
+    let { handDir } = arm;
     let handFront: THREE.Vector3;
     if (handFlat) {
       handFront = unit(palmNormal ?? UP, UP);
@@ -225,13 +237,13 @@ export function solveRig(pose: RigPose): SolvedRig {
       );
     } else {
       const gripAxis = left ? pose.handGripAxisL : pose.handGripAxisR;
-      handFront = unit(gripAxis ? vec().crossVectors(gripAxis, forearmDir) : armFront, armFront);
+      handFront = unit(gripAxis ? vec().crossVectors(gripAxis, handDir) : armFront, armFront);
     }
 
     // --- Leg ---
     const kneePole = left ? pose.kneePoleL : pose.kneePoleR;
     const toeOverride = left ? pose.footForwardL : pose.footForwardR;
-    const hip = at(pose.pelvis, hipAxis, outward * RIG_DIMS.hipHalfWidth);
+    const hip = solveHip(pose, side, trunk);
     const sole = (left ? pose.footL : pose.footR).clone();
     const onFloor = sole.y >= -0.01;
     const solveKnee = (foot: THREE.Vector3) =>

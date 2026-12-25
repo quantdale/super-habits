@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { BooleanSwitch as Switch } from '@/core/ui/BooleanSwitch';
 import { useAppTheme } from '@/core/providers/themeContext';
-import { readableAccent } from '@/core/theme/contrast';
 import { Button } from '@/core/ui/Button';
 import { ScreenSection } from '@/core/ui/ScreenSection';
 import { Text } from '@/core/ui/Text';
@@ -26,8 +25,6 @@ import {
   type AiProviderProfile,
 } from './aiProfiles';
 import { fetchAvailableModels, testProviderConnection } from './aiTransport';
-
-const ASSISTANT_ACCENT = '#6366f1';
 
 export function SettingsAssistantSection({ onOpenAssistant }: { onOpenAssistant?: () => void }) {
   const { tokens } = useAppTheme();
@@ -178,12 +175,8 @@ export function SettingsAssistantSection({ onOpenAssistant }: { onOpenAssistant?
 
   return (
     <ScreenSection>
-      <SettingsSectionHeading
-        eyebrow="Assistant (optional)"
-        title="Bring your own AI model"
-        accentColor={ASSISTANT_ACCENT}
-      />
-      <SettingsGroup accentColor={ASSISTANT_ACCENT}>
+      <SettingsSectionHeading title="Assistant" />
+      <SettingsGroup>
         <SettingsRow
           first
           label="AI Assistant"
@@ -194,7 +187,6 @@ export function SettingsAssistantSection({ onOpenAssistant }: { onOpenAssistant?
           }
           explanation="Connect any HTTPS OpenAI-compatible provider with your own API key. Core tracking works 100% offline without an assistant."
           statusLabel={activeProfile ? 'Configured' : 'Off'}
-          accentColor={ASSISTANT_ACCENT}
         />
 
         <ValidationError message={error} />
@@ -203,7 +195,7 @@ export function SettingsAssistantSection({ onOpenAssistant }: { onOpenAssistant?
             variant="caption"
             accessibilityRole="alert"
             className="mt-2 font-semibold"
-            style={{ color: readableAccent(ASSISTANT_ACCENT, tokens.surface) }}
+            style={{ color: tokens.text }}
           >
             {statusMessage}
           </Text>
@@ -218,7 +210,7 @@ export function SettingsAssistantSection({ onOpenAssistant }: { onOpenAssistant?
                   key={profile.id}
                   className="rounded-xl border p-3"
                   style={{
-                    borderColor: isActive ? ASSISTANT_ACCENT : tokens.border,
+                    borderColor: isActive ? tokens.primary : 'transparent',
                     backgroundColor: tokens.surfaceElevated,
                   }}
                 >
@@ -268,7 +260,6 @@ export function SettingsAssistantSection({ onOpenAssistant }: { onOpenAssistant?
         <View className="mt-3 flex-row flex-wrap gap-2">
           <Button
             label={showForm ? 'Hide profile form' : 'Add provider profile'}
-            color={ASSISTANT_ACCENT}
             onPress={() => (showForm ? setShowForm(false) : startNewProfile())}
           />
           {activeProfile && onOpenAssistant ? (
@@ -359,7 +350,7 @@ export function SettingsAssistantSection({ onOpenAssistant }: { onOpenAssistant?
                       className="justify-center rounded-full border px-3 py-1"
                       style={{
                         minHeight: 44,
-                        borderColor: modelId === m ? ASSISTANT_ACCENT : tokens.border,
+                        borderColor: modelId === m ? tokens.primary : 'transparent',
                         backgroundColor: tokens.surfaceElevated,
                       }}
                     >
@@ -414,7 +405,6 @@ export function SettingsAssistantSection({ onOpenAssistant }: { onOpenAssistant?
                   value={rememberKey}
                   onValueChange={setRememberKey}
                   accessibilityLabel="Remember API key on this browser"
-                  trackColor={{ false: tokens.border, true: ASSISTANT_ACCENT }}
                 />
               </View>
               <Text variant="caption" className="mt-2" style={{ color: tokens.warningText }}>
@@ -425,7 +415,6 @@ export function SettingsAssistantSection({ onOpenAssistant }: { onOpenAssistant?
             <View className="flex-row flex-wrap gap-2">
               <Button
                 label={saving ? 'Saving...' : 'Save profile'}
-                color={ASSISTANT_ACCENT}
                 disabled={saving}
                 onPress={() => void handleSave()}
               />

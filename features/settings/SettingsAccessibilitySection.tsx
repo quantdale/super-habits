@@ -6,12 +6,10 @@ import {
   useReducedMotion,
   type MotionPreference,
 } from '@/core/theme/motion';
-import { useAppTheme } from '@/core/providers/themeContext';
 import { BooleanSwitch } from '@/core/ui/BooleanSwitch';
 import { PillChip } from '@/core/ui/PillChip';
 import { ScreenSection } from '@/core/ui/ScreenSection';
 import { spacing } from '@/core/theme/designTokens';
-import { REWARD_COLORS } from '@/constants/sectionColors';
 import {
   emitRewardFeedback,
   setRewardFeedbackPreferences,
@@ -43,22 +41,16 @@ const MOTION_DESCRIPTIONS: Record<MotionPreference, string> = {
  * `role="switch"` like the reminders. Turning one on plays a preview of it.
  */
 export function SettingsAccessibilitySection() {
-  const { tokens } = useAppTheme();
   const preference = useMotionPreference();
   const reducedMotionActive = useReducedMotion();
   const rewardFeedback = useRewardFeedbackPreferences();
-  const switchTrack = { true: REWARD_COLORS.accent, false: tokens.surfaceElevated };
   const effectiveMotion =
     preference === 'system' ? (reducedMotionActive ? 'reduced' : 'full') : preference;
 
   return (
     <>
       <ScreenSection>
-        <SettingsSectionHeading
-          eyebrow="Accessibility & feedback"
-          title="Motion"
-          accentColor={tokens.textMuted}
-        />
+        <SettingsSectionHeading title="Accessibility" />
         <SettingsGroup>
           <View style={{ paddingBottom: spacing.md }}>
             <Text variant="bodyMd" className="font-bold">
@@ -70,7 +62,6 @@ export function SettingsAccessibilitySection() {
                   key={option.value}
                   label={option.label}
                   active={preference === option.value}
-                  color={tokens.text}
                   onPress={() => setMotionPreference(option.value)}
                 />
               ))}
@@ -90,15 +81,14 @@ export function SettingsAccessibilitySection() {
             }
             explanation={`Motion setting: ${MOTION_DESCRIPTIONS[preference]} Nothing in the app depends on animations playing.`}
             statusLabel={effectiveMotion}
-            accentColor={tokens.textMuted}
             last
           />
         </SettingsGroup>
       </ScreenSection>
 
       <ScreenSection>
-        <SettingsSectionHeading title="Reward feedback" accentColor={REWARD_COLORS.accent} />
-        <SettingsGroup accentColor={REWARD_COLORS.accent}>
+        <SettingsSectionHeading title="Reward feedback" />
+        <SettingsGroup>
           <SettingsRow
             label="Haptics"
             value={
@@ -115,7 +105,6 @@ export function SettingsAccessibilitySection() {
                   setRewardFeedbackPreferences({ haptics: enabled });
                   if (enabled) emitRewardFeedback('light');
                 }}
-                trackColor={switchTrack}
               />
             }
             first
@@ -136,7 +125,6 @@ export function SettingsAccessibilitySection() {
                   setRewardFeedbackPreferences({ sound: enabled });
                   if (enabled) emitRewardFeedback('success');
                 }}
-                trackColor={switchTrack}
               />
             }
             last

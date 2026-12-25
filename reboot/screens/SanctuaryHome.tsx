@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Image,
   Platform,
   Pressable,
   Text,
@@ -10,18 +9,16 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useTextScale } from '@/core/ui/useTextScale';
-import { STUDIO_LAYOUT, STUDIO_TYPE, useWorldTheme } from '@/reboot/theme';
-import { STUDIO_ART } from '@/reboot/assets';
+import { STUDIO_LAYOUT, STUDIO_TYPE, bigNumber, useWorldTheme } from '@/reboot/theme';
 import { useRebootData } from '@/reboot/store/useRebootData';
 import { useRebootSession } from '@/reboot/store/useRebootSession';
 import { useRebootFX } from '@/reboot/rebootFxContext';
 import { useTaskSaves } from '@/reboot/components/useTaskSaves';
-import { GlossyProgressBar, TactileButton, TactileCard } from '@/reboot/components/TactileKit';
+import { ProgressBar, TactileButton, TactileCard } from '@/reboot/components/TactileKit';
 import { HabitActions } from '@/reboot/components/habits/HabitRow';
 import { HabitEditorDialog } from '@/reboot/components/habits/HabitEditorDialog';
-import { HabitProgressMedallion } from '@/reboot/components/habits/HabitProgressMedallion';
+import { HabitTile } from '@/reboot/components/habits/HabitTile';
 import { nameLines, wholeWords } from '@/reboot/components/wholeWords';
 import {
   followFocus,
@@ -37,34 +34,23 @@ import { dateKeyToLocalDate } from '@/lib/time';
 import { getSaveFailureMessage } from '@/core/storage/storageSafety';
 import type { AppDestination } from '@/core/providers/navigationContext';
 import type { Habit, Todo } from '@/core/db/types';
-import { DailyArt, TaskCheckbox, TaskFacts } from './DailyList';
+import { GrowthCard, TaskCheckbox, TaskFacts } from './DailyList';
 import { focusShortcut, habitTarget } from './dailyChecklist';
 import { useDailyColumns } from './useDailyColumns';
 import { useDayFinish } from './useDayFinish';
-
-// Each world's vista, with the sky colour it fades into behind the text.
-const VISTAS = {
-  atelier: { art: STUDIO_ART.heroValleyDay, sky: '#F6F1E6' },
-  obsidian: { art: STUDIO_ART.heroValleyNight, sky: '#171B34' },
-  terrarium: { art: STUDIO_ART.heroValleyMoss, sky: '#E7EFE7' },
-  sunset: { art: STUDIO_ART.heroValleyCanyon, sky: '#FBF0E2' },
-} as const;
 
 /** Wide enough that the page would otherwise leave its lower half empty. */
 const SHOWCASE_WIDTH = 1440;
 
 const SECTION_HEADING = { habits: 'today-habits-heading', tasks: 'today-tasks-heading' } as const;
 
-/** Date, greeting and today's checklist total, set in the current world. */
+/** Date, greeting and today's checklist total, over the world's vista that the shell draws. */
 function DayHeader({
   todayKey,
   done,
   total,
   incomplete,
   wide,
-  showcase,
-  finishedArt,
-  action,
   children,
 }: {
   todayKey: string;
@@ -72,123 +58,56 @@ function DayHeader({
   total: number;
   incomplete: boolean;
   wide: boolean;
-  /** Gives the vista the width that very wide windows leave free. */
-  showcase: boolean;
-  /** Drawn at rest once everything due is done. */
-  finishedArt: (size: number) => React.ReactNode;
-  /** Sits between the text and the vista on wide canvases. */
-  action?: React.ReactNode;
   children?: React.ReactNode;
 }) {
-  const { palette, themeId } = useWorldTheme();
-  const { art, sky } = VISTAS[themeId];
+  const { palette } = useWorldTheme();
+  const { fontScale } = useWindowDimensions();
   const allDone = !incomplete && total > 0 && done === total;
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
-  const { fontScale } = useWindowDimensions();
   // Leaves the vista clear, but never at the cost of splitting a word.
-  const greetingWidth: ViewStyle = wide
-    ? {}
-    : Platform.OS === 'web'
-      ? { maxWidth: '72%', minWidth: 'min-content' as ViewStyle['minWidth'] }
-      : { maxWidth: fontScale > 1.2 ? '100%' : '72%' };
+  const greetingWidth: ViewStyle =
+    Platform.OS === 'web'
+      ? { maxWidth: wide ? 420 : '58%', minWidth: 'min-content' as ViewStyle['minWidth'] }
+      : { maxWidth: fontScale > 1.2 ? '100%' : wide ? 420 : '58%' };
   return (
-    <TactileCard variant="hero" style={{ overflow: 'hidden', backgroundColor: sky }}>
-      <View
-        pointerEvents="none"
-        style={{
-          position: 'absolute',
-          top: 0,
-          right: 0,
-          bottom: 0,
-          ...(showcase ? { width: 420 } : { aspectRatio: 16 / 9, maxWidth: '100%' }),
-        }}
-      >
-        <Image source={art} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
-        <LinearGradient
-          colors={[sky, `${sky}00`]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 0.42, y: 0 }}
-          style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}
-        />
-      </View>
-      {allDone ? (
-        <View
-          pointerEvents="none"
-          style={{
-            position: 'absolute',
-            top: 0,
-            right: wide ? (showcase ? 60 : 36) : 14,
-            bottom: 0,
-            justifyContent: 'center',
-          }}
+    <View style={{ minHeight: wide ? 214 : 150, paddingHorizontal: 4, gap: wide ? 22 : 10 }}>
+      <View style={greetingWidth}>
+        <Text style={{ ...STUDIO_TYPE.label, color: palette.inkSoft }}>
+          {dateKeyToLocalDate(todayKey).toLocaleDateString('en-US', {
+            weekday: 'long',
+            month: 'short',
+            day: 'numeric',
+          })}
+        </Text>
+        <Text
+          accessibilityRole="header"
+          style={[wide ? STUDIO_TYPE.title : STUDIO_TYPE.section, { color: palette.ink }]}
         >
-          {finishedArt(wide ? 116 : 96)}
-        </View>
-      ) : null}
-      <View
-        style={{
-          minHeight: wide ? 136 : 118,
-          flexDirection: 'row',
-          alignItems: 'center',
-          paddingHorizontal: wide ? 24 : 16,
-          paddingVertical: 14,
-          gap: 8,
-        }}
-      >
-        {/* At large text the action moves below the greeting. */}
-        <View
-          style={{
-            flexDirection: 'row',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            gap: 8,
-            flexGrow: 1,
-            flexShrink: 1,
-            flexBasis: wide ? 'auto' : 0,
-          }}
-        >
-          <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: wide ? 'auto' : 0, gap: 8 }}>
-            <View style={greetingWidth}>
-              <Text style={{ ...STUDIO_TYPE.label, color: palette.inkSoft }}>
-                {dateKeyToLocalDate(todayKey).toLocaleDateString('en-US', {
-                  weekday: 'long',
-                  month: 'short',
-                  day: 'numeric',
-                })}
-              </Text>
-              <Text accessibilityRole="header" style={{ ...STUDIO_TYPE.title, color: palette.ink }}>
-                {allDone ? 'All done today' : greeting}
-              </Text>
-            </View>
-            <View style={{ width: wide ? '100%' : '54%', maxWidth: 260, gap: 6 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                {allDone ? (
-                  <Ionicons name="checkmark-circle" size={18} color={palette.green} />
-                ) : null}
-                <Text
-                  accessibilityLiveRegion="polite"
-                  style={{ ...STUDIO_TYPE.label, flexShrink: 1, color: palette.ink }}
-                >
-                  {total
-                    ? `${done} of ${total} done`
-                    : incomplete
-                      ? 'Not fully loaded'
-                      : 'Clear slate'}
-                </Text>
-              </View>
-              {total ? (
-                <GlossyProgressBar ratio={done / total} color={palette.green} height={10} />
-              ) : null}
-            </View>
-            {children}
-          </View>
-          {action ? <View style={{ maxWidth: '100%' }}>{action}</View> : null}
-        </View>
-        {/* Room for the vista, given up before the greeting is. */}
-        {wide ? <View style={{ width: showcase ? 414 : 236, flexShrink: 1000 }} /> : null}
+          {allDone ? 'All done today' : greeting}
+        </Text>
       </View>
-    </TactileCard>
+      <View
+        accessible
+        accessibilityLiveRegion="polite"
+        accessibilityLabel={
+          total ? `${done} of ${total} done` : incomplete ? 'Not fully loaded' : 'Clear slate'
+        }
+        style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8 }}
+      >
+        {total ? (
+          <>
+            <Text style={[bigNumber(wide ? 72 : 52), { color: palette.ink }]}>{done}</Text>
+            <Text style={[STUDIO_TYPE.name, { color: palette.ink }]}>of {total} done</Text>
+          </>
+        ) : (
+          <Text style={[STUDIO_TYPE.name, { color: palette.ink }]}>
+            {incomplete ? 'Not fully loaded' : 'Clear slate'}
+          </Text>
+        )}
+      </View>
+      {children}
+    </View>
   );
 }
 
@@ -199,7 +118,6 @@ function DailySection({
   hidden,
   incomplete,
   empty,
-  growing,
   onOpen,
   children,
 }: {
@@ -211,8 +129,6 @@ function DailySection({
   /** A failed read cannot prove that nothing is left. */
   incomplete: boolean;
   empty: string;
-  /** What this work builds today, named beside its art. */
-  growing?: string;
   onOpen: () => void;
   children: React.ReactNode;
 }) {
@@ -231,72 +147,51 @@ function DailySection({
         : empty;
   const link = hidden ? `${hidden} more ${hidden === 1 ? kind.slice(0, -1) : kind}` : `All ${kind}`;
   return (
-    <TactileCard style={{ paddingHorizontal: 12, paddingBottom: 4 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 }}>
-        <DailyArt kind={kind} size={48} />
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <View
-            style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8 }}
-          >
-            <Text
-              {...sectionHeadingProps(SECTION_HEADING[kind])}
-              style={[
-                STUDIO_TYPE.section,
-                wholeWords({ text: title, fontSize: STUDIO_TYPE.section.fontSize, fontScale }),
-                { color: palette.ink },
-              ]}
-            >
-              {title}
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`${link}, ${total ? `${done} of ${total} done, ` : ''}${status}`}
-              onPress={onOpen}
-              cssInterop={false}
-              style={({ pressed }) => ({
-                flexDirection: 'row',
-                alignItems: 'center',
-                flexShrink: 1,
-                gap: 6,
-                minHeight: STUDIO_LAYOUT.target,
-                // The 44pt target reaches past the line it sits on without making it taller.
-                paddingVertical: 13,
-                marginVertical: -10,
-                paddingLeft: 12,
-                opacity: pressed ? 0.7 : 1,
-              })}
-            >
-              <Text style={{ ...STUDIO_TYPE.label, flexShrink: 1, color: palette.ink }}>
-                {link}
-              </Text>
-              <Ionicons name="arrow-forward" size={16} color={palette.ink} />
-            </Pressable>
-          </View>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 8 }}>
-            {total ? (
-              <Text style={{ ...STUDIO_TYPE.label, color: palette.ink }}>{`${done}/${total}`}</Text>
-            ) : null}
-            <Text style={{ ...STUDIO_TYPE.label, color: palette.inkSoft }}>{status}</Text>
-            {growing ? (
-              // Fills what is left of this line, so a long festival name never adds a row.
-              <Text
-                numberOfLines={1}
-                style={{
-                  ...STUDIO_TYPE.label,
-                  color: palette.inkSoft,
-                  flexGrow: 1,
-                  flexShrink: 1,
-                  flexBasis: 88,
-                }}
-              >
-                {growing}
-              </Text>
-            ) : null}
-          </View>
-        </View>
+    <View>
+      <View
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          columnGap: 8,
+          paddingLeft: 4,
+          minHeight: STUDIO_LAYOUT.target,
+        }}
+      >
+        <Text
+          {...sectionHeadingProps(SECTION_HEADING[kind])}
+          style={[
+            STUDIO_TYPE.section,
+            wholeWords({ text: title, fontSize: STUDIO_TYPE.section.fontSize, fontScale }),
+            { color: palette.ink },
+          ]}
+        >
+          {title}
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${link}, ${total ? `${done} of ${total} done, ` : ''}${status}`}
+          onPress={onOpen}
+          cssInterop={false}
+          style={({ pressed }) => ({
+            flexDirection: 'row',
+            alignItems: 'center',
+            flexShrink: 1,
+            gap: 4,
+            minHeight: STUDIO_LAYOUT.target,
+            paddingLeft: 12,
+            paddingRight: 4,
+            opacity: pressed ? 0.6 : 1,
+          })}
+        >
+          <Text style={{ ...STUDIO_TYPE.label, flexShrink: 1, color: palette.inkSoft }}>
+            {total ? `${done} of ${total}` : status}
+          </Text>
+          <Ionicons name="chevron-forward" size={16} color={palette.inkSoft} />
+        </Pressable>
       </View>
       {children}
-    </TactileCard>
+    </View>
   );
 }
 
@@ -333,7 +228,7 @@ function ActivityDetails({ openByDefault }: { openByDefault: boolean }) {
         />
       </Pressable>
       {expanded ? (
-        <TactileCard style={{ padding: 16, gap: 14 }}>
+        <TactileCard style={{ padding: 20, gap: 20 }}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 12 }}>
             {facts.map(([name, value, scope]) => (
               <View key={name} style={{ minWidth: 132, flexGrow: 1, flexBasis: '22%' }}>
@@ -356,26 +251,26 @@ function ActivityDetails({ openByDefault }: { openByDefault: boolean }) {
                 <View key={day.dateKey} style={{ alignItems: 'center', gap: 3 }}>
                   <View
                     style={{
-                      width: 30,
-                      height: 30,
+                      width: 36,
+                      height: 36,
                       borderRadius: 999,
                       alignItems: 'center',
                       justifyContent: 'center',
-                      backgroundColor: active ? palette.volt : palette.surfaceSubtle,
-                      borderWidth: today ? 2.5 : 1,
-                      borderColor: today ? palette.ink : palette.border,
+                      backgroundColor: active ? palette.cta : palette.surfaceSubtle,
+                      borderWidth: today ? 2 : 0,
+                      borderColor: active ? palette.inkMuted : palette.ink,
                     }}
                   >
                     <Ionicons
                       name={active ? 'flash' : 'remove'}
-                      size={15}
-                      color={active ? '#171B04' : palette.inkMuted}
+                      size={16}
+                      color={active ? palette.onCta : palette.inkMuted}
                     />
                   </View>
                   <Text
                     style={{
                       ...label,
-                      fontWeight: today ? '800' : '600',
+                      fontWeight: today ? '700' : '500',
                       color: today ? palette.ink : palette.inkSoft,
                     }}
                   >
@@ -387,10 +282,14 @@ function ActivityDetails({ openByDefault }: { openByDefault: boolean }) {
               );
             })}
           </View>
-          <View style={{ gap: 2 }}>
-            <Text style={{ ...STUDIO_TYPE.body, color: palette.ink }}>
-              Level {data.level} · {data.streakDays}d streak
+          <View style={{ gap: 8 }}>
+            <Text style={{ ...STUDIO_TYPE.name, color: palette.ink }}>
+              Level {data.level}, {data.streakDays} day streak
             </Text>
+            <ProgressBar
+              ratio={data.xpIntoLevel / Math.max(1, data.xpForNextLevel)}
+              color={palette.ink}
+            />
             <Text style={label}>
               {data.xpIntoLevel} / {data.xpForNextLevel} XP to next level
             </Text>
@@ -469,7 +368,8 @@ const Today = React.memo(function Today({
   // Finished work stays reviewable; it opens by itself only once nothing is left to do.
   const [shown, setShown] = useState<{ habits?: boolean; tasks?: boolean }>({});
   const day = useDayFinish(data);
-  const { habits, tasks, incomplete, finishedArt } = day;
+  const { habits, tasks, incomplete } = day;
+  const stackCards = !wide && fontScale > 1.3;
   const total = data.dueHabits.length + tasks.pending.length + tasks.completed.length;
   const done = habits.completed.length + tasks.completed.length;
   const allDone = !incomplete && total > 0 && done === total;
@@ -579,13 +479,15 @@ const Today = React.memo(function Today({
     flexWrap: 'wrap',
     alignContent: 'center',
     alignItems: 'center',
-    gap: 8,
-    borderTopWidth: 1,
-    borderTopColor: palette.border,
+    columnGap: 8,
+    minHeight: 64,
+    borderBottomWidth: 1,
+    borderBottomColor: palette.border,
     paddingVertical: 7,
+    paddingHorizontal: 4,
   } as const;
-  const titleStyle = { ...STUDIO_TYPE.body, fontWeight: '700', color: palette.ink } as const;
-  const note = { ...STUDIO_TYPE.label, color: palette.inkSoft };
+  const titleStyle = { ...STUDIO_TYPE.name, color: palette.ink } as const;
+  const note = { ...STUDIO_TYPE.label, fontWeight: '500', color: palette.inkSoft } as const;
 
   /** An item's mark and text. At large text the row's actions, then the mark, get their own line. */
   function rowText(text: string, gap: number, mark: React.ReactNode, body: React.ReactNode) {
@@ -613,20 +515,17 @@ const Today = React.memo(function Today({
       <View key={habit.id} nativeID={rowNativeId(habit.id)} style={row}>
         {rowText(
           habit.name,
-          8,
-          <HabitProgressMedallion
-            icon={habit.icon}
-            color={habit.color || palette.green}
-            ratio={count / target}
-            done={count >= target}
-            size={44}
-          />,
+          14,
+          <HabitTile icon={habit.icon} color={habit.color || palette.green} />,
           <>
-            <Text style={titleStyle} numberOfLines={nameLines(habit.name, fontScale)}>
+            <Text
+              style={[titleStyle, count >= target ? { color: palette.inkSoft } : null]}
+              numberOfLines={nameLines(habit.name, fontScale)}
+            >
               {habit.name}
             </Text>
             <Text style={note}>
-              {count}/{target} {habit.unit?.trim() || 'today'}
+              {count} of {target} {habit.unit?.trim() || 'today'}
             </Text>
           </>,
         )}
@@ -634,7 +533,6 @@ const Today = React.memo(function Today({
           name={habit.name}
           count={count}
           target={target}
-          color={habit.color || palette.green}
           onCheckIn={() => void changeHabit(habit, false)}
           onUndo={() => void changeHabit(habit, true)}
         />
@@ -644,10 +542,10 @@ const Today = React.memo(function Today({
 
   function taskRow(todo: Todo) {
     return (
-      <View key={todo.id} nativeID={rowNativeId(todo.id)} style={{ ...row, gap: 4 }}>
+      <View key={todo.id} nativeID={rowNativeId(todo.id)} style={row}>
         {rowText(
           todo.title,
-          4,
+          8,
           <TaskCheckbox todo={todo} onToggle={(item) => void toggleTask(item)} />,
           <>
             <Text
@@ -687,10 +585,12 @@ const Today = React.memo(function Today({
           accessibilityRole="button"
           aria-expanded={open}
           onPress={() => setShown({ ...shown, [kind]: !open })}
-          style={{ ...row, flexWrap: 'nowrap', minHeight: 44, paddingVertical: 4 }}
+          style={{ ...row, flexWrap: 'nowrap', minHeight: 46, paddingVertical: 1 }}
         >
-          <Ionicons name="checkmark-circle" size={18} color={palette.green} />
-          <Text style={{ ...note, flex: 1 }}>{`Completed today (${count})`}</Text>
+          <View style={{ width: 44, alignItems: 'center' }}>
+            <Ionicons name="checkmark-circle" size={20} color={palette.inkSoft} />
+          </View>
+          <Text style={{ ...note, flex: 1 }}>{`${count} completed today`}</Text>
           <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={16} color={palette.inkSoft} />
         </Pressable>
         {open ? render() : null}
@@ -699,6 +599,15 @@ const Today = React.memo(function Today({
   }
 
   const column = wide ? { flex: 1, minWidth: 0 } : null;
+  const growth = (kind: 'habits' | 'tasks') => (
+    <GrowthCard
+      key={`growth-${kind}`}
+      kind={kind}
+      wide={wide}
+      stacked={stackCards}
+      onPress={() => onNavigate(kind === 'habits' ? 'habits' : 'todos')}
+    />
+  );
   const habitSection = (
     <View key="habits" style={column}>
       <DailySection
@@ -708,19 +617,12 @@ const Today = React.memo(function Today({
         hidden={Math.max(0, habits.pending.length - habitLimit)}
         incomplete={incomplete}
         empty={data.restDayHabits.length ? 'Rest day' : 'None yet'}
-        growing={
-          !data.dueHabits.length
-            ? undefined
-            : monument.kind === 'festival' && monument.occasionName
-              ? `${monument.occasionName}: ${monument.name}`
-              : monument.name
-        }
         onOpen={() => onNavigate('habits')}
       >
         {habits.pending.slice(0, habitLimit).map(habitRow)}
         {completedRows('habits', habits.completed.length, () => habits.completed.map(habitRow))}
         {!data.dueHabits.length ? (
-          <View style={{ ...row, justifyContent: 'space-between' }}>
+          <View style={{ ...row, justifyContent: 'space-between', rowGap: 10 }}>
             <Text style={{ ...note, flexShrink: 1 }}>
               {incomplete
                 ? 'Some data could not be read. Use Retry above.'
@@ -732,7 +634,7 @@ const Today = React.memo(function Today({
               <TactileButton
                 label="Add a habit"
                 icon="add"
-                tone="green"
+                tone="ink"
                 size="sm"
                 onPress={() => setCreateOpen(true)}
               />
@@ -754,14 +656,14 @@ const Today = React.memo(function Today({
         onOpen={() => onNavigate('todos')}
       >
         {tasks.pending.slice(0, taskLimit).map(taskRow)}
-        <View style={{ ...row, flexWrap: 'nowrap', gap: 4, paddingVertical: 4 }}>
+        <View style={{ ...row, flexWrap: 'nowrap', minHeight: 56, paddingVertical: 4 }}>
           <View style={{ width: 44, alignItems: 'center' }}>
-            <Ionicons name="add" size={22} color={palette.blue} />
+            <Ionicons name="add" size={22} color={palette.ink} />
           </View>
           <TextInput
             ref={quickTaskInput}
             accessibilityLabel="Add a task for today"
-            placeholder="Add a task and press Enter..."
+            placeholder="Add a task"
             placeholderTextColor={palette.inkMuted}
             value={quickTaskText}
             onChangeText={setQuickTaskText}
@@ -772,7 +674,7 @@ const Today = React.memo(function Today({
           {quickTaskText.trim() ? (
             <TactileButton
               label="Add"
-              tone="blue"
+              tone="ink"
               size="sm"
               onPress={() => {
                 focusFieldAfterPress(quickTaskInput.current);
@@ -789,32 +691,39 @@ const Today = React.memo(function Today({
   const focusButton = <FocusShortcut onNavigate={onNavigate} onLaunchFocus={onLaunchFocus} />;
 
   return (
-    <View style={{ gap: STUDIO_LAYOUT.gap }}>
+    <View style={{ gap: 10 }}>
       <DayHeader
         todayKey={data.todayKey}
         done={done}
         total={total}
         incomplete={incomplete}
         wide={wide}
-        showcase={showcase}
-        finishedArt={finishedArt}
-        action={wide ? focusButton : null}
       >
         {data.isEmptyWorkspace ? (
           <TactileButton
             label={data.seeding ? 'Planting...' : 'Try a Demo Day'}
             icon="sparkles"
-            tone="green"
             disabled={data.seeding}
             onPress={onRequestDemoDay}
           />
+        ) : wide ? (
+          focusButton
         ) : null}
       </DayHeader>
-      <View style={{ flexDirection: wide ? 'row' : 'column', gap: STUDIO_LAYOUT.gap }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: wide ? 28 : 10 }}>
+        {growth('habits')}
+        {growth('tasks')}
+      </View>
+      <View style={{ flexDirection: wide ? 'row' : 'column', gap: wide ? 28 : 8 }}>
         {!wide && !habits.pending.length && tasks.pending.length
           ? [taskSection, habitSection]
           : [habitSection, taskSection]}
       </View>
+      {allDone ? (
+        <Text style={[STUDIO_TYPE.name, { paddingHorizontal: 4, color: palette.inkSoft }]}>
+          Everything for today is done. The rest of the day is yours.
+        </Text>
+      ) : null}
       {wide ? null : focusButton}
       <ActivityDetails openByDefault={showcase} />
       <HabitEditorDialog

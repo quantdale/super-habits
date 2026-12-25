@@ -24,7 +24,15 @@ export function BooleanSwitch(props: Props) {
     includeEnter: true,
   });
 
-  if (Platform.OS !== 'web') return <NativeSwitch {...props} />;
+  if (Platform.OS !== 'web') {
+    return (
+      <NativeSwitch
+        trackColor={{ true: tokens.button, false: tokens.surfaceActive }}
+        thumbColor={value ? tokens.buttonText : tokens.iconMuted}
+        {...props}
+      />
+    );
+  }
 
   return (
     <Pressable
@@ -53,21 +61,30 @@ export function BooleanSwitch(props: Props) {
       <View
         pointerEvents="none"
         style={{
-          width: 40,
-          height: 22,
-          padding: 1,
+          width: 44,
+          height: 26,
+          padding: 3,
           borderRadius: radius.full,
           borderWidth: 1,
-          borderColor: tokens.borderStrong,
+          borderColor: value ? 'transparent' : tokens.iconMuted,
           backgroundColor: value
-            ? (trackColor?.true ?? tokens.primary)
+            ? (trackColor?.true ?? tokens.button)
             : (trackColor?.false ?? tokens.surfaceSunken),
           alignItems: value ? 'flex-end' : 'flex-start',
           justifyContent: 'center',
         }}
       >
         <View
-          style={{ width: 18, height: 18, borderRadius: radius.full, backgroundColor: tokens.text }}
+          style={{
+            width: 18,
+            height: 18,
+            borderRadius: radius.full,
+            backgroundColor: value
+              ? trackColor
+                ? tokens.text
+                : tokens.buttonText
+              : tokens.iconMuted,
+          }}
         />
       </View>
     </Pressable>

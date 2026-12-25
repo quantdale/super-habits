@@ -6,7 +6,7 @@ import {
   type Mannequin,
 } from '@/reboot/workout/studio3d/mannequin/mannequinModel';
 import { at, orient, span } from '@/reboot/workout/studio3d/rigMath';
-import { FOOT_DIMS, type Side, type SolvedRig } from '@/reboot/workout/studio3d/rigTypes';
+import { FOOT_DIMS, RIG_DIMS, type Side, type SolvedRig } from '@/reboot/workout/studio3d/rigTypes';
 
 /**
  * Low-poly training mannequin.
@@ -81,7 +81,6 @@ const THIGH_FACES: Record<Side, Faces> = {
   R: ['quads', 'adductors', 'hamstrings', 'hamstrings', 'hamstrings', 'quads'],
 };
 
-const WRIST_TO_GRIP = 0.038;
 const TOE_HEIGHT = 0.036;
 
 /** Unit-length six-sided prism with one material group per side face. */
@@ -192,7 +191,7 @@ export function buildLowPolyMannequin(): Mannequin {
     for (const side of ['L', 'R'] as const) {
       const p = parts[side];
       const limb = rig[side];
-      const wrist = at(limb.hand, limb.forearmDir, limb.handFlat ? 0 : -WRIST_TO_GRIP);
+      const wrist = at(limb.hand, limb.handDir, limb.handFlat ? 0 : -RIG_DIMS.wristToGrip);
       span(p.upperArm, limb.elbow, limb.shoulder, limb.armFront);
       span(p.forearm, wrist, limb.elbow, limb.armFront);
       p.shoulder.position.copy(limb.shoulder);

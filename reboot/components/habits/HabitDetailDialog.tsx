@@ -1,12 +1,27 @@
 import React from 'react';
-import { Text, View, useWindowDimensions } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { MONO_FONT, STUDIO_TYPE, useWorldTheme } from '@/reboot/theme';
+import { Text, View } from 'react-native';
+import {
+  STUDIO_RADIUS,
+  STUDIO_TYPE,
+  bigNumber,
+  iconWell,
+  mixHex,
+  useWorldTheme,
+} from '@/reboot/theme';
 import { useRebootFX } from '@/reboot/rebootFxContext';
-import { HabitProgressMedallion } from '@/reboot/components/habits/HabitProgressMedallion';
-import { HabitMatrixStrip, KickerLabel, TactileButton } from '@/reboot/components/TactileKit';
+import { HabitTile } from '@/reboot/components/habits/HabitTile';
+import {
+  HabitMatrixStrip,
+  ProgressBar,
+  SectionHeading,
+  SegmentBar,
+  TactileButton,
+} from '@/reboot/components/TactileKit';
 import { V2DialogHeader, V2ModalDialog } from '@/reboot/components/V2ModalDialog';
 import { type HabitMetricSummary } from '@/reboot/components/habits/habitVisuals';
+
+/** More steps than this are drawn as one bar. */
+const MAX_SEGMENTS = 16;
 
 /** One habit's check-in, streak, 21-day history, monument share, edit and removal. */
 export function HabitDetailDialog({
@@ -28,126 +43,124 @@ export function HabitDetailDialog({
 }) {
   const { palette } = useWorldTheme();
   const { reduceMotion } = useRebootFX();
-  const { width } = useWindowDimensions();
-  const compact = width < 480;
+  const color = metric?.habit.color || palette.green;
+  const well = iconWell(color, palette);
+  const soft = mixHex(palette.ink, well.bg, 0.72);
 
   return (
     <V2ModalDialog
       visible={metric !== null}
       animationType={reduceMotion ? 'none' : 'fade'}
       title={metric?.habit.name ?? 'Habit Details'}
-      backdropStyle={{ padding: compact ? 6 : 20 }}
       onClose={onClose}
-      bodyStyle={{ gap: 18 }}
       header={
         <V2DialogHeader
           title={metric?.habit.name ?? 'Habit Details'}
-          subtitle={metric ? `${metric.categoryLabel} · ${metric.scheduleLabel}` : undefined}
+          subtitle={metric ? `${metric.categoryLabel}, ${metric.scheduleLabel}` : undefined}
           closeLabel="Close habit details"
           onClose={onClose}
           leading={
             metric ? (
-              <HabitProgressMedallion
-                icon={metric.habit.icon}
-                color={metric.habit.color || palette.green}
-                ratio={metric.progressRatio}
-                done={metric.done}
-                isRestDay={metric.isRestDay}
-                size={56}
-              />
+              <HabitTile icon={metric.habit.icon} color={color} resting={metric.isRestDay} />
             ) : null
           }
         />
       }
       footer={
-        <View
-          style={{
-            flexDirection: 'row',
-            flexWrap: 'wrap',
-            justifyContent: 'space-between',
-            gap: 10,
-          }}
-        >
-          <TactileButton label="Remove" icon="trash" tone="ghost" onPress={onRemove} />
-          <TactileButton label="Edit" icon="pencil" tone="surface" onPress={onEdit} />
+        <View style={{ gap: 8 }}>
+          {metric && !metric.isRestDay ? (
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              {metric.todayCount > 0 ? (
+                <TactileButton
+                  icon="arrow-undo-outline"
+                  accessibilityLabel="Undo check-in"
+                  tone="surface"
+                  size="lg"
+                  onPress={onUndo}
+                />
+              ) : null}
+              <TactileButton
+                style={{ flex: 1 }}
+                size="lg"
+                label={
+                  metric.done ? 'Completed' : metric.todayTarget > 1 ? 'Check in +1' : 'Check in'
+                }
+                icon={metric.done ? 'checkmark' : undefined}
+                onPress={onCheckIn}
+              />
+            </View>
+          ) : null}
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+            <TactileButton label="Remove" tone="ghost" size="sm" onPress={onRemove} />
+            <TactileButton label="Edit" tone="ghost" size="sm" onPress={onEdit} />
+          </View>
         </View>
       }
     >
       {metric ? (
         <>
-          {metric.isRestDay ? (
-            <Text style={[STUDIO_TYPE.body, { color: palette.inkSoft }]}>
-              Resting today. Your streak is safe.
-            </Text>
-          ) : (
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              {metric.todayCount > 0 ? (
-                <TactileButton
-                  icon="arrow-undo"
-                  accessibilityLabel="Undo check-in"
-                  tone="surface"
-                  onPress={onUndo}
-                />
-              ) : null}
-              <View style={{ flex: 1 }}>
-                <TactileButton
-                  fullWidth
-                  label={
-                    metric.done ? 'Completed' : metric.todayTarget > 1 ? 'Check in +1' : 'Check In'
-                  }
-                  icon={metric.done ? 'checkmark-circle' : 'add-circle'}
-                  tone="green"
-                  onPress={onCheckIn}
-                />
-              </View>
-            </View>
-          )}
-
           <View
             style={{
-              flexDirection: 'row',
-              paddingVertical: 12,
-              borderTopWidth: 1,
-              borderBottomWidth: 1,
-              borderColor: palette.border,
+              borderRadius: STUDIO_RADIUS.block,
+              backgroundColor: well.bg,
+              padding: 20,
+              gap: 18,
             }}
           >
-            {(
-              [
-                ['TODAY', `${metric.todayCount}/${metric.todayTarget}`, palette.ink],
-                ['STREAK', `${metric.streak}d`, palette.coral],
-                ['21-DAY', `${metric.hits21}/21`, palette.ink],
-              ] as const
-            ).map(([name, value, color]) => (
-              <View key={name} style={{ flex: 1, alignItems: 'center', gap: 2 }}>
-                <Text style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 20, color }}>
-                  {value}
-                </Text>
-                <KickerLabel color={palette.inkSoft}>{name}</KickerLabel>
-              </View>
-            ))}
-          </View>
-
-          <View style={{ gap: 8 }}>
-            <View
-              style={{ flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap' }}
-            >
-              <KickerLabel color={palette.inkSoft}>LAST 21 DAYS</KickerLabel>
-              <Text style={[STUDIO_TYPE.label, { fontSize: 12, color: palette.inkSoft }]}>
-                {Math.round((metric.hits21 / 21) * 100)}% consistency
+            {metric.isRestDay ? (
+              <Text style={[STUDIO_TYPE.section, { color: palette.ink }]}>
+                Resting today. Your streak is safe.
               </Text>
-            </View>
-            <HabitMatrixStrip
-              ratios={metric.ratios21}
-              color={metric.habit.color || palette.green}
-              columns={7}
-            />
+            ) : (
+              <>
+                <View
+                  accessible
+                  accessibilityLabel={`${metric.todayCount} of ${metric.todayTarget} ${metric.habit.unit?.trim() || 'today'}`}
+                  style={{
+                    flexDirection: 'row',
+                    flexWrap: 'wrap',
+                    alignItems: 'baseline',
+                    columnGap: 8,
+                  }}
+                >
+                  <Text style={[bigNumber(72), { color: palette.ink }]}>{metric.todayCount}</Text>
+                  <Text style={[STUDIO_TYPE.section, { color: soft }]}>
+                    of {metric.todayTarget} {metric.habit.unit?.trim() || 'today'}
+                  </Text>
+                </View>
+                {metric.todayTarget <= MAX_SEGMENTS ? (
+                  <SegmentBar
+                    total={metric.todayTarget}
+                    filled={metric.todayCount}
+                    color={well.fg}
+                    height={14}
+                  />
+                ) : (
+                  <ProgressBar
+                    ratio={metric.progressRatio}
+                    color={well.fg}
+                    trackColor={mixHex(well.fg, well.bg, 0.16)}
+                    height={14}
+                  />
+                )}
+              </>
+            )}
+            <Text style={[STUDIO_TYPE.label, { color: soft }]}>{monumentNote}</Text>
           </View>
 
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Ionicons name="business-outline" size={16} color={palette.inkSoft} />
-            <Text style={[STUDIO_TYPE.label, { flex: 1, color: palette.inkSoft }]}>
-              {monumentNote}
+          <View>
+            <SectionHeading
+              title="Last 21 days"
+              detail={`${metric.hits21} hit, ${Math.round((metric.hits21 / 21) * 100)}%`}
+            />
+            <HabitMatrixStrip ratios={metric.ratios21} color={color} columns={7} />
+          </View>
+          <View
+            style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}
+          >
+            <Text style={[STUDIO_TYPE.name, { color: palette.ink }]}>Current streak</Text>
+            <Text style={[STUDIO_TYPE.name, { color: palette.ink }]}>
+              {metric.streak} {metric.streak === 1 ? 'day' : 'days'}
             </Text>
           </View>
         </>

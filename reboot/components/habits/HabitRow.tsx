@@ -1,44 +1,37 @@
 import React, { useState } from 'react';
 import { Platform, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { HabitProgressMedallion } from '@/reboot/components/habits/HabitProgressMedallion';
-import {
-  DISPLAY_FONT,
-  MONO_FONT,
-  STUDIO_LAYOUT,
-  STUDIO_TYPE,
-  pickOnFillInk,
-  useWorldTheme,
-} from '@/reboot/theme';
+import Svg, { Circle } from 'react-native-svg';
+import { HabitTile } from '@/reboot/components/habits/HabitTile';
+import { STUDIO_LAYOUT, STUDIO_TYPE, mixHex, useWorldTheme } from '@/reboot/theme';
 import { useRebootFX } from '@/reboot/rebootFxContext';
 import { HabitMatrixStrip } from '@/reboot/components/TactileKit';
 import { rowNativeId } from '@/reboot/components/rowFocus';
 import { wholeWords } from '@/reboot/components/wholeWords';
-import {
-  resolveAccessibleAccentText,
-  type HabitMetricSummary,
-} from '@/reboot/components/habits/habitVisuals';
+import type { HabitMetricSummary } from '@/reboot/components/habits/habitVisuals';
 
 const webPointer = Platform.OS === 'web' ? ({ cursor: 'pointer' } as const) : null;
 
-/** Outlined while due, filled with the habit colour when done. */
+const RING_RADIUS = 20.5;
+const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
+
+/** A ring that closes with each check-in and fills once the day's target is met. */
 function CheckInButton({
-  done,
+  count,
   target,
-  color,
   accessibilityLabel,
   onPress,
 }: {
-  done: boolean;
+  count: number;
   target: number;
-  color: string;
   accessibilityLabel: string;
   onPress: () => void;
 }) {
   const { palette } = useWorldTheme();
   const { reduceMotion } = useRebootFX();
   const [pressed, setPressed] = useState(false);
-  const lip = pressed && !reduceMotion ? 2 : 4;
+  const done = count >= target;
+  const progress = Math.max(0, Math.min(1, count / target));
   return (
     <Pressable
       accessibilityRole="button"
@@ -49,36 +42,55 @@ function CheckInButton({
       onPress={onPress}
       style={[
         {
-          minWidth: done ? 48 : target > 1 ? 60 : 84,
-          minHeight: 48,
-          paddingHorizontal: 10,
-          marginTop: 4 - lip,
-          borderRadius: 15,
-          borderWidth: 2,
-          borderBottomWidth: lip,
-          borderColor: color,
-          borderBottomColor: done ? 'rgba(0,0,0,0.3)' : color,
-          backgroundColor: done ? color : `${color}1F`,
+          width: 48,
+          height: 48,
+          borderRadius: 24,
           alignItems: 'center',
           justifyContent: 'center',
+          transform: pressed && !reduceMotion ? [{ scale: 0.92 }] : [],
         },
         webPointer,
       ]}
     >
-      {done ? (
-        <Ionicons name="checkmark" size={22} color={pickOnFillInk(color)} />
-      ) : (
-        <Text
-          style={{
-            fontFamily: DISPLAY_FONT,
-            fontWeight: '800',
-            fontSize: target > 1 ? 17 : 14,
-            color: palette.ink,
-          }}
-        >
-          {target > 1 ? '+1' : 'Check in'}
-        </Text>
-      )}
+      <Svg width={44} height={44} viewBox="0 0 44 44">
+        {done ? (
+          <Circle cx={22} cy={22} r={22} fill={palette.cta} />
+        ) : (
+          <>
+            <Circle
+              cx={22}
+              cy={22}
+              r={RING_RADIUS}
+              fill="none"
+              strokeWidth={2}
+              stroke={mixHex(palette.ink, palette.bg, progress > 0 ? 0.2 : 0.48)}
+            />
+            {progress > 0 ? (
+              <Circle
+                cx={22}
+                cy={22}
+                r={RING_RADIUS}
+                fill="none"
+                stroke={palette.ink}
+                strokeWidth={3}
+                strokeLinecap="round"
+                strokeDasharray={`${RING_LENGTH} ${RING_LENGTH}`}
+                strokeDashoffset={RING_LENGTH * (1 - progress)}
+                transform="rotate(-90 22 22)"
+              />
+            ) : null}
+          </>
+        )}
+      </Svg>
+      {done || target > 1 ? (
+        <View style={{ position: 'absolute' }} pointerEvents="none">
+          <Ionicons
+            name={done ? 'checkmark' : 'add'}
+            size={21}
+            color={done ? palette.onCta : palette.ink}
+          />
+        </View>
+      ) : null}
     </Pressable>
   );
 }
@@ -88,27 +100,21 @@ export function HabitActions({
   name,
   count,
   target,
-  color,
-  stacked,
   onCheckIn,
   onUndo,
 }: {
   name: string;
   count: number;
   target: number;
-  color: string;
-  stacked?: boolean;
   onCheckIn: () => void;
   onUndo: () => void;
 }) {
   const { palette } = useWorldTheme();
-  const done = count >= target;
   return (
     <View
       style={{
-        flexDirection: stacked ? 'column-reverse' : 'row',
-        alignItems: stacked ? 'flex-end' : 'center',
-        gap: stacked ? 6 : 2,
+        flexDirection: 'row',
+        alignItems: 'center',
         flexShrink: 0,
         // At large text this wraps below the name, still on the right.
         marginLeft: 'auto',
@@ -123,22 +129,21 @@ export function HabitActions({
             {
               width: STUDIO_LAYOUT.target,
               height: STUDIO_LAYOUT.target,
-              borderRadius: 14,
+              borderRadius: STUDIO_LAYOUT.target / 2,
               alignItems: 'center',
               justifyContent: 'center',
             },
             webPointer,
           ]}
         >
-          <Ionicons name="arrow-undo" size={18} color={palette.inkSoft} />
+          <Ionicons name="arrow-undo-outline" size={19} color={palette.inkSoft} />
         </Pressable>
       ) : null}
       <CheckInButton
-        done={done}
+        count={count}
         target={target}
-        color={color}
         accessibilityLabel={
-          done
+          count >= target
             ? `Completed: ${name}`
             : target > 1
               ? `+1 (${count}/${target}) ${name}`
@@ -153,16 +158,12 @@ export function HabitActions({
 /** One habit: identity, today's count and streak on the left; check-in and undo on the right. */
 export function HabitRow({
   metric,
-  first,
-  compact,
   showHistory,
   onOpen,
   onCheckIn,
   onUndo,
 }: {
   metric: HabitMetricSummary;
-  first: boolean;
-  compact: boolean;
   showHistory: boolean;
   onOpen: () => void;
   onCheckIn: () => void;
@@ -170,35 +171,32 @@ export function HabitRow({
 }) {
   const { palette } = useWorldTheme();
   const { fontScale } = useWindowDimensions();
-  const nameSize = { text: metric.habit.name, fontSize: 16, fontScale };
+  const nameSize = { text: metric.habit.name, fontSize: STUDIO_TYPE.name.fontSize, fontScale };
   const { habit, todayCount, todayTarget, isRestDay, done, streak } = metric;
   const color = habit.color || palette.green;
   const unitLabel = habit.unit?.trim() || 'today';
-  const rhythm = [
-    habit.category === 'anytime' ? null : metric.categoryLabel,
+  const facts = [
+    isRestDay ? 'Rest day' : `${todayCount} of ${todayTarget} ${unitLabel}`,
+    habit.category === 'anytime' ? null : metric.categoryLabel.toLowerCase(),
     metric.scheduleLabel === 'Every day' ? null : metric.scheduleLabel,
   ]
     .filter(Boolean)
-    .join(' · ');
-  const canUndo = !isRestDay && todayCount > 0;
-  // Long names need the width more than the row needs to stay short.
-  const stackActions = compact && canUndo && habit.name.length > 30;
+    .join(', ');
+  const quiet = { ...STUDIO_TYPE.label, fontWeight: '500', color: palette.inkSoft } as const;
 
   return (
     <View
       nativeID={rowNativeId(habit.id)}
-      style={{
-        borderTopWidth: first ? 0 : 1,
-        borderTopColor: palette.border,
-      }}
+      style={{ borderBottomWidth: 1, borderBottomColor: palette.border }}
     >
       <View
         style={{
           flexDirection: 'row',
           flexWrap: 'wrap',
           alignItems: 'center',
-          gap: 10,
-          paddingVertical: 11,
+          columnGap: 8,
+          minHeight: 68,
+          paddingVertical: 8,
         }}
       >
         <Pressable
@@ -208,36 +206,26 @@ export function HabitRow({
           }, ${streak} day streak`}
           onPress={onOpen}
           style={[
-            wholeWords({ ...nameSize, beside: 62 }),
+            wholeWords({ ...nameSize, beside: 60 }),
             {
               minHeight: 50,
               flexDirection: 'row',
               flexWrap: 'wrap',
               alignContent: 'center',
               alignItems: 'center',
-              columnGap: 12,
+              columnGap: 14,
               borderRadius: 14,
             },
             webPointer,
           ]}
         >
-          <HabitProgressMedallion
-            icon={habit.icon}
-            color={color}
-            ratio={metric.progressRatio}
-            done={done}
-            isRestDay={isRestDay}
-            size={compact ? 44 : 50}
-          />
-          <View style={[wholeWords(nameSize), { gap: 3 }]}>
+          <HabitTile icon={habit.icon} color={color} resting={isRestDay} />
+          <View style={[wholeWords(nameSize), { gap: 1 }]}>
             <Text
-              style={{
-                fontFamily: DISPLAY_FONT,
-                fontWeight: '800',
-                fontSize: 16,
-                lineHeight: 20,
-                color: done || isRestDay ? palette.inkSoft : palette.ink,
-              }}
+              style={[
+                STUDIO_TYPE.name,
+                { color: done || isRestDay ? palette.inkSoft : palette.ink },
+              ]}
             >
               {habit.name}
             </Text>
@@ -246,34 +234,15 @@ export function HabitRow({
                 flexDirection: 'row',
                 alignItems: 'center',
                 flexWrap: 'wrap',
-                columnGap: 9,
-                rowGap: 1,
+                columnGap: 8,
               }}
             >
-              <Text
-                style={[
-                  STUDIO_TYPE.label,
-                  {
-                    flexShrink: 1,
-                    color:
-                      done && !isRestDay
-                        ? resolveAccessibleAccentText(color, palette.surface, palette.inkSoft)
-                        : palette.inkSoft,
-                  },
-                ]}
-              >
-                {isRestDay ? 'Scheduled rest day' : `${todayCount}/${todayTarget} ${unitLabel}`}
-              </Text>
+              <Text style={[quiet, { flexShrink: 1 }]}>{facts}</Text>
               {streak > 0 ? (
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
                   <Ionicons name="flame" size={13} color={palette.coral} />
-                  <Text style={[STUDIO_TYPE.label, { color: palette.inkSoft }]}>{streak}d</Text>
+                  <Text style={quiet}>{streak}d</Text>
                 </View>
-              ) : null}
-              {rhythm ? (
-                <Text style={[STUDIO_TYPE.label, { fontWeight: '500', color: palette.inkSoft }]}>
-                  {rhythm}
-                </Text>
               ) : null}
             </View>
           </View>
@@ -284,8 +253,6 @@ export function HabitRow({
             name={habit.name}
             count={todayCount}
             target={todayTarget}
-            color={color}
-            stacked={stackActions}
             onCheckIn={onCheckIn}
             onUndo={onUndo}
           />
@@ -293,21 +260,10 @@ export function HabitRow({
       </View>
 
       {showHistory ? (
-        <View style={{ gap: 6, width: '100%', maxWidth: 420, paddingBottom: 15 }}>
+        <View style={{ gap: 8, width: '100%', maxWidth: 420, paddingBottom: 16 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-            <Text style={[STUDIO_TYPE.label, { fontSize: 11, color: palette.inkSoft }]}>
-              LAST 21 DAYS
-            </Text>
-            <Text
-              style={{
-                fontFamily: MONO_FONT,
-                fontWeight: '700',
-                fontSize: 11,
-                color: palette.inkSoft,
-              }}
-            >
-              {metric.hits21}/21 days hit
-            </Text>
+            <Text style={quiet}>Last 21 days</Text>
+            <Text style={quiet}>{metric.hits21} of 21 days hit</Text>
           </View>
           <HabitMatrixStrip ratios={metric.ratios21} color={color} columns={7} />
         </View>

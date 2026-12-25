@@ -34,10 +34,10 @@ import { useKeyboardFocusRing } from '@/core/ui/useKeyboardFocusRing';
  *
  * Used by Button, IconButton and (P6+) OptionRow, PathNode and pressable Card.
  */
-export type Pressable3DLip = 2 | 3 | 4;
+export type Pressable3DLip = 0 | 2 | 3 | 4;
 
 export type Pressable3DProps = {
-  /** Lip depth in px (§5.7): 2 (sm/chips), 3 (md/option rows), 4 (lg/nodes). */
+  /** Lip depth in px (§5.7): 0 (flat), 2 (sm/chips), 3 (md/option rows), 4 (lg/nodes). */
   lip: Pressable3DLip;
   /** Flat solid fill of the face. */
   faceColor: string;

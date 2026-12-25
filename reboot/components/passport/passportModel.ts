@@ -106,24 +106,3 @@ export function activeRun(days: readonly { intensity: number }[]): number {
   const past = days.at(-1)?.intensity ? days : days.slice(0, -1);
   return past.length - 1 - past.findLastIndex((day) => day.intensity <= 0);
 }
-
-export function getCultivarPillStyle(tier: CultivarTier, isDark: boolean) {
-  switch (tier) {
-    case 'golden':
-      return isDark
-        ? { bg: 'rgba(217, 155, 38, 0.22)', fg: '#FCE08B', border: 'rgba(245, 198, 86, 0.45)' }
-        : { bg: '#FDF0D1', fg: '#6E4800', border: '#E4C068' };
-    case 'moonlit':
-      return isDark
-        ? { bg: 'rgba(126, 156, 216, 0.22)', fg: '#C7DCFF', border: 'rgba(160, 192, 248, 0.42)' }
-        : { bg: '#E5EEFA', fg: '#234680', border: '#A7C2EB' };
-    case 'royal':
-      return isDark
-        ? { bg: 'rgba(156, 92, 230, 0.24)', fg: '#E1C2FF', border: 'rgba(196, 148, 252, 0.45)' }
-        : { bg: '#EFE7FA', fg: '#542694', border: '#C7A9F0' };
-    default:
-      return isDark
-        ? { bg: 'rgba(200, 122, 86, 0.22)', fg: '#F5C4A8', border: 'rgba(222, 152, 118, 0.42)' }
-        : { bg: '#F2E7DF', fg: '#6B3E26', border: '#D7B9A4' };
-  }
-}

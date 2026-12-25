@@ -722,7 +722,12 @@ export const CHEST_EXERCISES: readonly ExerciseDemoEntry[] = [
     ],
     breathingCue: 'Inhale shifting down to the working side, exhale pressing back to center.',
     commonMistake: 'Do not bend the straight assist arm or twist hips open during the shift.',
-    phaseLabels: ['SHIFT & LOWER', 'UNILATERAL BOTTOM', 'PRESS TO CENTER', 'SWITCH SIDES'],
+    phaseLabels: [
+      'LOWER TO LEFT HAND',
+      'UNILATERAL BOTTOM',
+      'LOWER TO RIGHT HAND',
+      'UNILATERAL BOTTOM',
+    ],
     focusY: 0.42,
     cameraRadius: 3.1,
   },

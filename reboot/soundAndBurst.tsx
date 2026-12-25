@@ -4,7 +4,6 @@ import {
   Easing,
   Image,
   Platform,
-  Pressable,
   StyleSheet,
   Text,
   View,
@@ -13,16 +12,15 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useReducedMotion } from '@/core/theme/motion';
 import { useTextScale, useTightText } from '@/core/ui/useTextScale';
+import { TactileButton } from '@/reboot/components/TactileKit';
 import { V2ModalDialog } from '@/reboot/components/V2ModalDialog';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 import { setRewardFeedbackPreferences, useRewardFeedbackPreferences } from '@/lib/rewardFeedback';
 import {
-  DISPLAY_FONT,
-  MONO_FONT,
-  SANS_FONT,
-  SERIF_FONT,
   STUDIO_LAYOUT,
+  STUDIO_RADIUS,
+  STUDIO_TYPE,
   pickOnFillInk,
   useWorldTheme,
 } from '@/reboot/theme';
@@ -214,13 +212,11 @@ function ConfettiBurst({
 function MilestoneSpotlight({
   art: customArt,
   badgeKind,
-  accent,
   isDark,
   reduceMotion,
 }: {
   art?: MilestonePayload['art'];
   badgeKind?: MilestonePayload['badgeKind'];
-  accent: string;
   isDark?: boolean;
   reduceMotion: boolean;
 }) {
@@ -272,29 +268,15 @@ function MilestoneSpotlight({
 
   return (
     <View style={{ width: 184, height: 184, alignItems: 'center', justifyContent: 'center' }}>
-      <View
-        style={{
-          position: 'absolute',
-          width: 174,
-          height: 174,
-          borderRadius: 42,
-          backgroundColor: accent,
-          opacity: 0.16,
-          transform: [{ rotate: '8deg' }],
-        }}
-      />
       <Animated.View
         style={[
           customArt
             ? null
             : {
-                width: 152,
-                height: 152,
-                borderRadius: 28,
+                width: 184,
+                height: 184,
+                borderRadius: STUDIO_RADIUS.block,
                 overflow: 'hidden',
-                borderWidth: 2,
-                borderColor: 'rgba(245, 240, 230, 0.78)',
-                backgroundColor: '#F5F0E6',
               },
           { transform: [{ scale: popAnim }, { translateY: floatAnim }] },
         ]}
@@ -329,7 +311,7 @@ export function RebootFXProvider({ children }: { children: React.ReactNode }) {
   const dockHeight =
     width >= STUDIO_LAYOUT.railBreakpoint
       ? 0
-      : (16 + dockIcon + 16 * textScale) * (width / textScale < 335 ? 2 : 1) + 10;
+      : (16 + dockIcon + 16 * textScale) * (width / textScale < 335 ? 2 : 1) + 28;
   const [toast, setToast] = useState<CelebrationToast | null>(null);
   const [milestone, setMilestone] = useState<(MilestonePayload & { id: number }) | null>(null);
   const seqRef = useRef(0);
@@ -468,22 +450,10 @@ export function RebootFXProvider({ children }: { children: React.ReactNode }) {
   );
 
   const toastXp = toast?.xp ? (
-    <View
-      style={{
-        paddingHorizontal: 10,
-        paddingVertical: 5,
-        alignSelf: tight ? 'flex-start' : undefined,
-        borderRadius: 999,
-        backgroundColor: `${toast.color}20`,
-      }}
-    >
-      <Text style={{ fontFamily: MONO_FONT, fontWeight: '800', fontSize: 12, color: palette.ink }}>
-        +{toast.xp} XP
-      </Text>
-    </View>
+    <Text style={{ ...STUDIO_TYPE.label, fontWeight: '700', color: palette.ink }}>
+      +{toast.xp} XP
+    </Text>
   ) : null;
-
-  const mAccent = milestone?.accentColor ?? palette.coral;
 
   return (
     <RebootFXContext.Provider value={value}>
@@ -508,9 +478,7 @@ export function RebootFXProvider({ children }: { children: React.ReactNode }) {
             style={[
               styles.toastPill,
               {
-                backgroundColor: palette.surface,
-                borderColor: `${toast.color}60`,
-                borderBottomColor: toast.color,
+                backgroundColor: palette.dockBg,
                 opacity: toastAnim,
                 transform: reduceMotion
                   ? []
@@ -529,45 +497,30 @@ export function RebootFXProvider({ children }: { children: React.ReactNode }) {
                       },
                     ],
               },
-              Platform.OS === 'web' ? { boxShadow: '0 16px 40px rgba(18, 16, 28, 0.16)' } : null,
+              Platform.OS === 'web' ? { boxShadow: '0 8px 28px rgba(18, 16, 28, 0.16)' } : null,
             ]}
           >
             <View
               style={{
                 width: 36,
                 height: 36,
-                borderRadius: 12,
+                borderRadius: 18,
                 backgroundColor: toast.color,
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
               <Ionicons
-                name={toast.isError ? 'alert-circle' : 'sparkles'}
+                name={toast.isError ? 'alert' : 'checkmark'}
                 size={18}
                 color={pickOnFillInk(toast.color)}
               />
             </View>
             <View style={{ flexShrink: 1, gap: tight ? 6 : 0 }}>
-              <Text
-                style={{
-                  fontFamily: DISPLAY_FONT,
-                  fontWeight: '800',
-                  fontSize: 15,
-                  color: palette.ink,
-                }}
-              >
-                {toast.title}
-              </Text>
+              <Text style={{ ...STUDIO_TYPE.name, color: palette.ink }}>{toast.title}</Text>
               {toast.subtitle ? (
                 <Text
-                  style={{
-                    fontFamily: SANS_FONT,
-                    fontWeight: '600',
-                    fontSize: 12,
-                    color: palette.inkSoft,
-                    marginTop: 1,
-                  }}
+                  style={{ ...STUDIO_TYPE.label, fontWeight: '500', color: palette.inkSoft }}
                   numberOfLines={tight ? 4 : 2}
                 >
                   {toast.subtitle}
@@ -598,105 +551,50 @@ export function RebootFXProvider({ children }: { children: React.ReactNode }) {
               style={[
                 styles.milestoneCard,
                 tight ? { padding: 16 } : null,
-                {
-                  backgroundColor: palette.surface,
-                  borderColor: palette.borderStrong,
-                  borderBottomColor: palette.lipNeutral,
-                },
-                Platform.OS === 'web' ? { boxShadow: '0 28px 80px rgba(0, 0, 0, 0.45)' } : null,
+                { backgroundColor: palette.bg },
               ]}
             >
               <MilestoneSpotlight
                 art={milestone.art}
                 badgeKind={milestone.badgeKind}
-                accent={mAccent}
                 isDark={palette.isDark}
                 reduceMotion={reduceMotion}
               />
 
-              {(milestone.xp ?? 0) > 0 ? (
-                <View
-                  style={{
-                    marginTop: 14,
-                    paddingHorizontal: 14,
-                    paddingVertical: 6,
-                    borderRadius: 999,
-                    backgroundColor: `${mAccent}20`,
-                  }}
-                >
-                  <Text
-                    style={{
-                      fontFamily: MONO_FONT,
-                      fontWeight: '800',
-                      fontSize: 13,
-                      color: palette.ink,
-                    }}
-                  >
-                    +{milestone.xp} XP UNLOCKED
-                  </Text>
-                </View>
-              ) : null}
-
               <Text
+                accessibilityRole="header"
                 style={{
-                  fontFamily: DISPLAY_FONT,
-                  fontWeight: '800',
-                  fontSize: 28,
-                  color: palette.ink,
+                  ...STUDIO_TYPE.title,
+                  marginTop: 20,
                   textAlign: 'center',
-                  marginTop: 14,
-                  letterSpacing: -0.6,
+                  color: palette.ink,
                 }}
               >
                 {milestone.title}
               </Text>
-
               <Text
                 style={{
-                  fontFamily: SERIF_FONT,
-                  fontStyle: 'italic',
-                  fontSize: 15,
-                  color: palette.inkSoft,
+                  ...STUDIO_TYPE.body,
+                  marginTop: 6,
                   textAlign: 'center',
-                  lineHeight: 22,
-                  marginTop: 8,
+                  color: palette.inkSoft,
                 }}
               >
                 {milestone.subtitle}
               </Text>
-
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={milestone.ctaLabel ?? 'Keep the streak going'}
-                onPress={() => {
-                  playSound('tap');
-                  setMilestone(null);
-                }}
-                style={[
-                  {
-                    marginTop: 24,
-                    width: '100%',
-                    paddingVertical: 14,
-                    borderRadius: 18,
-                    backgroundColor: mAccent,
-                    borderBottomWidth: 5,
-                    borderBottomColor: 'rgba(0,0,0,0.26)',
-                    alignItems: 'center',
-                  },
-                  Platform.OS === 'web' ? { cursor: 'pointer' } : null,
-                ]}
-              >
-                <Text
-                  style={{
-                    fontFamily: DISPLAY_FONT,
-                    fontWeight: '800',
-                    fontSize: 16,
-                    color: pickOnFillInk(mAccent),
-                  }}
-                >
-                  {milestone.ctaLabel ?? 'Keep the streak going'}
+              {(milestone.xp ?? 0) > 0 ? (
+                <Text style={{ ...STUDIO_TYPE.name, marginTop: 10, color: palette.ink }}>
+                  +{milestone.xp} XP
                 </Text>
-              </Pressable>
+              ) : null}
+
+              <TactileButton
+                label={milestone.ctaLabel ?? 'Keep going'}
+                size="lg"
+                fullWidth
+                style={{ marginTop: 24 }}
+                onPress={() => setMilestone(null)}
+              />
             </View>
           </>
         ) : null}
@@ -727,10 +625,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     paddingVertical: 10,
-    paddingHorizontal: 14,
-    borderRadius: 20,
-    borderWidth: 1.5,
-    borderBottomWidth: 4,
+    paddingLeft: 10,
+    paddingRight: 20,
+    borderRadius: 26,
     maxWidth: 400,
     flexShrink: 1,
   },
@@ -745,9 +642,7 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 410,
     borderRadius: 32,
-    borderWidth: 1.5,
-    borderBottomWidth: 6,
-    padding: 28,
+    padding: 24,
     alignItems: 'center',
   },
 });

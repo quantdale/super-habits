@@ -1392,12 +1392,7 @@ export const LEG_EXERCISES: readonly ExerciseDemoEntry[] = [
   {
     id: 'banded_tke',
     name: 'Banded Terminal Knee Extension',
-    aliases: [
-      'terminal knee extension',
-      'tke',
-      'reverse terminal knee extension',
-      'banded forward knee glide',
-    ],
+    aliases: ['terminal knee extension', 'tke', 'reverse terminal knee extension'],
     bodyPart: 'legs',
     equipment: 'bands',
     trainingStyle: 'Mobility',
@@ -1574,7 +1569,10 @@ export const LEG_EXERCISES: readonly ExerciseDemoEntry[] = [
     breathingCue: 'Inhale descending deeply, exhale pressing smoothly back tall.',
     commonMistake:
       'Do not bounce forcefully at the bottom—control the deepest knee-bend turnaround.',
-    phaseLabels: ['RISE ONTO TOES', 'DEEP KNEE FLEX', 'DRIVE UPWARD', 'TALL LOCK'],
+    phaseLabels: ['KNEES OVER TOES', 'DEEP KNEE FLEX', 'DRIVE UPWARD', 'TALL ON TOES'],
+    // The wall is in front of the figure, so a true front view would show only the wall.
+    threeQuarterTheta: 2.1,
+    frontTheta: 1.25,
     focusY: 0.88,
     cameraRadius: 3.25,
   },
@@ -1782,12 +1780,7 @@ export const LEG_EXERCISES: readonly ExerciseDemoEntry[] = [
   {
     id: 'banded_hip_thrust_march',
     name: 'Banded Bench Hip Thrust March',
-    aliases: [
-      'hip thrust march',
-      'banded glute bridge on bench',
-      'bench glute march',
-      'single leg hip thrust march',
-    ],
+    aliases: ['hip thrust march', 'bench glute march', 'single leg hip thrust march'],
     bodyPart: 'legs',
     equipment: 'bands',
     trainingStyle: 'Hypertrophy',
@@ -1800,7 +1793,7 @@ export const LEG_EXERCISES: readonly ExerciseDemoEntry[] = [
     description:
       'Bench-supported banded hip thrust alternating controlled single-leg marches to lock in anti-drop pelvic stability and deep glute burn.',
     formCues: [
-      'Anchor upper back across a flat bench with a mini-band looped just above your knees and hips bridged high.',
+      'Anchor upper back across a flat bench with a mini-band looped around both feet and hips bridged high.',
       'Keep hips dead-level as you slowly march one knee toward your chest against band tension.',
       'Plant that foot firmly and alternate smoothly without ever letting your pelvis sag.',
     ],
@@ -1912,7 +1905,7 @@ export const LEG_EXERCISES: readonly ExerciseDemoEntry[] = [
     ],
     breathingCue: 'Smooth continuous rhythmic breaths throughout the pulsing burn.',
     commonMistake: 'Do not round your lower back or let knees cave inside your big toes.',
-    phaseLabels: ['SINK LOW', 'BOTTOM TURN', 'RISE HALFWAY', 'HOLD TENSION'],
+    phaseLabels: ['RISE HALFWAY', 'HOLD TENSION', 'SINK LOW', 'BOTTOM TURN'],
     focusY: 0.72,
     cameraRadius: 3.15,
   },
@@ -2058,6 +2051,9 @@ export const LEG_EXERCISES: readonly ExerciseDemoEntry[] = [
     breathingCue: 'Exhale pressing high onto forefeet, inhale stretching heels back down.',
     commonMistake: 'Do not break at the hips or roll weight outward onto your pinky toes.',
     phaseLabels: ['STRETCH HEELS DOWN', 'FLOOR TOUCH', 'DRIVE ONTO TOES', 'HIGH LOCK'],
+    // The wall is in front of the figure, so a true front view would show only the wall.
+    threeQuarterTheta: 2.1,
+    frontTheta: 1.25,
     focusY: 0.92,
     cameraRadius: 3.3,
   },
@@ -2154,21 +2150,16 @@ export const LEG_EXERCISES: readonly ExerciseDemoEntry[] = [
     ],
     breathingCue: 'Steady relaxed breathing while focusing on pure ankle articulation.',
     commonMistake: 'Do not twist your entire knee and thigh to fake extra ankle motion.',
-    phaseLabels: ['SWEEP INWARD', 'INVERSION PEAK', 'SWEEP OUTWARD', 'EVERSION PEAK'],
+    phaseLabels: ['SWEEP OUTWARD', 'EVERSION PEAK', 'SWEEP INWARD', 'INVERSION PEAK'],
     focusY: 0.56,
     cameraRadius: 3.05,
   },
   {
     id: 'heel_to_toe_walk',
-    name: 'Banded Heel-to-Toe Gait Walk',
-    aliases: [
-      'heel to toe walk',
-      'banded heel walk',
-      'banded tiptoe lateral walk',
-      'ankle stability walk',
-    ],
+    name: 'Heel-to-Toe Walk',
+    aliases: ['ankle stability walk', 'banded heel-to-toe gait walk', 'gait walk'],
     bodyPart: 'legs',
-    equipment: 'bands',
+    equipment: 'bodyweight',
     trainingStyle: 'Mobility',
     movementPattern: 'Carry',
     primaryMuscles: ['calves'],
@@ -2179,7 +2170,7 @@ export const LEG_EXERCISES: readonly ExerciseDemoEntry[] = [
     description:
       'Deliberate foot-intrinsic and lower-leg gait drill rolling cleanly from high-dorsiflexed heel strike up onto a tall forefoot push-off.',
     formCues: [
-      'Loop a light mini-band around your forefeet or ankles and stand tall with proud posture.',
+      'Stand tall with proud posture, eyes ahead and arms relaxed at your sides.',
       'Step forward landing cleanly on your heel with toes pulled high, then roll all the way up onto your forefoot.',
       'Maintain level hips and strong active foot arches with every deliberate stride.',
     ],
@@ -2195,10 +2186,10 @@ export const LEG_EXERCISES: readonly ExerciseDemoEntry[] = [
     aliases: [
       'towel toe scrunches',
       'toe grip pickups',
+      'foot arch short foot',
       'banded great toe flexions',
       'banded big toe press',
       'elevated big toe push-offs',
-      'foot arch short foot',
     ],
     bodyPart: 'legs',
     equipment: 'bodyweight',
@@ -2210,10 +2201,10 @@ export const LEG_EXERCISES: readonly ExerciseDemoEntry[] = [
     tempo: '2-2-2-1',
     animId: 'towel_toe_scrunches',
     description:
-      'Barefoot intrinsic foot-arch strengthener curling the toes and lifting the medial arch to build strong, springy feet and combat flat arches.',
+      'Barefoot arch strengthener that drags a towel in with the toes, building strong, springy feet and lifting flat arches.',
     formCues: [
-      'Sit tall on a bench with both bare feet planted flat directly beneath your knees.',
-      'Keep heels anchored solidly while curling toes strongly to scrunch the floor and dome your foot arches.',
+      'Sit tall on a bench with your heels planted beneath your knees and a towel laid flat under your toes.',
+      'Keep your heels down as you lift and spread your toes, then curl them hard to scrunch the towel toward you.',
       'Hold a 2-second arch squeeze before spreading all ten toes wide and long again.',
     ],
     breathingCue: 'Relaxed rhythmic breathing while isolating intrinsic foot muscles.',

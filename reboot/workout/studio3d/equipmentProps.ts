@@ -17,6 +17,8 @@ export type LandmineProp = {
   bar: THREE.Group;
   basePos: THREE.Vector3;
   tBarHandle: THREE.Group;
+  /** Wide yoke past the plates, with overhand grips at `LANDMINE_YOKE_GRIP` along the bar. */
+  yoke: THREE.Group;
 };
 export type PlyoBoxProp = { root: THREE.Group };
 export type ResistanceBandProp = { root: THREE.Group; segments: THREE.Mesh[] };
@@ -38,6 +40,12 @@ export type BattleRopesProp = {
 };
 export type ProwlerSledProp = { root: THREE.Group };
 export type FoamRollerProp = { root: THREE.Group };
+/** A small towel on the floor that gathers into folds, running from its near edge along +Z. */
+export type TowelProp = {
+  root: THREE.Group;
+  /** 0 = laid flat, 1 = fully scrunched toward the near edge. */
+  scrunch: (amount01: number) => void;
+};
 export type StudioWallProp = { root: THREE.Group };
 export type NordicAnchorProp = { root: THREE.Group };
 export type TurfTrackProp = {
@@ -167,6 +175,9 @@ export function buildTrapBar(m: EquipmentMaterials): TrapBarProp {
   return { root };
 }
 
+/** Grip centres of the landmine yoke, in the bar's own space (either side of the middle). */
+export const LANDMINE_YOKE_GRIP = { x: 0.34, z: 1.98 } as const;
+
 /** 3. Commercial Floor Landmine Swivel Post + Pivoting Barbell Sleeve */
 export function buildLandmine(m: EquipmentMaterials): LandmineProp {
   const root = new THREE.Group();
@@ -229,8 +240,29 @@ export function buildLandmine(m: EquipmentMaterials): LandmineProp {
   tBarHandle.visible = false;
   bar.add(tBarHandle);
 
+  const yoke = new THREE.Group();
+  const { x: gripX, z: gripZ } = LANDMINE_YOKE_GRIP;
+  const crossbar = new THREE.CylinderGeometry(0.017, 0.017, gripX * 2 + 0.16, 14);
+  crossbar.rotateZ(Math.PI / 2);
+  addPart(yoke, crossbar, m.steelMat, 0, 0, 1.62);
+  for (const sx of [-1, 1]) {
+    addPart(
+      yoke,
+      createSmoothRoundedBox(0.026, 0.03, gripZ - 1.6, 0.006, 2),
+      m.steelMat,
+      sx * (gripX + 0.075),
+      0,
+      (gripZ + 1.62) / 2,
+    );
+    const grip = new THREE.CylinderGeometry(0.017, 0.017, 0.15, 14);
+    grip.rotateZ(Math.PI / 2);
+    addPart(yoke, grip, m.rubberMat, sx * gripX, 0, gripZ);
+  }
+  yoke.visible = false;
+  bar.add(yoke);
+
   root.add(bar);
-  return { root, bar, basePos, tBarHandle };
+  return { root, bar, basePos, tBarHandle, yoke };
 }
 
 /** 4. Second Competition Kettlebell (for dual-KB exercises like Gorilla Row) */
@@ -627,6 +659,35 @@ export function buildNordicAnchor(m: EquipmentMaterials): NordicAnchorProp {
     addPart(root, cap, m.stitchMat, rx, 0.225, -0.56);
   }
   return { root };
+}
+
+/** Floor towel for toe scrunches, made of strips that fold up like an accordion. */
+export function buildTowel(m: EquipmentMaterials): TowelProp {
+  const root = new THREE.Group();
+  const stripLength = 0.042;
+  const strips = Array.from({ length: 10 }, (_, i) => {
+    const strip = new THREE.Mesh(
+      createSmoothRoundedBox(0.42, 0.008, stripLength + 0.006, 0.002, 1),
+      i === 8 ? m.plateCoralMat : m.towelMat,
+    );
+    strip.castShadow = true;
+    strip.receiveShadow = true;
+    root.add(strip);
+    return strip;
+  });
+  const scrunch = (amount01: number) => {
+    let z = 0;
+    strips.forEach((strip, i) => {
+      // The first strips stay flat under the toes; the rest fold up in front of them
+      const angle = i < 3 ? 0 : amount01 * 1.05;
+      const step = Math.cos(angle) * stripLength;
+      strip.position.set(0, 0.006 + (Math.sin(angle) * stripLength) / 2, z + step / 2);
+      strip.rotation.x = i % 2 === 0 ? -angle : angle;
+      z += step;
+    });
+  };
+  scrunch(0);
+  return { root, scrunch };
 }
 
 /**

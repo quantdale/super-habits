@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   Animated,
   Image,
@@ -14,15 +14,15 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import {
-  DISPLAY_FONT,
-  MONO_FONT,
-  SANS_FONT,
   STUDIO_LAYOUT,
+  STUDIO_RADIUS,
   STUDIO_TYPE,
   WORLD_ORDER,
   WORLD_PALETTES,
   useWorldTheme,
+  fieldStyle,
 } from '@/reboot/theme';
 import { useRebootFX } from '@/reboot/rebootFxContext';
 import { useRebootData } from '@/reboot/store/useRebootData';
@@ -35,9 +35,9 @@ import {
   TactileButton,
   TactileCard,
 } from '@/reboot/components/TactileKit';
-import { PolyBackdrop } from '@/reboot/components/PolyBackdrop';
 import { V2DialogHeader, V2ModalDialog } from '@/reboot/components/V2ModalDialog';
 import { pressedProps } from '@/reboot/components/pressedProps';
+import { STUDIO_HEADING_ID } from '@/reboot/components/rowFocus';
 import { STUDIO_NAV_ITEMS, type NavItem } from '@/reboot/shell/navItems';
 import { useShortWindow } from '@/reboot/shell/useShortWindow';
 import { useAppNavigation, type AppDestination } from '@/core/providers/navigationContext';
@@ -53,6 +53,7 @@ import { HabitGardenScreen } from '@/reboot/screens/HabitGardenScreen';
 import { QuestBoardScreen } from '@/reboot/screens/QuestBoardScreen';
 import { FocusObservatoryScreen } from '@/reboot/screens/FocusObservatoryScreen';
 import { EnergyArenaScreen } from '@/reboot/screens/EnergyArenaScreen';
+import { WorkoutSession } from '@/reboot/workout/WorkoutSession';
 import { FlavorKitchenScreen } from '@/reboot/screens/FlavorKitchenScreen';
 import { TrophyVaultScreen } from '@/reboot/screens/TrophyVaultScreen';
 
@@ -101,9 +102,19 @@ export function RebootAppShell() {
       }),
     [displayedSection, reduceMotion, registerScrollTarget, short],
   );
-  useEffect(() => {
+  // The header scrolls with the studio and stays mounted, so its focused button keeps focus.
+  useLayoutEffect(() => {
+    canvas.current?.scrollTo({ y: 0, animated: false });
     if (short) (pageRef.current as unknown as HTMLElement | null)?.scrollTo({ top: 0 });
   }, [displayedSection, short]);
+  // The dock floats over the studio, except where the window is too small to spare the room.
+  const floatingDock = !isDesktop && !short && !tight;
+  const [dockHeight, setDockHeight] = useState(68);
+
+  // A running workout takes the studio's place, without the title bar and the dock.
+  const inWorkout =
+    displayedSection === 'workout' &&
+    (session.workoutSummary !== null || (session.activeRoutine !== null && session.workoutOpen));
 
   // Browser Back dismisses Settings without invoking its Close button.
   const { refreshAll } = data;
@@ -313,7 +324,7 @@ export function RebootAppShell() {
     if (displayedSection === 'habits') return <HabitGardenScreen />;
     if (displayedSection === 'todos') return <QuestBoardScreen onLaunchFocus={handleLaunchFocus} />;
     if (displayedSection === 'pomodoro') return <FocusObservatoryScreen />;
-    if (displayedSection === 'workout') return <EnergyArenaScreen />;
+    if (displayedSection === 'workout') return inWorkout ? null : <EnergyArenaScreen />;
     if (displayedSection === 'calories') return <FlavorKitchenScreen />;
     return <TrophyVaultScreen />;
   };
@@ -387,6 +398,7 @@ export function RebootAppShell() {
     <View
       accessibilityRole="tablist"
       accessibilityLabel="Section tabs"
+      onLayout={isDesktop ? undefined : (event) => setDockHeight(event.nativeEvent.layout.height)}
       {...(Platform.OS === 'web'
         ? ({ 'aria-orientation': isDesktop ? 'vertical' : 'horizontal' } as Record<string, unknown>)
         : {})}
@@ -395,15 +407,16 @@ export function RebootAppShell() {
           ? styles.tabs
           : [
               styles.dock,
-              { backgroundColor: palette.dockBg, borderColor: palette.borderStrong },
+              { backgroundColor: palette.dockBg },
+              floatingDock ? styles.dockFloating : { borderTopColor: palette.border },
               keyboardHeight > 0 ? { display: 'none' } : null,
             ]
       }
     >
       {visibleNavItems.map((item, index) => {
         const active = displayedSection === item.id;
-        const accent = palette[item.accentKey];
         const badge = isDesktop ? badgeFor(item.id) : null;
+        const color = active ? palette.ink : palette.inkSoft;
         return (
           <Pressable
             key={item.id}
@@ -426,31 +439,25 @@ export function RebootAppShell() {
               short ? { minHeight: STUDIO_LAYOUT.target, paddingVertical: 0 } : null,
               // The rail keeps its width, so an enlarged streak goes under its label.
               isDesktop && textScale > 1 ? { flexWrap: 'wrap' } : null,
-              {
-                backgroundColor: active
-                  ? `${accent}1A`
-                  : pressed
-                    ? palette.surfaceSubtle
-                    : 'transparent',
-                borderColor: active ? `${accent}70` : 'transparent',
-              },
+              isDesktop && (active || pressed) ? { backgroundColor: palette.fill } : null,
             ]}
           >
             <Ionicons
               name={active ? item.icon : item.iconOutline}
-              size={20}
-              color={active ? accent : palette.inkSoft}
+              size={isDesktop ? 21 : 22}
+              color={color}
             />
             {short ? null : (
               <Text
                 style={{
+                  ...STUDIO_TYPE.label,
                   flexShrink: 1,
                   // Android can round a centred label narrower than its text and drop the last letter.
                   alignSelf: isDesktop ? undefined : 'stretch',
-                  fontFamily: SANS_FONT,
-                  fontWeight: active ? '800' : '600',
-                  fontSize: isDesktop ? 15 : width < 390 ? 11 : 12,
-                  color: active ? palette.ink : palette.inkSoft,
+                  fontSize: isDesktop ? 16 : width < 380 ? 11 : 12,
+                  lineHeight: isDesktop ? 21 : 15,
+                  letterSpacing: -0.2,
+                  color,
                   textAlign: isDesktop ? 'left' : 'center',
                 }}
               >
@@ -460,9 +467,8 @@ export function RebootAppShell() {
             {badge ? (
               <Text
                 style={{
-                  fontFamily: MONO_FONT,
-                  fontWeight: '700',
-                  fontSize: 12,
+                  ...STUDIO_TYPE.label,
+                  fontWeight: '500',
                   marginLeft: 'auto',
                   color: palette.inkSoft,
                 }}
@@ -476,68 +482,51 @@ export function RebootAppShell() {
     </View>
   );
 
-  const brand = (
-    <View style={styles.brand}>
-      <Image
-        source={palette.isDark ? STUDIO_ART.companionPipNight : STUDIO_ART.companionPip}
-        style={{
-          width: isDesktop ? 44 : 36,
-          height: isDesktop ? 44 : 36,
-          borderRadius: 12,
-          borderWidth: 1,
-          borderColor: palette.borderStrong,
-        }}
-      />
-      {isDesktop || width / textScale >= 550 ? (
-        <View style={{ flexShrink: 1 }}>
-          <Text style={[STUDIO_TYPE.section, { color: palette.ink }]}>Super Habits</Text>
-          <Text style={[STUDIO_TYPE.label, { color: palette.inkSoft }]}>{palette.name}</Text>
-        </View>
-      ) : null}
-    </View>
-  );
-  const quickAdd = (
-    <TactileButton
-      label={isDesktop ? 'Quick Add' : undefined}
-      icon="add"
-      accessibilityLabel="Quick Add"
-      tone="surface"
-      size="sm"
-      fullWidth={isDesktop}
-      onPress={openQuickAdd}
+  const pip = (
+    <Image
+      accessibilityIgnoresInvertColors
+      source={palette.isDark ? STUDIO_ART.companionPipNight : STUDIO_ART.companionPip}
+      style={{ width: 44, height: 44, borderRadius: 15 }}
     />
   );
-  const preferences = (
-    <>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Themes"
-        onPress={() => {
-          playSound('tap');
-          openShellSheet('themes');
-        }}
-        style={[styles.tool, { flexShrink: 1, paddingHorizontal: 6 }]}
-      >
-        <Ionicons name="color-palette-outline" size={19} color={palette.inkSoft} />
-        <Text style={[STUDIO_TYPE.label, { flexShrink: 1, color: palette.ink }]}>Themes</Text>
-      </Pressable>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Open settings"
-        onPress={() => {
-          playSound('tap');
-          openSettings();
-        }}
-        style={styles.tool}
-      >
-        <Ionicons name="settings-outline" size={21} color={palette.inkSoft} />
-        {isDesktop ? (
-          <Text style={[STUDIO_TYPE.label, { flexShrink: 1, color: palette.ink }]}>Settings</Text>
-        ) : null}
-      </Pressable>
-    </>
+  const tool = (
+    label: string,
+    icon: keyof typeof Ionicons.glyphMap,
+    onPress: () => void,
+    selected?: boolean,
+  ) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={selected === undefined ? undefined : { selected }}
+      {...(selected === undefined ? null : pressedProps(selected))}
+      onPress={onPress}
+      style={[
+        styles.tool,
+        selected ? { backgroundColor: palette.fill } : null,
+        Platform.OS === 'web' ? { cursor: 'pointer' } : null,
+      ]}
+    >
+      <Ionicons name={icon} size={22} color={palette.ink} />
+    </Pressable>
   );
+  const openThemes = () => {
+    playSound('tap');
+    openShellSheet('themes');
+  };
+  const openStudioSettings = () => {
+    playSound('tap');
+    openSettings();
+  };
   const passportActive = displayedSection === 'momentum';
+  const onToday = displayedSection === 'overview';
+  const vistaHeight = isDesktop ? 340 : 268;
+  // With room to spare, the scene stands whole on the right and fades into the page.
+  const sceneHeight = isDesktop ? 392 : 240;
+  // Below the tablet's header icons.
+  const sceneTop = isDesktop ? 0 : 44;
+  const sceneWidth = Math.round((sceneHeight * 16) / 9);
+  const wideScene = width >= 640;
   return (
     <View
       style={[
@@ -554,7 +543,6 @@ export function RebootAppShell() {
       {!settingsOpen && Platform.OS !== 'web' ? (
         <StatusBar style={palette.isDark ? 'light' : 'dark'} />
       ) : null}
-      <PolyBackdrop />
       {isDesktop ? (
         <ScrollView
           style={[
@@ -564,173 +552,235 @@ export function RebootAppShell() {
           contentContainerStyle={styles.railContent}
           keyboardShouldPersistTaps="handled"
         >
-          {brand}
-          {quickAdd}
+          <View style={[styles.brand, { gap: 12 }]}>
+            {pip}
+            <Text style={[STUDIO_TYPE.section, { flexShrink: 1, color: palette.ink }]}>
+              Super Habits
+            </Text>
+          </View>
+          <TactileButton
+            label="Quick Add"
+            icon="add"
+            accessibilityLabel="Quick Add"
+            fullWidth
+            onPress={openQuickAdd}
+          />
           {sectionTabs}
-          <View
-            style={[
-              styles.tools,
-              { borderTopWidth: 1, borderTopColor: palette.border, paddingTop: 8 },
-            ]}
-          >
-            {preferences}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Toggle sound effects"
-              accessibilityState={{ selected: soundEnabled }}
-              {...pressedProps(soundEnabled)}
-              onPress={() => setSoundEnabled(!soundEnabled)}
-              style={styles.tool}
-            >
-              <Ionicons
-                name={soundEnabled ? 'volume-high' : 'volume-mute'}
-                size={18}
-                color={palette.inkSoft}
-              />
-            </Pressable>
+          <View style={[styles.brand, { justifyContent: 'space-between' }]}>
+            {tool('Themes', 'color-palette-outline', openThemes)}
+            {tool('Open settings', 'settings-outline', openStudioSettings)}
+            {tool(
+              'Toggle sound effects',
+              soundEnabled ? 'volume-high-outline' : 'volume-mute-outline',
+              () => setSoundEnabled(!soundEnabled),
+              soundEnabled,
+            )}
           </View>
         </ScrollView>
       ) : null}
 
       <View style={{ flex: 1, minWidth: 0 }}>
-        <View ref={pageRef} style={[{ flex: 1, minHeight: 0 }, short ? styles.shortPage : null]}>
-          {!isDesktop ? (
-            <View
-              style={[
-                styles.tools,
-                styles.bar,
-                { backgroundColor: palette.dockBg, borderBottomColor: palette.border },
-              ]}
-            >
-              {brand}
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Open Passport, ${data.streakDays} day streak`}
-                accessibilityState={{ selected: passportActive }}
-                {...pressedProps(passportActive)}
-                onPress={() => onSelectSection('momentum')}
-                style={[
-                  styles.tool,
-                  {
-                    flexShrink: 1,
-                    paddingHorizontal: 8,
-                    borderRadius: 14,
-                    borderWidth: 1,
-                    borderColor: passportActive ? `${palette.pink}70` : 'transparent',
-                    backgroundColor: passportActive ? `${palette.pink}1A` : 'transparent',
-                  },
-                ]}
-              >
-                <Ionicons
-                  name={passportActive ? 'trophy' : 'trophy-outline'}
-                  size={18}
-                  color={passportActive ? palette.pink : palette.inkSoft}
-                />
-                <Text style={[STUDIO_TYPE.label, { flexShrink: 1, color: palette.ink }]}>
-                  Passport
-                </Text>
-              </Pressable>
-              {/* Two rows on purpose: left to wrap, the last icons would sit on a row alone. */}
-              {tight ? <View style={{ width: '100%' }} /> : null}
-              {preferences}
-              {quickAdd}
-            </View>
-          ) : null}
+        {inWorkout ? (
+          <View
+            nativeID={`sh-section-panel-${displayedSection}`}
+            {...activePanelWebProps}
+            style={{ flex: 1, minHeight: 0 }}
+          >
+            <SectionErrorBoundary label="Workout" onOpenSettings={openSettings}>
+              <WorkoutSession />
+            </SectionErrorBoundary>
+          </View>
+        ) : null}
+        <View
+          ref={pageRef}
+          style={[
+            { flex: 1, minHeight: 0 },
+            short ? styles.shortPage : null,
+            inWorkout ? { display: 'none' } : null,
+          ]}
+        >
           <ConnectivityIndicator />
           <ScrollView
-            key={displayedSection}
             ref={canvas}
-            style={short ? styles.shortCanvas : { flex: 1, minHeight: 0 }}
+            style={[
+              short ? styles.shortCanvas : { flex: 1, minHeight: 0 },
+              // Keeps a focused control clear of the dock.
+              Platform.OS === 'web' && floatingDock
+                ? ({ scrollPaddingBottom: dockHeight + 28 } as object)
+                : null,
+            ]}
             keyboardShouldPersistTaps="handled"
             automaticallyAdjustKeyboardInsets
             contentContainerStyle={{
-              paddingHorizontal: isDesktop ? STUDIO_LAYOUT.wideGutter : STUDIO_LAYOUT.gutter,
-              paddingTop: isDesktop ? 24 : STUDIO_LAYOUT.gap,
-              paddingBottom: 28,
-              maxWidth: STUDIO_LAYOUT.maxWidth,
-              width: '100%',
-              alignSelf: 'center',
+              flexGrow: 1,
+              paddingBottom: floatingDock ? dockHeight + 36 : 32,
             }}
             showsVerticalScrollIndicator={false}
           >
-            {data.loadError ? (
+            {onToday ? (
               <View
-                accessibilityRole="alert"
+                pointerEvents="none"
+                aria-hidden
                 style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 12,
-                  padding: 14,
-                  marginBottom: 16,
-                  borderRadius: 16,
-                  backgroundColor: palette.coralSoft,
-                  borderWidth: 1.5,
-                  borderColor: palette.coral,
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: vistaHeight,
+                  overflow: 'hidden',
                 }}
               >
-                <Text
-                  style={{
-                    flex: 1,
-                    fontFamily: SANS_FONT,
-                    fontWeight: '700',
-                    fontSize: 13,
-                    color: palette.ink,
-                  }}
+                <View
+                  style={
+                    wideScene
+                      ? {
+                          position: 'absolute',
+                          top: sceneTop,
+                          right: 0,
+                          width: sceneWidth,
+                          height: sceneHeight,
+                        }
+                      : { width: '100%', height: '100%' }
+                  }
                 >
-                  {data.loadError}
-                </Text>
-                <TactileButton
-                  label="Retry"
-                  tone="coral"
-                  size="sm"
-                  onPress={() => void refreshAll()}
+                  <Image
+                    source={worldPreviewArt[themeId]}
+                    resizeMode="cover"
+                    style={{ width: '100%', height: '100%' }}
+                  />
+                  {wideScene ? (
+                    <LinearGradient
+                      colors={[palette.bg, `${palette.bg}00`]}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 0 }}
+                      style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: '46%' }}
+                    />
+                  ) : null}
+                  {wideScene && sceneTop ? (
+                    <LinearGradient
+                      colors={[palette.bg, `${palette.bg}00`]}
+                      style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 64 }}
+                    />
+                  ) : null}
+                </View>
+                <LinearGradient
+                  colors={[`${palette.bg}00`, palette.bg]}
+                  style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 110 }}
                 />
               </View>
             ) : null}
-
-            <Animated.View
-              nativeID={`sh-section-panel-${displayedSection}`}
-              {...activePanelWebProps}
-              style={{ opacity: contentFade, transform: [{ translateY: contentShift }] }}
+            <View
+              style={{
+                paddingHorizontal: isDesktop ? STUDIO_LAYOUT.wideGutter : STUDIO_LAYOUT.gutter,
+                paddingTop: isDesktop ? 24 : 8,
+                maxWidth: STUDIO_LAYOUT.maxWidth,
+                width: '100%',
+                alignSelf: 'center',
+              }}
             >
-              <SectionErrorBoundary
-                key={displayedSection}
-                label={currentNavItem?.label}
-                onOpenSettings={openSettings}
-              >
-                {data.loading ? (
-                  <Text
-                    accessibilityLiveRegion="polite"
-                    style={[STUDIO_TYPE.body, { color: palette.inkSoft }]}
-                  >
-                    Loading {currentNavItem?.label}...
+              {!isDesktop || !onToday ? (
+                <View style={styles.bar}>
+                  <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: tight ? '100%' : 'auto' }}>
+                    {onToday ? (
+                      pip
+                    ) : (
+                      <Text
+                        nativeID={STUDIO_HEADING_ID}
+                        accessibilityRole="header"
+                        {...(Platform.OS === 'web' ? { tabIndex: -1 } : null)}
+                        style={[STUDIO_TYPE.title, { color: palette.ink }]}
+                      >
+                        {currentNavItem?.label}
+                      </Text>
+                    )}
+                  </View>
+                  {isDesktop ? null : (
+                    <View style={styles.brand}>
+                      {tool(
+                        `Open Passport, ${data.streakDays} day streak`,
+                        passportActive ? 'trophy' : 'trophy-outline',
+                        () => onSelectSection('momentum'),
+                        passportActive,
+                      )}
+                      {tool('Themes', 'color-palette-outline', openThemes)}
+                      {tool('Open settings', 'settings-outline', openStudioSettings)}
+                      <TactileButton
+                        icon="add"
+                        accessibilityLabel="Quick Add"
+                        size="sm"
+                        onPress={openQuickAdd}
+                        style={{ marginLeft: 6 }}
+                      />
+                    </View>
+                  )}
+                </View>
+              ) : null}
+              {data.loadError ? (
+                <View
+                  accessibilityRole="alert"
+                  style={{
+                    flexDirection: 'row',
+                    flexWrap: 'wrap',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 12,
+                    padding: 16,
+                    marginBottom: 16,
+                    borderRadius: STUDIO_RADIUS.card,
+                    backgroundColor: palette.coralSoft,
+                  }}
+                >
+                  <Text style={[STUDIO_TYPE.label, { flex: 1, minWidth: 160, color: palette.ink }]}>
+                    {data.loadError}
                   </Text>
-                ) : !data.loadError || hasLoaded ? (
-                  renderActiveStudio()
-                ) : null}
-              </SectionErrorBoundary>
-            </Animated.View>
-            {Platform.OS === 'web'
-              ? visibleNavItems
-                  .filter((item) => item.id !== displayedSection)
-                  .map((item) => (
-                    <View
-                      key={`panel-stub-${item.id}`}
-                      nativeID={`sh-section-panel-${item.id}`}
-                      {...({
-                        role: 'tabpanel',
-                        'aria-labelledby': `sh-section-tab-${item.id}`,
-                        'aria-hidden': true,
-                      } as Record<string, unknown>)}
-                      style={{ display: 'none' }}
-                    />
-                  ))
-              : null}
+                  <TactileButton label="Retry" size="sm" onPress={() => void refreshAll()} />
+                </View>
+              ) : null}
+
+              <Animated.View
+                key={displayedSection}
+                nativeID={inWorkout ? undefined : `sh-section-panel-${displayedSection}`}
+                {...(inWorkout ? null : activePanelWebProps)}
+                style={{ opacity: contentFade, transform: [{ translateY: contentShift }] }}
+              >
+                <SectionErrorBoundary
+                  key={displayedSection}
+                  label={currentNavItem?.label}
+                  onOpenSettings={openSettings}
+                >
+                  {data.loading ? (
+                    <Text
+                      accessibilityLiveRegion="polite"
+                      style={[STUDIO_TYPE.body, { color: palette.inkSoft }]}
+                    >
+                      Loading {currentNavItem?.label}...
+                    </Text>
+                  ) : !data.loadError || hasLoaded ? (
+                    renderActiveStudio()
+                  ) : null}
+                </SectionErrorBoundary>
+              </Animated.View>
+              {Platform.OS === 'web'
+                ? visibleNavItems
+                    .filter((item) => item.id !== displayedSection)
+                    .map((item) => (
+                      <View
+                        key={`panel-stub-${item.id}`}
+                        nativeID={`sh-section-panel-${item.id}`}
+                        {...({
+                          role: 'tabpanel',
+                          'aria-labelledby': `sh-section-tab-${item.id}`,
+                          'aria-hidden': true,
+                        } as Record<string, unknown>)}
+                        style={{ display: 'none' }}
+                      />
+                    ))
+                : null}
+            </View>
           </ScrollView>
         </View>
 
-        {!isDesktop ? sectionTabs : null}
+        {!isDesktop && !inWorkout ? sectionTabs : null}
       </View>
 
       {/* ================================================================= */}
@@ -783,7 +833,7 @@ export function RebootAppShell() {
             <TactileButton
               label={quickSaving ? 'Saving...' : 'Add'}
               icon="add"
-              tone={quickMode === 'task' ? 'blue' : quickMode === 'habit' ? 'green' : 'amber'}
+              tone="ink"
               size="md"
               disabled={!quickTitle.trim() || quickSaving}
               onPress={() => void handleQuickSave()}
@@ -794,12 +844,10 @@ export function RebootAppShell() {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {(['task', 'habit', 'meal'] as const).map((mode) => (
             <FilterChip
+              choice
               key={mode}
               label={mode[0].toUpperCase() + mode.slice(1)}
               active={quickMode === mode}
-              accent={
-                mode === 'task' ? palette.blue : mode === 'habit' ? palette.green : palette.amber
-              }
               disabled={quickSaving}
               onPress={() => {
                 setQuickMode(mode);
@@ -830,24 +878,14 @@ export function RebootAppShell() {
                 : 'e.g. Berry protein smoothie'
           }
           placeholderTextColor={palette.inkMuted}
-          style={{
-            fontFamily: DISPLAY_FONT,
-            fontWeight: '700',
-            fontSize: 17,
-            color: palette.ink,
-            backgroundColor: palette.surfaceSubtle,
-            borderRadius: 16,
-            padding: 15,
-            borderWidth: 1.5,
-            borderColor: palette.border,
-          }}
+          style={fieldStyle(palette)}
         />
 
         {quickMode === 'meal' ? (
           <View style={{ gap: 8 }}>
             <View style={{ gap: 10 }}>
               <View style={{ gap: 4 }}>
-                <KickerLabel>CALORIES (KCAL)</KickerLabel>
+                <KickerLabel>Calories (kcal)</KickerLabel>
                 <TextInput
                   ref={quickCaloriesInput}
                   accessibilityLabel="Calories (kcal)"
@@ -865,16 +903,7 @@ export function RebootAppShell() {
                   editable={!quickSaving}
                   placeholder="e.g. 420"
                   placeholderTextColor={palette.inkMuted}
-                  style={{
-                    fontFamily: MONO_FONT,
-                    fontWeight: '800',
-                    fontSize: 16,
-                    color: palette.ink,
-                    backgroundColor: palette.surfaceSubtle,
-                    borderRadius: 12,
-                    minHeight: 44,
-                    padding: 11,
-                  }}
+                  style={fieldStyle(palette)}
                 />
               </View>
               <View
@@ -886,23 +915,17 @@ export function RebootAppShell() {
               >
                 {(['breakfast', 'lunch', 'dinner', 'snack'] as const).map((mt) => (
                   <FilterChip
+                    choice
                     key={mt}
                     disabled={quickSaving}
                     label={mt[0].toUpperCase() + mt.slice(1)}
                     active={quickMealType === mt}
-                    accent={palette.amber}
                     onPress={() => setQuickMealType(mt)}
                   />
                 ))}
               </View>
             </View>
-            <Text
-              style={{
-                fontFamily: SANS_FONT,
-                fontSize: 13,
-                color: palette.inkSoft,
-              }}
-            >
+            <Text style={[STUDIO_TYPE.label, { fontWeight: '500', color: palette.inkSoft }]}>
               Calories only. Log macros in Nutrition.
             </Text>
           </View>
@@ -912,12 +935,7 @@ export function RebootAppShell() {
           <Text
             nativeID="sh-quick-add-error"
             accessibilityRole="alert"
-            style={{
-              fontFamily: SANS_FONT,
-              fontWeight: '700',
-              fontSize: 12,
-              color: palette.coral,
-            }}
+            style={[STUDIO_TYPE.label, { color: palette.alert }]}
           >
             {quickError}
           </Text>
@@ -961,11 +979,11 @@ export function RebootAppShell() {
                   {
                     flexBasis: '47%',
                     flexGrow: 1,
-                    borderRadius: 20,
+                    borderRadius: 22,
                     overflow: 'hidden',
-                    backgroundColor: w.bg,
-                    borderWidth: 2,
-                    borderColor: selected ? w.coral : w.borderStrong,
+                    backgroundColor: w.fill,
+                    borderWidth: 3,
+                    borderColor: selected ? palette.ink : 'transparent',
                   },
                   Platform.OS === 'web' ? { cursor: 'pointer' } : null,
                 ]}
@@ -973,7 +991,7 @@ export function RebootAppShell() {
                 <View
                   style={{
                     width: '100%',
-                    height: 68,
+                    height: 92,
                     overflow: 'hidden',
                     backgroundColor: w.bgWash,
                   }}
@@ -986,7 +1004,9 @@ export function RebootAppShell() {
                 </View>
                 <View
                   style={{
-                    padding: 10,
+                    minHeight: 48,
+                    paddingHorizontal: 14,
+                    paddingVertical: 8,
                     flexDirection: tight ? 'column' : 'row',
                     alignItems: tight ? 'flex-start' : 'center',
                     gap: 6,
@@ -995,7 +1015,7 @@ export function RebootAppShell() {
                   <Text style={[STUDIO_TYPE.label, tight ? null : { flex: 1 }, { color: w.ink }]}>
                     {w.name}
                   </Text>
-                  {selected ? <Ionicons name="checkmark-circle" size={20} color={w.coral} /> : null}
+                  {selected ? <Ionicons name="checkmark-circle" size={20} color={w.ink} /> : null}
                 </View>
               </Pressable>
             );
@@ -1010,21 +1030,18 @@ export function RebootAppShell() {
             alignItems: 'center',
             flexWrap: 'wrap',
             gap: 10,
-            paddingTop: 10,
-            borderTopWidth: 1,
-            borderTopColor: palette.border,
           }}
         >
           <View style={{ maxWidth: '100%', flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
             <TactileButton
-              label={soundEnabled ? 'Audio: On' : 'Audio: Off'}
+              label={soundEnabled ? 'Sound on' : 'Sound off'}
               icon={soundEnabled ? 'volume-high' : 'volume-mute'}
               tone="surface"
               size="sm"
               onPress={() => setSoundEnabled(!soundEnabled)}
             />
             <TactileButton
-              label="Settings & Backup"
+              label="Settings and backup"
               icon="settings-outline"
               tone="surface"
               size="sm"
@@ -1033,9 +1050,9 @@ export function RebootAppShell() {
           </View>
           {data.isEmptyWorkspace ? (
             <TactileButton
-              label="Seed Demo Day"
+              label="Load a demo day"
               icon="sparkles"
-              tone="green"
+              tone="ink"
               size="sm"
               onPress={() => openShellSheet('demo')}
             />
@@ -1055,28 +1072,11 @@ export function RebootAppShell() {
         onClose={closeShellSheet}
       >
         <TactileCard variant="hero" style={{ width: '100%', maxWidth: 440, padding: 24, gap: 14 }}>
-          <KickerLabel color={palette.green}>SAMPLE WORKSPACE</KickerLabel>
-          <Text
-            style={{
-              fontFamily: DISPLAY_FONT,
-              fontWeight: '800',
-              fontSize: 22,
-              color: palette.ink,
-            }}
-          >
-            Load a Demo Day?
-          </Text>
-          <Text
-            style={{
-              fontFamily: SANS_FONT,
-              fontSize: 14,
-              lineHeight: 20,
-              color: palette.inkSoft,
-            }}
-          >
+          <Text style={[STUDIO_TYPE.section, { color: palette.ink }]}>Load a Demo Day?</Text>
+          <Text style={[STUDIO_TYPE.body, { color: palette.inkSoft }]}>
             This writes real sample habits, tasks, routines, a focus session, and meals into your
             local database. If you plan to import a backup file on this device, open Settings and
-            import first—file import requires a completely empty workspace.
+            import first. File import requires a completely empty workspace.
           </Text>
           <View
             style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 10 }}
@@ -1092,7 +1092,7 @@ export function RebootAppShell() {
               label="Load Demo"
               disabled={!data.isEmptyWorkspace}
               icon="sparkles"
-              tone="green"
+              tone="ink"
               size="sm"
               onPress={() => {
                 closeShellSheet();
@@ -1120,41 +1120,36 @@ const styles = StyleSheet.create({
     borderRightWidth: 1,
   },
   railContent: {
-    padding: STUDIO_LAYOUT.gutter,
+    paddingHorizontal: STUDIO_LAYOUT.gutter,
+    paddingVertical: 24,
     flexGrow: 1,
-    gap: 18,
+    gap: 24,
   },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   tabs: { gap: 4, flexGrow: 1 },
   railTab: {
     flexDirection: 'row',
     alignItems: 'center',
     minHeight: 48,
-    gap: 12,
-    paddingHorizontal: 12,
+    gap: 14,
+    paddingHorizontal: 14,
     paddingVertical: 8,
-    borderRadius: 14,
-    borderWidth: 1,
-  },
-  tools: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    flexWrap: 'wrap',
+    borderRadius: STUDIO_RADIUS.control,
   },
   bar: {
-    paddingVertical: 4,
-    paddingHorizontal: 10,
-    borderBottomWidth: 1,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    minHeight: 48,
+    marginBottom: 12,
   },
   tool: {
-    minWidth: STUDIO_LAYOUT.target,
-    minHeight: STUDIO_LAYOUT.target,
-    flexDirection: 'row',
+    width: STUDIO_LAYOUT.target,
+    height: STUDIO_LAYOUT.target,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 5,
-    borderRadius: 12,
+    borderRadius: STUDIO_RADIUS.pill,
   },
   dock: {
     flexDirection: 'row',
@@ -1162,22 +1157,32 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     width: '100%',
     maxWidth: 680,
-    paddingVertical: 4,
-    paddingHorizontal: 4,
+    padding: 4,
     borderTopWidth: 1,
-    borderTopLeftRadius: 18,
-    borderTopRightRadius: 18,
+    borderTopColor: 'transparent',
+  },
+  dockFloating: {
+    position: 'absolute',
+    bottom: 12,
+    left: 12,
+    right: 12,
+    width: 'auto',
+    minHeight: 68,
+    // Centres the bar once a tablet is wider than it needs to be.
+    marginHorizontal: 'auto',
+    borderTopWidth: 0,
+    borderRadius: 26,
+    boxShadow: '0 10px 30px rgba(20, 16, 30, 0.10), 0 1px 3px rgba(20, 16, 30, 0.05)',
   },
   dockTab: {
     flex: 1,
     minWidth: STUDIO_LAYOUT.target,
-    minHeight: 50,
-    gap: 3,
+    minHeight: 60,
+    gap: 4,
     paddingVertical: 4,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 13,
-    borderWidth: 1,
+    borderRadius: 20,
   },
   shortPage: { overflowX: 'hidden', overflowY: 'auto' },
   shortCanvas: {
@@ -1187,8 +1192,5 @@ const styles = StyleSheet.create({
     overflowX: 'visible',
     overflowY: 'visible',
   },
-  modalBackdrop: {
-    backgroundColor: 'rgba(14, 13, 21, 0.68)',
-    padding: 8,
-  },
+  modalBackdrop: { padding: 8 },
 });

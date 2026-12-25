@@ -19,12 +19,8 @@ import {
 import { SettingsGroup, SettingsRow, SettingsSectionHeading } from './SettingsSharedUi';
 import { ScreenSection } from '@/core/ui/ScreenSection';
 import { ValidationError } from '@/core/ui/ValidationError';
-import { POMODORO_SECTION_KEY, SECTION_COLORS } from '@/constants/sectionColors';
 import { useAppTheme } from '@/core/providers/themeContext';
 import { enqueueBackupSettingsRecord } from '@/core/sync/syncedMutation';
-import { readableAccent, tintOver } from '@/core/theme/contrast';
-
-const ACCENT = SECTION_COLORS[POMODORO_SECTION_KEY];
 
 /**
  * Notification preferences for core modules (Todo due-date reminders and
@@ -32,7 +28,6 @@ const ACCENT = SECTION_COLORS[POMODORO_SECTION_KEY];
  */
 export function SettingsNotificationsSection() {
   const { tokens } = useAppTheme();
-  const accentText = readableAccent(ACCENT, tintOver(tokens.surfaceElevated, ACCENT, 0.18), 7);
 
   const enqueueReminderPrefBackup = useCallback(() => {
     void enqueueBackupSettingsRecord().catch((error: unknown) =>
@@ -227,8 +222,8 @@ export function SettingsNotificationsSection() {
 
   return (
     <ScreenSection>
-      <SettingsSectionHeading title="Reminders" accentColor={ACCENT} />
-      <SettingsGroup accentColor={ACCENT}>
+      <SettingsSectionHeading title="Reminders" />
+      <SettingsGroup>
         <SettingsRow
           first
           label="Notification access"
@@ -250,7 +245,6 @@ export function SettingsNotificationsSection() {
                 ? 'accent'
                 : 'warning'
           }
-          accentColor={ACCENT}
         />
 
         <View className="flex-row items-center justify-between pt-3">
@@ -267,7 +261,6 @@ export function SettingsNotificationsSection() {
             value={todoRemindersEnabled}
             disabled={loading || saving}
             onValueChange={(value) => void handleToggleTodoReminders(value)}
-            trackColor={{ true: ACCENT, false: tokens.surfaceElevated }}
           />
         </View>
 
@@ -287,7 +280,6 @@ export function SettingsNotificationsSection() {
                 value={workoutReminderEnabled}
                 disabled={loading || saving}
                 onValueChange={(value) => void handleToggleWorkoutReminder(value)}
-                trackColor={{ true: ACCENT, false: tokens.surfaceElevated }}
               />
             )}
           </View>
@@ -295,11 +287,10 @@ export function SettingsNotificationsSection() {
             <View className="mt-2 flex-row items-center gap-2">
               <TextInput
                 accessibilityLabel="Workout reminder time"
-                className="w-24 rounded-xl border px-3 py-2 text-sm"
+                className="w-24 rounded-2xl px-4 py-2 text-base"
                 style={{
                   minHeight: Platform.OS === 'web' ? size.webTouchTargetMin : undefined,
-                  borderColor: tokens.border,
-                  backgroundColor: tokens.surfaceElevated,
+                  backgroundColor: tokens.surfaceSunken,
                   color: tokens.text,
                 }}
                 value={workoutReminderTimeInput}
@@ -318,14 +309,14 @@ export function SettingsNotificationsSection() {
                 accessibilityLabel="Save workout reminder time"
                 className="justify-center rounded-full px-4 py-2"
                 style={{
-                  backgroundColor: `${ACCENT}18`,
+                  backgroundColor: tokens.surfaceElevated,
                   opacity: loading || saving ? 0.5 : 1,
                   minHeight: Platform.OS === 'web' ? size.webTouchTargetMin : undefined,
                 }}
                 disabled={loading || saving}
                 onPress={() => void handleSaveWorkoutReminderTime()}
               >
-                <Text variant="bodyMd" className="font-bold" style={{ color: accentText }}>
+                <Text variant="bodyMd" className="font-bold">
                   {saving ? 'Saving…' : 'Save'}
                 </Text>
               </Pressable>

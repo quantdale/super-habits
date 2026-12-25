@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { solveArm } from '@/reboot/workout/studio3d/rigSolver';
-import type { RigPose } from '@/reboot/workout/studio3d/rigTypes';
+import { perpendicular } from '@/reboot/workout/studio3d/rigMath';
+import { solveArm, solveHip, solveRig } from '@/reboot/workout/studio3d/rigSolver';
+import { RIG_DIMS, type RigPose } from '@/reboot/workout/studio3d/rigTypes';
 import type { EquipmentSet } from '@/reboot/workout/studio3d/equipment';
 import type {
   CableCrossoverStation,
@@ -37,6 +38,78 @@ export type ExerciseEvaluator = (ctx: ExerciseAnimContext) => AnimationFrameOutp
 export function easeInOut(t: number): number {
   const c = Math.max(0, Math.min(1, t));
   return c * c * (3 - 2 * c);
+}
+
+/**
+ * Looping value that eases between `[cycle, value]` keys and rests where neighbours are equal.
+ * Keys run in order from 0 up to, but not including, 1; the last eases back into the first.
+ */
+export function keyframes(cycle01: number, keys: readonly (readonly [number, number])[]): number {
+  const next = keys.findIndex(([at]) => at > cycle01);
+  const [t0, from] = keys[(next < 0 ? keys.length : next) - 1];
+  const [t1, to] = next < 0 ? [1 + keys[0][0], keys[0][1]] : keys[next];
+  return THREE.MathUtils.lerp(from, to, easeInOut((cycle01 - t0) / (t1 - t0)));
+}
+
+/**
+ * Places a hand by joint directions instead of by position: the upper arm points along `upperArm`
+ * and the forearm along `forearm`. Use it when an elbow must stay still or an arm must lock out.
+ * Set the trunk and `shoulderLift` / `shoulderProtract` first.
+ */
+export function aimArm(
+  pose: RigPose,
+  side: 'L' | 'R',
+  upperArm: THREE.Vector3,
+  forearm: THREE.Vector3,
+) {
+  const hand = pose[`hand${side}`];
+  hand.copy(pose.ribcage);
+  const upper = upperArm.clone().normalize();
+  const lower = forearm.clone().normalize();
+  hand
+    .copy(solveArm(pose, side).shoulder)
+    .addScaledVector(upper, RIG_DIMS.upperArm)
+    .addScaledVector(lower, RIG_DIMS.forearm);
+  const bend = upper.sub(lower);
+  if (bend.lengthSq() > 1e-6) pose[`elbowPole${side}`].copy(bend.normalize());
+}
+
+/** `aimArm` for a leg: thigh and shin directions plus where the toes point. Set the hips first. */
+export function aimLeg(
+  pose: RigPose,
+  side: 'L' | 'R',
+  thigh: THREE.Vector3,
+  shin: THREE.Vector3,
+  toes: THREE.Vector3,
+) {
+  const upper = thigh.clone().normalize();
+  const lower = shin.clone().normalize();
+  const toeDir = toes.clone().normalize();
+  const instep = perpendicular(toeDir, lower.clone().negate(), upper);
+  pose[`foot${side}`]
+    .copy(solveHip(pose, side))
+    .addScaledVector(upper, RIG_DIMS.thigh)
+    .addScaledVector(lower, RIG_DIMS.shin)
+    .addScaledVector(instep, -RIG_DIMS.ankleHeight);
+  pose[`footForward${side}`] = toeDir;
+  const bend = upper.sub(lower);
+  if (bend.lengthSq() > 1e-6) pose[`kneePole${side}`].copy(bend.normalize());
+}
+
+/**
+ * Phase for a side-to-side move driven by sin(cycle01 * 2π): out, end range, across, other end
+ * range. The end-range labels sit on the two peaks rather than on the way back.
+ */
+export function swingPhase(cycle01: number): 0 | 1 | 2 | 3 {
+  if (cycle01 < 0.18) return 0;
+  if (cycle01 < 0.32) return 1;
+  if (cycle01 < 0.68) return 2;
+  return cycle01 < 0.82 ? 3 : 0;
+}
+
+/** The mirror image of a direction or point on the other side of the body. */
+export function mirrorX(v: THREE.Vector3): THREE.Vector3 {
+  return new THREE.Vector3(-v.x, v.y, v.z);
 }
 
 /**
@@ -280,13 +353,9 @@ export function syncDumbbellToGrip(
   db: THREE.Object3D,
   desiredThumbDir: THREE.Vector3,
 ) {
-  const { elbow, hand } = solveArm(pose, side);
+  const { hand, handDir: forearmDir } = solveArm(pose, side);
 
-  const forearmDir = new THREE.Vector3().subVectors(hand, elbow);
-  if (forearmDir.lengthSq() < 1e-6) forearmDir.set(0, -1, 0);
-  else forearmDir.normalize();
-
-  // Project desiredThumbDir strictly perpendicular to forearmDir so hand & shaft match 100%
+  // Project desiredThumbDir strictly perpendicular to the hand so hand & shaft match 100%
   const thumb = desiredThumbDir
     .clone()
     .addScaledVector(forearmDir, -desiredThumbDir.dot(forearmDir));
@@ -380,6 +449,27 @@ export function positionBandBetween(band: ResistanceBandProp, pts: THREE.Vector3
       seg.visible = false;
     }
   }
+}
+
+/** Loops a band from `anchor` around the back of a knee, wherever the pose puts that knee. */
+export function positionBandBehindKnee(
+  band: ResistanceBandProp,
+  pose: RigPose,
+  side: 'L' | 'R',
+  anchor: THREE.Vector3,
+) {
+  const { knee, legFront } = solveRig(pose)[side];
+  const pull = anchor.clone().sub(knee).setY(0).normalize();
+  const across = new THREE.Vector3(pull.z, 0, -pull.x);
+  const around = (sideways: number, behind: number) =>
+    knee.clone().addScaledVector(across, sideways).addScaledVector(legFront, -behind);
+  positionBandBetween(band, [
+    anchor,
+    around(0.066, 0.045),
+    around(0, 0.085),
+    around(-0.066, 0.045),
+    anchor,
+  ]);
 }
 
 export function positionBattleRopes(

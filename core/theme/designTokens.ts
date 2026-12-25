@@ -11,7 +11,7 @@
  * - depth comes from a solid lip or a 2px border, **never** from a blur
  *   shadow on a card (§5.7); `elevation` exists only for genuinely floating
  *   surfaces (sheets, dialogs, the capture affordance);
- * - one type family (Nunito) mapped per role, with weight carried by the
+ * - one type family (Plus Jakarta Sans) mapped per role, with weight carried by the
  *   family itself rather than `fontWeight` (RN does not reliably synthesise
  *   weight for a custom family). Heavy weights (800/900) are rare enough to
  *   create hierarchy — titles are 800, body 600, 900 only for celebration;
@@ -137,18 +137,18 @@ export function pressDepth(lip: number) {
 
 /** Weight-specific families: RN needs the weight baked into the family name. */
 export const fonts = {
-  regular: 'Nunito_400Regular',
-  medium: 'Nunito_600SemiBold',
-  semibold: 'Nunito_700Bold',
-  bold: 'Nunito_800ExtraBold',
-  black: 'Nunito_900Black',
+  regular: 'PlusJakartaSans_500Medium',
+  medium: 'PlusJakartaSans_600SemiBold',
+  semibold: 'PlusJakartaSans_700Bold',
+  bold: 'PlusJakartaSans_700Bold',
+  black: 'PlusJakartaSans_700Bold',
 } as const;
 
 export type FontFamilyRole = keyof typeof fonts;
 
 /**
  * Semantic typography roles — the v2 "Playful Momentum" type scale
- * (docs/ui-ux/16-playful-momentum.md §5.5). Nunito stays the only family
+ * (docs/ui-ux/16-playful-momentum.md §5.5). Plus Jakarta Sans is the only family
  * (§5.5 decision: no new dependency); fun comes from weight and size
  * discipline, not more faces.
  *

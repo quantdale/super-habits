@@ -22,8 +22,6 @@ import { ValidationError } from '@/core/ui/ValidationError';
 import type { OutboxSummary, SettingsStatusTone } from './settingsShared';
 import { describeRemoteAccountAvailability } from './settingsRemoteUnavailable';
 
-const BACKUP_ACCENT = '#0f766e';
-
 const RESTORE_ENTITY_ORDER: SyncBackedEntity[] = [
   'todos',
   'habits',
@@ -250,11 +248,7 @@ export function SettingsBackupSection({
 
   return (
     <ScreenSection>
-      <SettingsSectionHeading
-        eyebrow="Portable backup"
-        title="Backup status and restore"
-        accentColor={BACKUP_ACCENT}
-      />
+      <SettingsSectionHeading title="Portable backup" />
       <View className="gap-3">
         <SettingsAccountCard
           accountState={accountState}
@@ -265,14 +259,13 @@ export function SettingsBackupSection({
           onVerifyAccountRecovery={onVerifyAccountRecovery}
           onResendAccountRecovery={onResendAccountRecovery}
         />
-        <SettingsGroup accentColor={BACKUP_ACCENT}>
+        <SettingsGroup>
           <SettingsRow
             first
             label="Outbox sync"
             value={outboxSummary.description}
             statusLabel={outboxSummary.statusLabel}
             statusTone={outboxSummary.statusTone}
-            accentColor={BACKUP_ACCENT}
           />
           <SettingsRow
             label="Latest restorable backup"
@@ -283,7 +276,6 @@ export function SettingsBackupSection({
             }
             statusLabel={latestBackupStatusLabel}
             statusTone={latestBackupStatusTone}
-            accentColor={BACKUP_ACCENT}
           />
           <SettingsRow
             label="Backup coverage"
@@ -300,7 +292,6 @@ export function SettingsBackupSection({
             statusTone={
               restoreLoading ? 'neutral' : backupCoverageTone(restorePreview?.backupState ?? null)
             }
-            accentColor={BACKUP_ACCENT}
           />
           {!restoreLoading && (restorePreview?.recoverableAreas.length ?? 0) > 0 ? (
             <SettingsRow
@@ -308,7 +299,6 @@ export function SettingsBackupSection({
               value={(restorePreview?.recoverableAreas ?? []).join(' · ')}
               statusLabel="V2 scope"
               statusTone="neutral"
-              accentColor={BACKUP_ACCENT}
             />
           ) : null}
           <SettingsRow
@@ -326,7 +316,6 @@ export function SettingsBackupSection({
                   ? 'warning'
                   : 'neutral'
             }
-            accentColor={BACKUP_ACCENT}
           />
           {restorePreview?.backupConflict ? (
             <View
@@ -386,15 +375,10 @@ export function SettingsBackupSection({
               ))}
             </View>
           ) : null}
-          <Button
-            label={restoreButtonLabel}
-            onPress={onRestore}
-            disabled={restoreButtonDisabled}
-            color={BACKUP_ACCENT}
-          />
+          <Button label={restoreButtonLabel} onPress={onRestore} disabled={restoreButtonDisabled} />
         </SettingsGroup>
 
-        <SettingsGroup accentColor={BACKUP_ACCENT}>
+        <SettingsGroup>
           <Text variant="bodyMd" className="font-bold">
             Phase-one coverage
           </Text>
@@ -433,7 +417,6 @@ export function SettingsBackupSection({
                         ? 'accent'
                         : 'neutral'
                 }
-                accentColor={BACKUP_ACCENT}
               />
             ))}
           </View>
@@ -620,13 +603,12 @@ function SettingsAccountCard({
   };
 
   return (
-    <SettingsGroup accentColor={BACKUP_ACCENT}>
+    <SettingsGroup>
       <Text variant="titleMd">Backup identity</Text>
       <View className="mt-2 self-start">
         <SettingsStatusPill
           label={accountStatusLabel(accountState)}
           tone={accountStatusTone(accountState)}
-          accentColor={BACKUP_ACCENT}
         />
       </View>
       <Text variant="caption" tone="muted">
@@ -674,7 +656,6 @@ function SettingsAccountCard({
             label={busy ? 'Sending...' : 'Protect backup with email'}
             onPress={() => runAction(() => onProtectAccount(protectEmail))}
             disabled={actionsDisabled}
-            color={BACKUP_ACCENT}
           />
         </View>
       ) : null}
@@ -694,7 +675,6 @@ function SettingsAccountCard({
               label={busy ? 'Verifying...' : 'Verify email'}
               onPress={() => runAction(() => onVerifyAccountProtection(protectCode))}
               disabled={actionsDisabled}
-              color={BACKUP_ACCENT}
             />
             <Button
               label={resendRemaining > 0 ? `Resend code in ${resendRemaining}s` : 'Resend code'}
@@ -756,7 +736,6 @@ function SettingsAccountCard({
               }
               onPress={() => runAction(() => onRequestAccountRecovery(recoveryEmail))}
               disabled={actionsDisabled}
-              color={BACKUP_ACCENT}
             />
           </View>
         </View>
@@ -777,7 +756,6 @@ function SettingsAccountCard({
               label={busy ? 'Signing in...' : 'Sign in and continue'}
               onPress={() => runAction(() => onVerifyAccountRecovery(recoveryCode))}
               disabled={actionsDisabled}
-              color={BACKUP_ACCENT}
             />
             <Button
               label={resendRemaining > 0 ? `Resend code in ${resendRemaining}s` : 'Resend code'}
