@@ -8,10 +8,10 @@ import type {
   SpatialMotionKind,
   TrainingStyle,
 } from '@/reboot/workout/exerciseTypes';
-import type { MotionBuilderSpec2 } from '@/reboot/workout/studio3d/animations/builders2';
+import type { MotionBuilderSpec4 } from '@/reboot/workout/studio3d/animations/builders4';
 
 /**
- * Self-contained specification for a Wave 2 expanded exercise (+2,048 exercises -> 4,096 total).
+ * Self-contained specification for a Wave 2 expanded exercise.
  */
 export type ExpandedExerciseSpec2<Id extends string = string> = {
   id: Id;
@@ -40,7 +40,7 @@ export type ExpandedExerciseSpec2<Id extends string = string> = {
   sideTheta?: number;
   frontTheta?: number;
   rearTheta?: number;
-  motion: MotionBuilderSpec2;
+  motion: MotionBuilderSpec4;
 };
 
 export function toCatalogEntries2<Id extends string>(

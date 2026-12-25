@@ -8,7 +8,7 @@ import type {
   SpatialMotionKind,
   TrainingStyle,
 } from '@/reboot/workout/exerciseTypes';
-import type { MotionBuilderSpec } from '@/reboot/workout/studio3d/animations/builders';
+import type { MotionBuilderSpec4 } from '@/reboot/workout/studio3d/animations/builders4';
 
 /**
  * Self-contained specification for an expanded library exercise, pairing rich catalog metadata
@@ -42,7 +42,7 @@ export type ExpandedExerciseSpec<Id extends string = string> = {
   sideTheta?: number;
   frontTheta?: number;
   rearTheta?: number;
-  motion: MotionBuilderSpec;
+  motion: MotionBuilderSpec4;
 };
 
 /** Converts an `ExpandedExerciseSpec` pack into canonical `ExerciseDemoEntry` items. */

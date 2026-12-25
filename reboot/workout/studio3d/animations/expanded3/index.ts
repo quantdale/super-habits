@@ -4,19 +4,19 @@ import type { ExerciseEvaluator } from '@/reboot/workout/studio3d/poseHelpers';
 import type { ExpandedAnimTiming } from '@/reboot/workout/studio3d/animations/expanded';
 import { ALL_EXPANDED_SPECS_3 } from '@/reboot/workout/catalog/expanded3';
 import {
-  buildMotionEvaluator3,
-  defaultArchetypeFor3,
-  defaultLoopSecondsFor3,
-} from '@/reboot/workout/studio3d/animations/builders3';
+  buildMotionEvaluator4,
+  defaultArchetypeFor4,
+  defaultLoopSecondsFor4,
+} from '@/reboot/workout/studio3d/animations/builders4';
 
 const expandedAnimations3 = {} as Record<ExpandedAnimId3, ExerciseEvaluator>;
 const expandedAnimTiming3: Partial<Record<MovementAnimId, ExpandedAnimTiming>> = {};
 
 for (const spec of ALL_EXPANDED_SPECS_3) {
-  expandedAnimations3[spec.id] = buildMotionEvaluator3(spec.motion);
-  const loopSec = defaultLoopSecondsFor3(spec.motion);
+  expandedAnimations3[spec.id] = buildMotionEvaluator4(spec.motion);
+  const loopSec = defaultLoopSecondsFor4(spec.motion);
   expandedAnimTiming3[spec.id] = {
-    archetype: defaultArchetypeFor3(spec.motion),
+    archetype: defaultArchetypeFor4(spec.motion),
     ...(loopSec !== undefined ? { loopSec } : {}),
   };
 }
