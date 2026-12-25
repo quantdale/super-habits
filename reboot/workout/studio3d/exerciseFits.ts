@@ -3131,6 +3131,14 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   wrestling_chain_russian_two_on_one_go_behind: {
     footR: [-0.045, 0, 0],
   },
+  racket_pro_pb_2hbh_southpaw_crosscourt_roll_dink: {
+    elbowR: [-0.08, 0, 0],
+    kneeR: [0.16, 0, 0],
+  },
+  racket_pro_pb_erne_banded_lateral_launch_stick: {
+    pelvis: [0.023, 0, 0],
+    chest: [0.023, 0, 0],
+  },
   racket_pro_tn_split_step_banded_crossover_explode: {
     pelvis: [0, -0.016, -0.001],
     chest: [0, -0.002, 0],

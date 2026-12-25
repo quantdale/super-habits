@@ -44,13 +44,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     ],
     focusY: 0.86,
     cameraRadius: 4.1,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_nvz_ready_dink_shuffle',
-      equip: 'none',
-      isHold: true,
-      loopSec: 4.5,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'shieldHold' },
   },
   {
     id: 'racket_pro_pb_nvz_pendulum_lift_dink_dowel',
@@ -85,14 +79,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     phaseLabels: ['Sternum Ready', 'Compact Slide', 'Shoulder-Pendulum Lift', 'Shield Recovery'],
     focusY: 0.86,
     cameraRadius: 4.2,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_nvz_ready_dink_shuffle',
-      equip: 'dowel',
-      rom: 0.86,
-      variant: 0,
-      loopSec: 2.5,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'pendulumDink' },
   },
   {
     id: 'racket_pro_pb_nvz_outside_brake_shuffle_dink',
@@ -132,14 +119,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     ],
     focusY: 0.86,
     cameraRadius: 4.3,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_nvz_ready_dink_shuffle',
-      equip: 'dowel',
-      rom: 1.0,
-      variant: 0,
-      loopSec: 2.3,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'brakeDink' },
   },
   {
     id: 'racket_pro_pb_nvz_left_wing_pendulum_shuffle_dink',
@@ -179,14 +159,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     ],
     focusY: 0.86,
     cameraRadius: 4.3,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_nvz_ready_dink_shuffle',
-      equip: 'dowel',
-      rom: 1.0,
-      variant: 1,
-      loopSec: 2.3,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'leftWingDink', left: true },
   },
   {
     id: 'racket_pro_pb_nvz_banded_hip_tension_dink_shuffle',
@@ -225,14 +198,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     ],
     focusY: 0.86,
     cameraRadius: 4.3,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_nvz_ready_dink_shuffle',
-      equip: 'band_floor',
-      rom: 1.08,
-      variant: 0,
-      loopSec: 2.3,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'bandDink' },
   },
   {
     id: 'racket_pro_pb_nvz_weighted_hand_low_ceiling_glide',
@@ -272,14 +238,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     ],
     focusY: 0.86,
     cameraRadius: 4.3,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_nvz_ready_dink_shuffle',
-      equip: 'dumbbell_single',
-      rom: 1.05,
-      variant: 0,
-      loopSec: 2.4,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'dumbbellDink' },
   },
 
   // --- 1B. Extreme-Angle Wide Cross-Court Cossack Dink Lunges & Heel Recovery (6) ---
@@ -317,13 +276,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     phaseLabels: ['Wide NVZ Setup', 'Sink Outside Hip', 'Anchor Trail Heel', 'Level Spine Hold'],
     focusY: 0.82,
     cameraRadius: 4.3,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_wide_crosscourt_cossack_dink',
-      equip: 'none',
-      isHold: true,
-      loopSec: 4.5,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'cossackHold' },
   },
   {
     id: 'racket_pro_pb_cossack_forehand_slice_scoop_dink',
@@ -358,14 +311,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     phaseLabels: ['NVZ Ready', 'Wide Cossack Step', 'Low Cross-Court Scoop', 'Heel-Drive Return'],
     focusY: 0.84,
     cameraRadius: 4.4,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_wide_crosscourt_cossack_dink',
-      equip: 'dowel',
-      rom: 0.92,
-      variant: 0,
-      loopSec: 2.6,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'cossackScoop' },
   },
   {
     id: 'racket_pro_pb_cossack_left_sideline_reach_dink',
@@ -400,14 +346,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     phaseLabels: ['Kitchen Base', 'Ad-Sideline Cossack', 'Low Angle Scoop', 'Single-Push Recovery'],
     focusY: 0.84,
     cameraRadius: 4.4,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_wide_crosscourt_cossack_dink',
-      equip: 'dowel',
-      rom: 1.0,
-      variant: 1,
-      loopSec: 2.5,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'cossackReach', left: true },
   },
   {
     id: 'racket_pro_pb_cossack_outside_heel_recenter_cone',
@@ -442,14 +381,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     phaseLabels: ['Center NVZ Base', 'Wide Cone Lunge', 'Elastic Heel Drive', 'Middle-Seam Stick'],
     focusY: 0.84,
     cameraRadius: 4.4,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_wide_crosscourt_cossack_dink',
-      equip: 'none',
-      rom: 1.08,
-      variant: 0,
-      loopSec: 2.3,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'cossackCone' },
   },
   {
     id: 'racket_pro_pb_cossack_banded_overspeed_sideline_brake',
@@ -489,14 +421,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     ],
     focusY: 0.84,
     cameraRadius: 4.4,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_wide_crosscourt_cossack_dink',
-      equip: 'band_mid',
-      rom: 1.12,
-      variant: 0,
-      loopSec: 2.5,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'bandCossack' },
   },
   {
     id: 'racket_pro_pb_cossack_left_banded_sideline_recovery',
@@ -536,14 +461,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     ],
     focusY: 0.84,
     cameraRadius: 4.4,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_wide_crosscourt_cossack_dink',
-      equip: 'band_mid',
-      rom: 1.12,
-      variant: 1,
-      loopSec: 2.5,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'bandCossackBurst', left: true },
   },
 
   // --- 1C. Two-Hand Backhand Topspin Roll Dinks & 4th-Shot Pressure Drops (6) ---
@@ -580,13 +498,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     phaseLabels: ['Semi-Open Base', 'Knee-Drop Lower', 'Pocket Paddle Set', 'Hold Clear Elbows'],
     focusY: 0.84,
     cameraRadius: 4.1,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_two_hand_backhand_topspin_roll',
-      equip: 'dowel',
-      isHold: true,
-      loopSec: 4.5,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'pocketHold' },
   },
   {
     id: 'racket_pro_pb_2hbh_compact_wiper_roll_dink',
@@ -620,14 +532,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     phaseLabels: ['NVZ Ready', 'Compact Knee Drop', '6-to-12 Wiper Brush', 'Low Shield Reset'],
     focusY: 0.85,
     cameraRadius: 4.2,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_two_hand_backhand_topspin_roll',
-      equip: 'dowel',
-      rom: 0.92,
-      variant: 0,
-      loopSec: 2.3,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'wiperRoll' },
   },
   {
     id: 'racket_pro_pb_2hbh_fourth_shot_pressure_roll',
@@ -666,14 +571,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     ],
     focusY: 0.85,
     cameraRadius: 4.2,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_two_hand_backhand_topspin_roll',
-      equip: 'dowel',
-      rom: 1.06,
-      variant: 0,
-      loopSec: 2.2,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'pressureRoll' },
   },
   {
     id: 'racket_pro_pb_2hbh_southpaw_crosscourt_roll_dink',
@@ -713,14 +611,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     ],
     focusY: 0.85,
     cameraRadius: 4.2,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_two_hand_backhand_topspin_roll',
-      equip: 'dowel',
-      rom: 1.02,
-      variant: 1,
-      loopSec: 2.3,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'crossCourtRoll', left: true },
   },
   {
     id: 'racket_pro_pb_2hbh_low_band_topspin_brush',
@@ -759,14 +650,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     ],
     focusY: 0.85,
     cameraRadius: 4.2,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_two_hand_backhand_topspin_roll',
-      equip: 'band_floor',
-      rom: 1.08,
-      variant: 0,
-      loopSec: 2.3,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'bandRoll' },
   },
   {
     id: 'racket_pro_pb_2hbh_medball_compact_roll_drive',
@@ -855,13 +739,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     ],
     focusY: 0.82,
     cameraRadius: 4.1,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_nvz_hands_battle_firefight',
-      equip: 'none',
-      isHold: true,
-      loopSec: 4.5,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'triangleHold' },
   },
   {
     id: 'racket_pro_pb_firefight_bh_to_fh_counter_reload',
@@ -896,14 +774,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     phaseLabels: ['Sternum Shield', 'BH Chest Punch', 'FH Shoulder Counter', 'Instant Reload'],
     focusY: 0.84,
     cameraRadius: 4.1,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_nvz_hands_battle_firefight',
-      equip: 'dowel',
-      rom: 0.9,
-      variant: 0,
-      loopSec: 1.6,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'bhToFh' },
   },
   {
     id: 'racket_pro_pb_firefight_three_point_jam_counter',
@@ -938,14 +809,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     phaseLabels: ['BH Counter Punch', 'FH High Counter', 'Hip-Dodge Belly Block', 'Sternum Reset'],
     focusY: 0.84,
     cameraRadius: 4.1,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_nvz_hands_battle_firefight',
-      equip: 'dowel',
-      rom: 1.05,
-      variant: 0,
-      loopSec: 1.5,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'threePoint' },
   },
   {
     id: 'racket_pro_pb_firefight_southpaw_rapid_hands_counter',
@@ -980,14 +844,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     phaseLabels: ['Lefty BH Block', 'Lefty FH Counter', 'Hip-Clear Jam Block', 'Center Shield'],
     focusY: 0.84,
     cameraRadius: 4.1,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_nvz_hands_battle_firefight',
-      equip: 'dowel',
-      rom: 1.05,
-      variant: 1,
-      loopSec: 1.5,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'rapidHands', left: true },
   },
   {
     id: 'racket_pro_pb_firefight_light_db_hand_speed_punches',
@@ -1022,14 +879,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     phaseLabels: ['Loaded Crouch', 'Short BH Punch', 'Short FH Punch', 'Crisp Sternum Brake'],
     focusY: 0.84,
     cameraRadius: 4.1,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_nvz_hands_battle_firefight',
-      equip: 'dumbbell_single',
-      rom: 0.95,
-      variant: 0,
-      loopSec: 1.8,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'dumbbellHands' },
   },
   {
     id: 'racket_pro_pb_firefight_banded_chest_counter_volleys',
@@ -1069,14 +919,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     ],
     focusY: 0.84,
     cameraRadius: 4.1,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_nvz_hands_battle_firefight',
-      equip: 'band_mid',
-      rom: 1.06,
-      variant: 0,
-      loopSec: 1.6,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'bandHands' },
   },
 
   // --- 1E. Transition-Zone ("No-Man's-Land") Split-Step Dead-Stop Resets (6) ---
@@ -1118,13 +961,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     ],
     focusY: 0.84,
     cameraRadius: 4.1,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_transition_zone_split_reset',
-      equip: 'none',
-      isHold: true,
-      loopSec: 4.5,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'freezeHold' },
   },
   {
     id: 'racket_pro_pb_transition_advance_and_soften_reset',
@@ -1158,14 +995,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     phaseLabels: ['Forward Advance', 'Split-Step Brake', 'Soft Pace Absorb', 'Balanced Regroup'],
     focusY: 0.86,
     cameraRadius: 4.3,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_transition_zone_split_reset',
-      equip: 'dowel',
-      rom: 0.92,
-      variant: 0,
-      loopSec: 2.6,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'advanceReset' },
   },
   {
     id: 'racket_pro_pb_transition_three_cone_stop_reset',
@@ -1199,14 +1029,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     phaseLabels: ['Baseline Launch', 'Wide Brake Hop', 'Zero-Drift Hold', 'Controlled Retreat'],
     focusY: 0.86,
     cameraRadius: 4.4,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_transition_zone_split_reset',
-      equip: 'none',
-      rom: 1.05,
-      variant: 0,
-      loopSec: 2.5,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'threeCones' },
   },
   {
     id: 'racket_pro_pb_transition_ad_lane_split_absorb',
@@ -1241,14 +1064,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     phaseLabels: ['Ad-Lane Advance', 'Wide Split Stop', 'Soft Cushion Reset', 'Balanced Regroup'],
     focusY: 0.86,
     cameraRadius: 4.3,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_transition_zone_split_reset',
-      equip: 'dowel',
-      rom: 1.02,
-      variant: 1,
-      loopSec: 2.5,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'adLaneReset' },
   },
   {
     id: 'racket_pro_pb_transition_banded_forward_brake_reset',
@@ -1287,14 +1103,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     ],
     focusY: 0.86,
     cameraRadius: 4.3,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_transition_zone_split_reset',
-      equip: 'band_mid',
-      rom: 1.1,
-      variant: 0,
-      loopSec: 2.5,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'bandReset' },
   },
   {
     id: 'racket_pro_pb_transition_weighted_hand_deadstop',
@@ -1336,14 +1145,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     phaseLabels: ['Loaded Advance', 'Hard Split Brake', 'Quiet-Wrist Absorb', 'Controlled Reset'],
     focusY: 0.86,
     cameraRadius: 4.3,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_transition_zone_split_reset',
-      equip: 'dumbbell_single',
-      rom: 1.05,
-      variant: 0,
-      loopSec: 2.5,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'dumbbellReset' },
   },
 
   // --- 1F. Third-Shot Topspin Drive -> Forward Advance -> Split-Step Freeze (5) ---
@@ -1379,14 +1181,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     phaseLabels: ['Baseline Coil Drive', 'Two-Step Close', 'Low Split Freeze', 'Baseline Reset'],
     focusY: 0.88,
     cameraRadius: 4.4,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_third_shot_drive_to_split',
-      equip: 'none',
-      rom: 0.9,
-      variant: 0,
-      loopSec: 2.5,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'driveSplit' },
   },
   {
     id: 'racket_pro_pb_third_shot_hybrid_drive_and_close',
@@ -1426,14 +1221,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     ],
     focusY: 0.88,
     cameraRadius: 4.4,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_third_shot_drive_to_split',
-      equip: 'dowel',
-      rom: 1.02,
-      variant: 0,
-      loopSec: 2.5,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'driveClose' },
   },
   {
     id: 'racket_pro_pb_third_shot_lefty_drive_and_crash',
@@ -1473,14 +1261,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     ],
     focusY: 0.88,
     cameraRadius: 4.4,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_third_shot_drive_to_split',
-      equip: 'dowel',
-      rom: 1.04,
-      variant: 1,
-      loopSec: 2.5,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'driveCrash', left: true },
   },
   {
     id: 'racket_pro_pb_third_shot_banded_drive_burst_split',
@@ -1514,14 +1295,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     phaseLabels: ['Banded Hip Uncoil', 'Resisted Burst', 'Braced Split Stick', 'Controlled Reset'],
     focusY: 0.88,
     cameraRadius: 4.4,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_third_shot_drive_to_split',
-      equip: 'band_mid',
-      rom: 1.1,
-      variant: 0,
-      loopSec: 2.5,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'bandDrive' },
   },
   {
     id: 'racket_pro_pb_shake_and_bake_crash_split_cones',
@@ -1560,14 +1334,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     ],
     focusY: 0.88,
     cameraRadius: 4.5,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_third_shot_drive_to_split',
-      equip: 'none',
-      rom: 1.15,
-      variant: 0,
-      loopSec: 2.3,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'shakeAndBake' },
   },
 
   // --- 1G. Erne Sideline Corner-Bypass Hop & Balanced Volley Stick (5) ---
@@ -1610,13 +1377,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     ],
     focusY: 0.85,
     cameraRadius: 4.2,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_erne_corner_bypass_hop',
-      equip: 'none',
-      isHold: true,
-      loopSec: 4.5,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'erneHold' },
   },
   {
     id: 'racket_pro_pb_erne_corner_hop_punch_volley',
@@ -1656,14 +1417,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     ],
     focusY: 0.88,
     cameraRadius: 4.4,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_erne_corner_bypass_hop',
-      equip: 'dowel',
-      rom: 1.0,
-      variant: 0,
-      loopSec: 2.5,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'ernePunch' },
   },
   {
     id: 'racket_pro_pb_erne_left_sideline_corner_hop_stick',
@@ -1703,14 +1457,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     ],
     focusY: 0.88,
     cameraRadius: 4.4,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_erne_corner_bypass_hop',
-      equip: 'dowel',
-      rom: 1.0,
-      variant: 1,
-      loopSec: 2.5,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'erneLeft', left: true },
   },
   {
     id: 'racket_pro_pb_erne_wide_cone_bypass_bound_stick',
@@ -1745,14 +1492,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     phaseLabels: ['Coiled Setup', 'Wide Corner Bound', 'Silent Sideline Stick', 'Controlled Reset'],
     focusY: 0.88,
     cameraRadius: 4.5,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_erne_corner_bypass_hop',
-      equip: 'none',
-      rom: 1.14,
-      variant: 0,
-      loopSec: 2.4,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'erneCones' },
   },
   {
     id: 'racket_pro_pb_erne_banded_lateral_launch_stick',
@@ -1792,14 +1532,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     ],
     focusY: 0.88,
     cameraRadius: 4.4,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_erne_corner_bypass_hop',
-      equip: 'band_floor',
-      rom: 1.08,
-      variant: 0,
-      loopSec: 2.4,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'erneBand' },
   },
 
   // --- 1H. Around-the-Post (ATP) Explosive Lateral Chase & Sub-Net Sweep (5) ---
@@ -1842,13 +1575,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     ],
     focusY: 0.82,
     cameraRadius: 4.3,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_atp_wide_lateral_sweep',
-      equip: 'dowel',
-      isHold: true,
-      loopSec: 4.5,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'atpHold' },
   },
   {
     id: 'racket_pro_pb_atp_deuce_post_chase_flat_sweep',
@@ -1883,14 +1610,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     phaseLabels: ['Read Sharp Angle', 'Wide Post Sprint', 'Flat Sub-Net Sweep', 'Court Re-Entry'],
     focusY: 0.84,
     cameraRadius: 4.5,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_atp_wide_lateral_sweep',
-      equip: 'dowel',
-      rom: 1.0,
-      variant: 0,
-      loopSec: 2.5,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'atpPost' },
   },
   {
     id: 'racket_pro_pb_atp_ad_post_left_chase_sweep',
@@ -1925,14 +1645,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     phaseLabels: ['NVZ Alert', 'Left Post Chase', 'Low Flat ATP Sweep', 'Inside-Court Recovery'],
     focusY: 0.84,
     cameraRadius: 4.5,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_atp_wide_lateral_sweep',
-      equip: 'dowel',
-      rom: 1.0,
-      variant: 1,
-      loopSec: 2.5,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'atpPost', left: true },
   },
   {
     id: 'racket_pro_pb_atp_full_court_post_pursuit_cones',
@@ -1972,14 +1685,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     ],
     focusY: 0.84,
     cameraRadius: 4.5,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_atp_wide_lateral_sweep',
-      equip: 'none',
-      rom: 1.14,
-      variant: 0,
-      loopSec: 2.3,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'atpCones' },
   },
   {
     id: 'racket_pro_pb_atp_banded_lateral_chase_sweep',
@@ -2014,14 +1720,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     phaseLabels: ['Tensioned Base', 'Resisted Post Chase', 'Deep Low Sweep', 'Controlled Re-Entry'],
     focusY: 0.84,
     cameraRadius: 4.5,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_atp_wide_lateral_sweep',
-      equip: 'band_mid',
-      rom: 1.08,
-      variant: 0,
-      loopSec: 2.4,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'atpBand' },
   },
 
   // --- 1I. Scorpion Vertical Squat-Drop Counter & Kitchen-Lob Scissor Smash (5) ---
@@ -2063,13 +1762,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     ],
     focusY: 0.8,
     cameraRadius: 4.1,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_scorpion_low_squat_counter',
-      equip: 'dowel',
-      isHold: true,
-      loopSec: 4.5,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'scorpionHold' },
   },
   {
     id: 'racket_pro_pb_scorpion_chest_speedup_downward_counter',
@@ -2109,14 +1802,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     ],
     focusY: 0.82,
     cameraRadius: 4.2,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_scorpion_low_squat_counter',
-      equip: 'dowel',
-      rom: 1.0,
-      variant: 0,
-      loopSec: 2.2,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'scorpionPunch' },
   },
   {
     id: 'racket_pro_pb_scorpion_left_side_squat_drop_counter',
@@ -2156,14 +1842,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     ],
     focusY: 0.82,
     cameraRadius: 4.2,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_scorpion_low_squat_counter',
-      equip: 'dowel',
-      rom: 1.0,
-      variant: 1,
-      loopSec: 2.2,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'scorpionLeft', left: true },
   },
   {
     id: 'racket_pro_pb_scorpion_banded_drop_counter_punch',
@@ -2202,14 +1881,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     ],
     focusY: 0.82,
     cameraRadius: 4.2,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_scorpion_low_squat_counter',
-      equip: 'band_floor',
-      rom: 1.08,
-      variant: 0,
-      loopSec: 2.2,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'scorpionBand' },
   },
   {
     id: 'racket_pro_pb_kitchen_lob_dropstep_scissor_putaway',
@@ -2249,14 +1921,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     ],
     focusY: 1.02,
     cameraRadius: 4.5,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'tennis_drop_step_overhead_smash',
-      equip: 'dowel',
-      rom: 0.96,
-      variant: 0,
-      loopSec: 2.5,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'dropStepSmash' },
   },
 
   // ===========================================================================

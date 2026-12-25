@@ -69,6 +69,8 @@ export const ready = (carry: Carry, more: Patch = {}): Patch => ({
 });
 
 type MoveOptions = {
+  /** Sideways distance of each foot from the line of travel. */
+  width?: number;
   p: Phase;
   /** Number of steps, or of step-and-close pairs. */
   n?: number;
@@ -151,7 +153,7 @@ export class Drill {
     for (let i = 1; i <= n; i++) {
       const px = from.x + ((x - from.x) * i) / n;
       const pz = from.z + ((z - from.z) * i) / n;
-      const out = side === 'R' ? 0.11 : -0.11;
+      const out = (o.width ?? 0.11) * (side === 'R' ? 1 : -1);
       const back = side === 'R' ? 'L' : 'R';
       const rear = feet[back].plant;
       if (rear) feet[back] = plant(rear.x, rear.z, rear.yaw, 34);

@@ -862,12 +862,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Low NVZ Ready', 'Glide Left', 'Set Behind Ball', 'Glide Right'],
     focusY: 0.9,
     cameraRadius: 4.6,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_nvz_ready_dink_shuffle',
-      variant: 0,
-      loopSec: 2.3,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'kitchenShuffle' },
   },
   {
     id: 'pickleball_nvz_forehand_cross_court_dink_lunge',
@@ -901,12 +896,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Ready Split', 'Wide NVZ Load', 'Shoulder Lift', 'Shade Middle'],
     focusY: 0.92,
     cameraRadius: 4.4,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_wide_crosscourt_cossack_dink',
-      variant: 0,
-      loopSec: 2.4,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'crossCourtDink' },
   },
   {
     id: 'pickleball_nvz_two_hand_backhand_topspin_dink',
@@ -941,12 +931,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['NVZ Base', 'Low Knee Drop', 'Two-Hand Roll', 'Counter Ready'],
     focusY: 0.92,
     cameraRadius: 4.3,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_two_hand_backhand_topspin_roll',
-      variant: 0,
-      loopSec: 2.2,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'rollDink' },
   },
   {
     id: 'pickleball_erne_sideline_bypass_hop_volley',
@@ -980,12 +965,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Bait NVZ', 'Corner Leap', 'Sideline Stick', 'Reset Court'],
     focusY: 0.93,
     cameraRadius: 4.5,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_erne_corner_bypass_hop',
-      variant: 0,
-      loopSec: 2.3,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'erneHop' },
   },
   {
     id: 'pickleball_atp_around_the_post_wide_sprint',
@@ -1019,12 +999,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Read Angle', 'Wide Chase', 'Low Post Drive', 'Re-Enter Court'],
     focusY: 0.92,
     cameraRadius: 4.5,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_atp_wide_lateral_sweep',
-      variant: 0,
-      loopSec: 2.4,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'atpChase' },
   },
   {
     id: 'pickleball_transition_zone_split_step_reset',
@@ -1058,12 +1033,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Advance In', 'Dead-Stop Split', 'Soft Block Reset', 'Close NVZ'],
     focusY: 0.9,
     cameraRadius: 4.5,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_transition_zone_split_reset',
-      variant: 0,
-      loopSec: 2.4,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'transitionReset' },
   },
   {
     id: 'pickleball_third_shot_drop_forward_advance',
@@ -1098,13 +1068,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Baseline Set', 'Pendulum Lift', 'Follow Step', 'Split Read'],
     focusY: 0.93,
     cameraRadius: 4.4,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_third_shot_drive_to_split',
-      variant: 0,
-      rom: 0.92,
-      loopSec: 2.5,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'dropAdvance' },
   },
   {
     id: 'pickleball_third_shot_topspin_drive_coil',
@@ -1139,13 +1103,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Split Set', 'Compact Coil', 'Dipping Drive', 'Fifth-Shot Ready'],
     focusY: 0.94,
     cameraRadius: 4.4,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_third_shot_drive_to_split',
-      variant: 0,
-      rom: 1.06,
-      loopSec: 2.35,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'driveCoil' },
   },
   {
     id: 'pickleball_firefight_hands_battle_ready_chop',
@@ -1179,12 +1137,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Close Line', 'Wide Sit', 'Rapid Chop', 'High Counter'],
     focusY: 0.91,
     cameraRadius: 4.4,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_nvz_hands_battle_firefight',
-      variant: 0,
-      loopSec: 1.55,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'chopReady' },
   },
   {
     id: 'pickleball_poach_slide_forehand_putaway',
@@ -1217,13 +1170,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Read Float', 'Lateral Hijack', 'Forehand Roll', 'Hold NVZ'],
     focusY: 0.93,
     cameraRadius: 4.4,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_nvz_ready_dink_shuffle',
-      variant: 0,
-      rom: 1.12,
-      loopSec: 2.1,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'poachPutaway' },
   },
   {
     id: 'pickleball_lob_retreat_scissor_overhead_putaway',
@@ -1257,13 +1204,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Open Hip Turn', 'Track Trophy', 'Scissor Smash', 'Reclaim NVZ'],
     focusY: 0.97,
     cameraRadius: 4.5,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'tennis_drop_step_overhead_smash',
-      variant: 0,
-      rom: 0.94,
-      loopSec: 2.3,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'lobRetreat' },
   },
   {
     id: 'pickleball_backhand_flick_counter_punch_stance',
@@ -1297,13 +1238,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Chest Guard', 'Hip Clear', 'Compact Flick', 'Instant Reset'],
     focusY: 0.92,
     cameraRadius: 4.3,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_nvz_hands_battle_firefight',
-      variant: 0,
-      rom: 0.95,
-      loopSec: 1.6,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'flickCounter' },
   },
   {
     id: 'pickleball_scorpion_low_squat_overhead_counter',
@@ -1337,12 +1272,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Read Windup', 'Vertical Drop', 'High Counter', 'Pop Reset'],
     focusY: 0.88,
     cameraRadius: 4.3,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_scorpion_low_squat_counter',
-      variant: 0,
-      loopSec: 2.3,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'scorpionDrop' },
   },
   {
     id: 'pickleball_singles_cat_and_mouse_court_box',
@@ -1374,13 +1304,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Approach NVZ', 'Slide Across', 'Lob Retreat', 'Baseline Slide'],
     focusY: 0.92,
     cameraRadius: 4.7,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'tennis_spider_recovery_footwork',
-      variant: 0,
-      rom: 0.94,
-      loopSec: 2.5,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'courtBox' },
   },
   {
     id: 'pickleball_stacking_switch_lateral_crossover',
@@ -1414,13 +1338,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Stack Signal', 'Lateral Burst', 'Brake & Split', 'Reverse Stack'],
     focusY: 0.88,
     cameraRadius: 4.6,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_nvz_ready_dink_shuffle',
-      variant: 0,
-      rom: 1.15,
-      loopSec: 2.15,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'stackSwitch' },
   },
   {
     id: 'pickleball_deep_return_run_through_split',
@@ -1453,13 +1371,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Return Burst', 'Close Court', 'Chop Brake', 'Fourth-Shot Set'],
     focusY: 0.91,
     cameraRadius: 4.5,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_transition_zone_split_reset',
-      variant: 0,
-      rom: 1.06,
-      loopSec: 2.3,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'returnRun' },
   },
   {
     id: 'pickleball_kitchen_line_pendulum_toe_taps',
@@ -1491,13 +1403,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Lead In', 'Trail In', 'Lateral Shift', 'Next Box'],
     focusY: 0.92,
     cameraRadius: 4.5,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'pb_nvz_ready_dink_shuffle',
-      variant: 0,
-      rom: 0.88,
-      loopSec: 1.95,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'lineTaps' },
   },
 
   // --- 1C. Badminton 4-Corner Chasse, Lunge, China-Jump & Jump-Smash Dryland (18) ---
