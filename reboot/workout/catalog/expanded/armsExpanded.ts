@@ -5945,7 +5945,7 @@ export const ARMS_EXPANDED_SPECS = [
     isHold: true,
     tags: ['grip-strength', 'finger-strength', 'martial-arts', 'calisthenics'],
     description:
-      'High-plank isometric conditioning hold supported on slightly domed fingertips to fortify finger flexor tendons, intrinsic hand arches, and wrist rigidity.',
+      'High-plank hold supported on domed fingertips to build finger, hand and forearm strength.',
     formCues: [
       'Spread all five fingers wide and dome your fingertips firmly into the mat with zero joint collapse.',
       'Lock into a tight straight-body plank with shoulders stacked directly over your hands.',
@@ -5953,16 +5953,10 @@ export const ARMS_EXPANDED_SPECS = [
     ],
     breathingCue: 'Use slow, steady exhales while maintaining rigid hand domes.',
     commonMistake: 'Allowing the distal finger joints to hyperextend flat under load.',
-    phaseLabels: ['DOME FINGERS', 'LOCK PLANK', 'EVEN PRESSURE', 'HOLD STEADY'],
-    focusY: 0.42,
-    cameraRadius: 3.35,
-    motion: {
-      family: 'core_carry',
-      posture: 'plank_high',
-      equip: 'none',
-      isHold: true,
-      archetype: 'isometric_breathe',
-    },
+    phaseLabels: ['Dome Fingers', 'Lock Plank', 'Even Pressure', 'Hold Steady'],
+    focusY: 0.36,
+    cameraRadius: 3.2,
+    motion: { family: 'core_carry', posture: 'plank_fingertip', isHold: true },
   },
   {
     id: 'fist_push_up_conditioning',

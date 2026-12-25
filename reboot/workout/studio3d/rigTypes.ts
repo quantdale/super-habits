@@ -85,6 +85,8 @@ export type RigPose = {
   shoulderLiftR?: number;
   shoulderProtractL?: number;
   shoulderProtractR?: number;
+  /** Kettlebells stay balanced upside down above the fist instead of resting on the wrist. */
+  bottomsUp?: boolean;
 };
 
 export type SolvedLimbs = {
