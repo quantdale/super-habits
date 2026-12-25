@@ -3488,13 +3488,9 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     commonMistake:
       'Slapping with elbows locked at 90 degrees wide or posting hands backward under your wrists.',
     phaseLabels: ['Low Squat Tuck', 'Rounded Back Roll', '45-Deg Mat Slap', 'Rock to Base'],
-    focusY: 0.48,
-    cameraRadius: 4.2,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'gym_candlestick',
-      loopSec: 2.4,
-    },
+    focusY: 0.66,
+    cameraRadius: 2.92,
+    motion: { family: 'kb_strongman_gym', kind: 'back_rock_to_base' },
   },
   {
     id: 'ukemi_recovery_yoko_side_breakfall_rock_r',

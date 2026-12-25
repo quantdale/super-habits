@@ -33,14 +33,9 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     commonMistake:
       'Resting the chest or thighs against the wall and losing active shoulder elevation.',
     phaseLabels: ['WALK HANDS CLOSE', 'TUCK RIBS HOLLOW', 'MAX SHOULDER SHRUG', 'STEP DOWN CLEAN'],
-    focusY: 1,
-    cameraRadius: 3.6,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'gym_handstand_skill',
-      variant: 0,
-      isHold: true,
-    },
+    focusY: 1.04,
+    cameraRadius: 3.24,
+    motion: { family: 'kb_strongman_gym', kind: 'nose_and_toes_handstand', isHold: true },
   },
   {
     id: 'b2w_palm_heel_underbalance_save_drill',
@@ -112,14 +107,9 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     commonMistake:
       'Hinging at the hips or arching the lumbar spine instead of swaying as one rigid unit from the wrists.',
     phaseLabels: ['MONOLITHIC STACK', 'DRIFT TO FINGERS', 'BRAKE & REVERSE', 'PALM-CENTER CATCH'],
-    focusY: 1,
-    cameraRadius: 3.6,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'gym_handstand_skill',
-      variant: 0,
-      rom: 0.9,
-    },
+    focusY: 1.04,
+    cameraRadius: 3.24,
+    motion: { family: 'kb_strongman_gym', kind: 'handstand_pendulum' },
   },
   {
     id: 'freestanding_seven_shape_pike_handstand_hold',
@@ -150,14 +140,9 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     commonMistake:
       'Allowing the shoulder angle to close forward into a bent-arm planche instead of pushing open.',
     phaseLabels: ['VERTICAL ENTRY', 'HINGE TO 90 DEG', 'LOCK SEVEN SHAPE', 'PRESS BACK UP'],
-    focusY: 1,
-    cameraRadius: 3.6,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'gym_handstand_skill',
-      variant: 0,
-      isHold: true,
-    },
+    focusY: 0.96,
+    cameraRadius: 3.03,
+    motion: { family: 'kb_strongman_gym', kind: 'seven_handstand_hold', isHold: true },
   },
   {
     id: 'freestanding_diamond_to_straddle_handstand_flow',
@@ -187,14 +172,9 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     commonMistake:
       'Dropping scapular elevation as the legs extend outward and losing vertical wrist stack.',
     phaseLabels: ['DIAMOND SOLES TOUCH', 'EXTEND TO STRADDLE', 'HOLD WIDE LINE', 'FOLD TO DIAMOND'],
-    focusY: 1,
-    cameraRadius: 3.6,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'gym_handstand_skill',
-      variant: 1,
-      rom: 1,
-    },
+    focusY: 1.06,
+    cameraRadius: 3.33,
+    motion: { family: 'kb_strongman_gym', kind: 'diamond_to_straddle' },
   },
   {
     id: 'freestanding_stag_switch_handstand_scissors',
@@ -225,14 +205,9 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     commonMistake:
       'Whipping the rear leg too far behind the head and pulling the lumbar spine into an uncontrollable arch.',
     phaseLabels: ['LEFT STAG HOLD', 'PASS MIDLINE', 'RIGHT STAG HOLD', 'RE-CENTER STACK'],
-    focusY: 1,
-    cameraRadius: 3.6,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'gym_handstand_skill',
-      variant: 0,
-      rom: 0.95,
-    },
+    focusY: 1.04,
+    cameraRadius: 3.24,
+    motion: { family: 'kb_strongman_gym', kind: 'stag_switch' },
   },
   {
     id: 'yoga_block_elevated_puppy_press_float',
@@ -300,13 +275,9 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     commonMistake:
       'Leaving the shoulders leaned forward at the top instead of opening armpits back to vertical.',
     phaseLabels: ['GRIP & TUCK ONE', 'FLOAT STRADDLE LEG', 'OPEN SHOULDERS TALL', 'PUPPY LOWER'],
-    focusY: 1,
-    cameraRadius: 3.6,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'gym_parallette_skill',
-      variant: 1,
-    },
+    focusY: 1.08,
+    cameraRadius: 3.55,
+    motion: { family: 'kb_strongman_gym', kind: 'puppy_press' },
   },
   {
     id: 'box_elevated_pike_press_hip_stack_float',
@@ -379,14 +350,9 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
       'UNITE VERTICAL TOP',
       'SLOW PRESS DOWN',
     ],
-    focusY: 1,
-    cameraRadius: 3.6,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'gym_handstand_skill',
-      variant: 1,
-      rom: 1,
-    },
+    focusY: 0.86,
+    cameraRadius: 3.8,
+    motion: { family: 'kb_strongman_gym', kind: 'straddle_press' },
   },
   {
     id: 'parallette_l_sit_to_tuck_handstand_press',
@@ -422,13 +388,9 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
       'STRAIGHT-ARM PRESS',
       'STACK TUCK HOLD',
     ],
-    focusY: 0.92,
-    cameraRadius: 3.55,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'gym_parallette_skill',
-      variant: 1,
-    },
+    focusY: 0.74,
+    cameraRadius: 3.07,
+    motion: { family: 'kb_strongman_gym', kind: 'l_sit_to_tuck_handstand' },
   },
   {
     id: 'suspended_strap_pike_press_handstand_stack',

@@ -2632,15 +2632,9 @@ export const ARMS_EXPANDED2_SPECS = [
     breathingCue: 'Take steady, controlled breaths without losing shoulder depression.',
     commonMistake: 'Letting the shoulders shrug up toward the ears or unlocking the elbows.',
     phaseLabels: ['PRESS DOWN', 'LOCK ELBOWS', 'DEPRESS HOLD', 'SET DOWN'],
-    focusY: 0.62,
-    cameraRadius: 2.95,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'gym_parallette_skill',
-      isHold: true,
-      variant: 0,
-      archetype: 'isometric_breathe',
-    },
+    focusY: 0.6,
+    cameraRadius: 2.91,
+    motion: { family: 'kb_strongman_gym', kind: 'tuck_support_hold', isHold: true },
   },
   {
     id: 'parallette_forearm_hover_triceps_iso',
@@ -2742,15 +2736,9 @@ export const ARMS_EXPANDED2_SPECS = [
     commonMistake:
       'Unlocking the elbows even slightly or leaning further than your tendon tolerance allows.',
     phaseLabels: ['SET RTO LOCK', 'LEAN FORWARD', 'TENDON HOLD', 'CENTER EXIT'],
-    focusY: 1.18,
-    cameraRadius: 3.25,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'gym_ring_skill',
-      isHold: true,
-      variant: 1,
-      archetype: 'isometric_breathe',
-    },
+    focusY: 1.22,
+    cameraRadius: 2.5,
+    motion: { family: 'kb_strongman_gym', kind: 'ring_bicep_lean', isHold: true },
   },
   {
     id: 'supinated_floor_planche_lean_bicep_hold',

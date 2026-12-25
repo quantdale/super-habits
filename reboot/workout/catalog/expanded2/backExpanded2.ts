@@ -1396,14 +1396,9 @@ export const BACK_EXPANDED2_SPECS = [
     breathingCue: 'Take slow steady breaths while staying calm and braced inverted.',
     commonMistake: 'Avoid arching the lower back or letting the rings drift far from the hips.',
     phaseLabels: ['TUCK TO INVERT', 'EXTEND VERTICAL', 'INVERTED HOLD', 'TUCK EXIT'],
-    focusY: 1.55,
-    cameraRadius: 3.4,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'gym_ring_skill',
-      isHold: true,
-      variant: 0,
-    },
+    focusY: 1.38,
+    cameraRadius: 2.65,
+    motion: { family: 'kb_strongman_gym', kind: 'ring_inverted_hang', isHold: true },
   },
   {
     id: 'ring_iron_cross_lat_press_prep',
@@ -1430,14 +1425,9 @@ export const BACK_EXPANDED2_SPECS = [
     commonMistake:
       'Never drop into wide cross angles faster than elbow tendons can safely tolerate.',
     phaseLabels: ['SET WIDE SUPPORT', 'DEPRESS LATS', 'CROSS-PREP HOLD', 'CONTROLLED EXIT'],
-    focusY: 1.45,
-    cameraRadius: 3.35,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'gym_ring_skill',
-      isHold: true,
-      variant: 1,
-    },
+    focusY: 1.16,
+    cameraRadius: 2.89,
+    motion: { family: 'kb_strongman_gym', kind: 'ring_cross_hold', isHold: true },
   },
   // =========================================================================
   // 2. KETTLEBELL, STRONGMAN, SANDBAG & OLYMPIC BACK PULLING

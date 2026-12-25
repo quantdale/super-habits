@@ -2573,6 +2573,16 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   seated_cadence_coherence_breathing: {
     kneeL: [0, 0.3, 0],
   },
+  ring_rto_ninety_support_hold: {
+    chest: [0, 0, -0.038],
+  },
+  ring_maltese_lean_support_hold: {
+    elbowL: [0, 0, 0.45],
+    elbowR: [0, 0, 0.45],
+  },
+  ring_iron_cross_chest_press_prep: {
+    chest: [0, 0, 0.06],
+  },
   ring_staggered_chest_push_up: {
     elbowR: [0.23, 0, 0],
   },
@@ -2731,6 +2741,11 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   box_knee_pike_push_up_regression: {
     footL: [0, 0.015, 0],
     footR: [0, 0.015, 0],
+  },
+  ring_turned_out_support_shoulder_hold: {
+    chest: [0, 0, 0.03],
+    elbowL: [-0.6, -0.6, 0.6],
+    elbowR: [0.6, -0.6, 0.6],
   },
   steel_mace_two_hand_360: {
     head: [0, -0.038, 0],
@@ -3065,6 +3080,11 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   floor_one_foot_assisted_l_sit: {
     chest: [0, 0, -0.023],
   },
+  ring_tuck_l_sit_turnout: {
+    chest: [0, 0, 0.06],
+    elbowL: [-0.6, -0.6, 0.15],
+    elbowR: [0.6, -0.6, 0.15],
+  },
   mace_gravedigger_chop: {
     pelvis: [0, -0.007, -0.008],
     chest: [0, -0.007, -0.045],
@@ -3229,6 +3249,10 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   chair_seated_thread_needle_twist: {
     kneeL: [0.23, 0, 0],
     kneeR: [-0.23, 0, 0],
+  },
+  c2w_nose_and_toes_hollow_shoulder_stack: {
+    footL: [0, 0, 0.09],
+    footR: [0, 0, 0.09],
   },
   double_mace_alternating_outside_shoulder_mill: {
     chest: [0, -0.022, -0.06],

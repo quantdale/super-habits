@@ -109,14 +109,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Chasing balance by bending the elbows instead of keeping arms locked and steering with fingers.',
     phaseLabels: ['STACK VERTICAL', 'ELEVATE SCAPULAE', 'MICRO-BALANCE HOLD', 'STEP DOWN'],
-    focusY: 1.0,
-    cameraRadius: 3.6,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'gym_handstand_skill',
-      isHold: true,
-      variant: 0,
-    },
+    focusY: 1.02,
+    cameraRadius: 3.23,
+    motion: { family: 'kb_strongman_gym', kind: 'handstand_hold', isHold: true },
   },
   {
     id: 'freestanding_straddle_handstand_hold',
@@ -147,14 +142,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Letting the hips pike backward when splitting the legs, dumping excessive load into the wrists.',
     phaseLabels: ['INVERT STACK', 'OPEN STRADDLE', 'HOLD WIDE BALANCE', 'CLOSE & EXIT'],
-    focusY: 1.0,
-    cameraRadius: 3.6,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'gym_handstand_skill',
-      isHold: true,
-      variant: 1,
-    },
+    focusY: 0.96,
+    cameraRadius: 3.03,
+    motion: { family: 'kb_strongman_gym', kind: 'straddle_handstand_hold', isHold: true },
   },
   {
     id: 'handstand_kick_up_balance_catch',
@@ -184,13 +174,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Throwing the head back or kicking with excessive speed so the heels crash into the wall.',
     phaseLabels: ['HANDS PLANTED', 'CONTROLLED KICK', 'VERTICAL CATCH', 'SOFT STEP DOWN'],
-    focusY: 1.0,
-    cameraRadius: 3.6,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'gym_handstand_skill',
-      variant: 0,
-    },
+    focusY: 1.04,
+    cameraRadius: 4.34,
+    motion: { family: 'kb_strongman_gym', kind: 'handstand_kick_up' },
   },
   {
     id: 'freestanding_handstand_scapular_shrugs',
@@ -221,14 +207,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Bending the elbows or letting the legs swing forward and back during the shrug.',
     phaseLabels: ['TALL HANDSTAND', 'SCAPULAR SINK', 'STRAIGHT-ARM PUSH', 'TOP ELEVATION'],
-    focusY: 1.0,
-    cameraRadius: 3.6,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'gym_handstand_skill',
-      rom: 0.45,
-      variant: 0,
-    },
+    focusY: 1.04,
+    cameraRadius: 3.24,
+    motion: { family: 'kb_strongman_gym', kind: 'handstand_shrugs' },
   },
   {
     id: 'handstand_pirouette_bail_drill',
@@ -258,13 +239,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Collapsing the supporting elbow mid-turn instead of keeping the pivot arm locked straight.',
     phaseLabels: ['WALL HANDSTAND', 'WEIGHT TO PIVOT', 'QUARTER PIROUETTE', 'SOFT FOOT LAND'],
-    focusY: 1.0,
-    cameraRadius: 3.6,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'gym_handstand_skill',
-      variant: 1,
-    },
+    focusY: 1.06,
+    cameraRadius: 3.84,
+    motion: { family: 'kb_strongman_gym', kind: 'handstand_pirouette_bail' },
   },
   {
     id: 'chest_to_wall_straddle_press_negative',
@@ -293,14 +270,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     breathingCue: 'Exhale gradually across the slow four-second straddle descent.',
     commonMistake: 'Failing to compress the pancake angle, causing the feet to crash down early.',
     phaseLabels: ['STRADDLE TOP', 'LEAN & COMPRESS', 'SLOW PANCAKE LOWER', 'SILENT TOE TOUCH'],
-    focusY: 0.98,
-    cameraRadius: 3.6,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'gym_handstand_skill',
-      variant: 1,
-      archetype: 'hypertrophy_stretch',
-    },
+    focusY: 0.9,
+    cameraRadius: 3.61,
+    motion: { family: 'kb_strongman_gym', kind: 'wall_straddle_negative' },
   },
   {
     id: 'box_elevated_straddle_press_lift',
@@ -369,13 +341,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Bending the elbows on lift-off or hopping off the toes instead of pressing straight-armed.',
     phaseLabels: ['STRADDLE BASE', 'STRAIGHT-ARM LIFT', 'SWEEP TO VERTICAL', 'CONTROLLED LOWER'],
-    focusY: 1.0,
-    cameraRadius: 3.6,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'gym_handstand_skill',
-      variant: 1,
-    },
+    focusY: 0.82,
+    cameraRadius: 3.92,
+    motion: { family: 'kb_strongman_gym', kind: 'wall_straddle_press' },
   },
   {
     id: 'bent_arm_frog_stand_hold',
@@ -445,14 +413,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Rounding the lower back or letting the hips sag below shoulder level to shorten the lever.',
     phaseLabels: ['LOCK & PROTRACT', 'EXTEND HIPS BACK', 'FLAT-BACK HOLD', 'CONTROLLED LOWER'],
-    focusY: 0.54,
-    cameraRadius: 3.15,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'gym_parallette_skill',
-      isHold: true,
-      variant: 0,
-    },
+    focusY: 0.64,
+    cameraRadius: 2.5,
+    motion: { family: 'kb_strongman_gym', kind: 'advanced_tuck_planche', isHold: true },
   },
   {
     id: 'elevated_feet_planche_lean_hold',
@@ -562,14 +525,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Bending the elbows to cheat the vertical movement instead of isolating scapular glide.',
     phaseLabels: ['TUCK SUSPENSION', 'SCAPULAR RETRACT', 'DRIVE RAILS DOWN', 'FULL PROTRACTION'],
-    focusY: 0.54,
-    cameraRadius: 3.15,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'gym_parallette_skill',
-      variant: 0,
-      rom: 0.65,
-    },
+    focusY: 0.56,
+    cameraRadius: 2.5,
+    motion: { family: 'kb_strongman_gym', kind: 'tuck_planche_scap' },
   },
   {
     id: 'tuck_planche_to_bent_arm_press',
@@ -600,14 +558,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Letting the feet drop to the floor or flaring the elbows wide during the bottom turnaround.',
     phaseLabels: ['TUCK PLANCHE', 'CONTROLLED LOWER', 'LOW HOVER PAUSE', 'PRESS TO LOCKOUT'],
-    focusY: 0.54,
-    cameraRadius: 3.15,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'gym_parallette_skill',
-      variant: 1,
-      rom: 0.9,
-    },
+    focusY: 0.5,
+    cameraRadius: 2.5,
+    motion: { family: 'kb_strongman_gym', kind: 'tuck_planche_press' },
   },
   {
     id: 'chest_to_wall_strict_hspu',
@@ -755,14 +708,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Shrugging shoulders toward the ears or bracing the forearms inward against the straps.',
     phaseLabels: ['PRESS TO SUPPORT', 'DEPRESS SHOULDERS', 'TURN RINGS OUT', 'STEADY RTO HOLD'],
-    focusY: 1.08,
-    cameraRadius: 3.4,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'gym_ring_skill',
-      isHold: true,
-      variant: 0,
-    },
+    focusY: 1.16,
+    cameraRadius: 2.9,
+    motion: { family: 'kb_strongman_gym', kind: 'ring_support_turned_out', isHold: true },
   },
   // =========================================================================
   // 2. STEEL MACE, INDIAN CLUBS & KETTLEBELL OVERHEAD/ROTATIONAL MASTERY

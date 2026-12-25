@@ -3507,9 +3507,9 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
       'Float Low Diagonal',
       'Depress Scapula',
     ],
-    focusY: 1.26,
-    cameraRadius: 3.4,
-    motion: { family: 'kb_strongman_gym', kind: 'gym_flag_prep', isHold: true, rom: 0.85 },
+    focusY: 1.06,
+    cameraRadius: 3.05,
+    motion: { family: 'kb_strongman_gym', kind: 'low_diagonal_flag', isHold: true },
   },
   {
     id: 'hflag_core_elbow_braced_clutch_flag_tuck',
@@ -3542,9 +3542,9 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     commonMistake:
       'Letting the tucked hips sag forty-five degrees instead of hiking the top oblique horizontal.',
     phaseLabels: ['Wedge Rib Clutch', 'Lock Top Pull', 'Hike Tuck Horizontal', 'Hold Parallel'],
-    focusY: 1.24,
-    cameraRadius: 3.3,
-    motion: { family: 'kb_strongman_gym', kind: 'gym_flag_prep', isHold: true, rom: 0.9 },
+    focusY: 1.48,
+    cameraRadius: 2.85,
+    motion: { family: 'kb_strongman_gym', kind: 'clutch_flag_tuck', isHold: true },
   },
   {
     id: 'hflag_core_advanced_open_hip_tuck_flag_hold',
@@ -3577,9 +3577,9 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     commonMistake:
       'Keeping knees glued to the chest and thinking you are in an advanced open-hip tuck.',
     phaseLabels: ['Set Horizontal Tuck', 'Open Hips 90°', 'Flatten Spine', 'Hold Parallel'],
-    focusY: 1.28,
-    cameraRadius: 3.4,
-    motion: { family: 'kb_strongman_gym', kind: 'gym_flag_prep', isHold: true, rom: 0.95 },
+    focusY: 1.46,
+    cameraRadius: 2.92,
+    motion: { family: 'kb_strongman_gym', kind: 'open_tuck_flag', isHold: true },
   },
   {
     id: 'hflag_core_wide_straddle_flag_5s_negative',
@@ -3607,7 +3607,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     ],
     spatialMotion: 'stationary',
     description:
-      'Enters high diagonal support on stall bars, spreads locked legs into a maximal V-straddle, and lowers slowly through horizontal across five seconds to build full-flag tendon and oblique capacity.',
+      'Enters high diagonal support on a vertical pole, spreads locked legs into a maximal V-straddle, and lowers slowly through horizontal across five seconds to build full-flag tendon and oblique capacity.',
     formCues: [
       'Open both locked legs as wide as possible in the vertical plane—top leg high, bottom leg low.',
       'Lower slowly from sixty degrees down through zero-degree horizontal across five even counts.',
@@ -3619,8 +3619,8 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
       'Piking the straddled legs forward toward the chest as soon as horizontal torque peaks.',
     phaseLabels: ['High Straddle Entry', 'Open Max V', 'Micro-Pause 0°', '5s Controlled Exit'],
     focusY: 1.28,
-    cameraRadius: 3.4,
-    motion: { family: 'kb_strongman_gym', kind: 'gym_flag_prep', rom: 1.0 },
+    cameraRadius: 3.99,
+    motion: { family: 'kb_strongman_gym', kind: 'straddle_flag_negative' },
   },
   // --- 3C. Bench & Floor Dragon-Flag Tuck, Single-Leg, Straddle & Paused Negatives (5) ---
   {
@@ -3726,9 +3726,9 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     commonMistake:
       'Arching the lumbar spine into a banana shape halfway down the straight-leg negative.',
     phaseLabels: ['Tuck to Vertical', 'Lock Arrow-Straight', '4s Full Negative', 'Tuck at Bottom'],
-    focusY: 0.54,
-    cameraRadius: 3.2,
-    motion: { family: 'kb_strongman_gym', kind: 'gym_candlestick', rom: 1.0 },
+    focusY: 0.96,
+    cameraRadius: 3.41,
+    motion: { family: 'kb_strongman_gym', kind: 'dragon_flag_tuck_negative' },
   },
   {
     id: 'dflag_core_wide_straddle_5s_eccentric_neg',
@@ -3794,9 +3794,9 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     commonMistake:
       'Drifting lazily back to pure ninety-degree vertical where gravity torque drops to zero.',
     phaseLabels: ['Candlestick Up', 'Tilt to 60°', 'Posterior Tilt Lock', 'Hold Straight Beam'],
-    focusY: 0.54,
-    cameraRadius: 3.2,
-    motion: { family: 'kb_strongman_gym', kind: 'gym_candlestick', isHold: true, rom: 0.9 },
+    focusY: 0.88,
+    cameraRadius: 3.18,
+    motion: { family: 'kb_strongman_gym', kind: 'dragon_flag_60_hold', isHold: true },
   },
 
   // --- 3D. Ab-Wheel Kneeling Ramp-Stop, Paused-Extension, Oblique-Arc & Standing Eccentric Rollouts (5) ---
@@ -4006,9 +4006,9 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     commonMistake:
       'Leaning the shoulders way back like a reclined lawn chair without actively compressing shins toward chest.',
     phaseLabels: ['Depress On Bars', 'Lift Past L-Sit', 'Lock 45° V-Line', 'Point & Breathe'],
-    focusY: 0.48,
-    cameraRadius: 3.0,
-    motion: { family: 'kb_strongman_gym', kind: 'gym_parallette_skill', variant: 0, isHold: true },
+    focusY: 0.62,
+    cameraRadius: 2.5,
+    motion: { family: 'kb_strongman_gym', kind: 'v_sit_45_hold', isHold: true },
   },
   {
     id: 'vcomp_core_parallette_straddle_v_sit_hold',
@@ -4040,9 +4040,9 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     commonMistake:
       'Resting inner calves against your forearms instead of holding free-air active straddle compression.',
     phaseLabels: ['Lock Support', 'Open Straddle V', 'Project Hips Forward', 'Hold Free-Air V'],
-    focusY: 0.52,
-    cameraRadius: 3.0,
-    motion: { family: 'kb_strongman_gym', kind: 'gym_parallette_skill', variant: 1, isHold: true },
+    focusY: 0.64,
+    cameraRadius: 2.5,
+    motion: { family: 'kb_strongman_gym', kind: 'straddle_v_sit_hold', isHold: true },
   },
   {
     id: 'vcomp_core_parallette_supinated_manna_lean',
@@ -4074,9 +4074,9 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     commonMistake:
       'Forcing deep shoulder hyperextension with internally rotated shoulders rounded forward.',
     phaseLabels: ['External Grip Set', 'Retract Scapulae', 'Press Hips Ahead', 'Hold Safe Lean'],
-    focusY: 0.5,
-    cameraRadius: 3.0,
-    motion: { family: 'kb_strongman_gym', kind: 'gym_parallette_skill', variant: 1, isHold: true },
+    focusY: 0.52,
+    cameraRadius: 2.5,
+    motion: { family: 'kb_strongman_gym', kind: 'reverse_grip_manna_lean', isHold: true },
   },
   {
     id: 'vcomp_core_parallette_l_to_v_compression_lift',
@@ -4107,9 +4107,9 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
       'Inhale cleanly in L-sit; exhale strongly as you compress upward into the two-second V-sit.',
     commonMistake: 'Swinging legs down below the bars first to kip into V-sit.',
     phaseLabels: ['Strict L-Sit', 'Compress Up to V', '2s V-Sit Hold', 'Return to L-Sit'],
-    focusY: 0.5,
-    cameraRadius: 3.0,
-    motion: { family: 'kb_strongman_gym', kind: 'gym_parallette_skill', variant: 0 },
+    focusY: 0.82,
+    cameraRadius: 3.05,
+    motion: { family: 'kb_strongman_gym', kind: 'l_sit_to_v_sit' },
   },
   {
     id: 'vcomp_core_floor_hands_forward_pike_hold',
