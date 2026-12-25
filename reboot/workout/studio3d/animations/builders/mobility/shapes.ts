@@ -102,7 +102,7 @@ export function shapes(table: Record<string, Shape>, floor = true): Motion {
     const { cycle01: c, eq } = ctx;
     if (floor) mat(eq);
     if (o.pace === 'sides') {
-      // Out and back on the left, then on the right.
+      // Out and back on the left, then on the right; `flip` starts on the right.
       const half = (c * 2) % 1;
       const d = keyframes(half, [
         [0, 0],
@@ -110,7 +110,7 @@ export function shapes(table: Record<string, Shape>, floor = true): Motion {
         [0.58, 1],
       ]);
       const p = shape({ d, b: breath(c), c, eq });
-      return out(ctx, c < 0.5 ? p : mirrored(p), swingPhase(c), 0.35 + 0.5 * d);
+      return out(ctx, c < 0.5 !== !!o.flip ? p : mirrored(p), swingPhase(c), 0.35 + 0.5 * d);
     }
     const { d, phase, effort } = beats(c, o.pace);
     const p = shape({ d, b: breath(c), c, eq });

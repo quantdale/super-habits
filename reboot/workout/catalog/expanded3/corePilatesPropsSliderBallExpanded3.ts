@@ -4230,14 +4230,20 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     commonMistake:
       'Tucking the tailbone and rounding the thoracic spine into Cat Pose instead of isolating pure TVA lift.',
     phaseLabels: [
-      'Set Neutral All-Fours',
-      'Inhale Release Belly',
-      'Exhale Hug TVA Up',
+      'Inhale, Release Belly',
+      'Exhale, Hug TVA Up',
       'Hold Neutral Spine',
+      'Soften & Inhale',
     ],
-    focusY: 0.42,
-    cameraRadius: 3,
-    motion: { family: 'old_mobility_balance', kind: 'mob_cat_cow', rom: 0.7 },
+    focusY: 0.45,
+    cameraRadius: 2.1,
+    motion: {
+      family: 'mobility_balance',
+      kind: 'spine_shape',
+      variant: 'belly_hug',
+      pace: 'rep',
+      loopSec: 10,
+    },
   },
   {
     id: 'postpartum_quadruped_piston_breath_bird_dog',

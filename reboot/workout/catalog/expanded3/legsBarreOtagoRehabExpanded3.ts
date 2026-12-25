@@ -7019,10 +7019,14 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'Strict 90-Deg Ceiling',
       'Smooth Quadruped Return',
     ],
+    focusY: 0.4,
+    cameraRadius: 2.5,
     motion: {
-      family: 'old_mobility_balance',
-      kind: 'car_hip_quadruped',
-      rom: 0.6,
+      family: 'mobility_balance',
+      kind: 'table_hip_shape',
+      variant: 'short_rock_back',
+      pace: 'rep',
+      loopSec: 7,
     },
   },
   {

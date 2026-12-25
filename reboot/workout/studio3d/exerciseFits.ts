@@ -3183,6 +3183,11 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     elbowL: [0, 0.38, 0],
     elbowR: [0, 0.3, 0],
   },
+  somatic_feldenkrais_side_arm_telescope_left: {
+    pelvis: [0.03, 0.023, 0.023],
+    chest: [0.03, 0.06, 0.03],
+    elbowL: [0.3, 0, 0],
+  },
   somatic_feldenkrais_eyes_opposite_head_turn: {
     kneeL: [0, 0.3, 0],
   },
@@ -3268,6 +3273,11 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     pelvis: [0.007, 0.045, 0.03],
     chest: [0.007, 0.06, 0.03],
     elbowR: [0, 0, -0.6],
+  },
+  prop_wall_supine_twist_knees_to_wall: {
+    pelvis: [0, 0.002, -0.018],
+    chest: [0, 0.06, -0.01],
+    elbowR: [0, 0.03, 0],
   },
   decomp_morning_standing_side_rib_breath_sweep: {
     head: [0, 0, 0.06],
