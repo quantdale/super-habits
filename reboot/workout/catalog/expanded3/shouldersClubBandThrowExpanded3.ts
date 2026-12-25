@@ -75,14 +75,8 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
       'RE-STACK VERTICAL',
     ],
     focusY: 1,
-    cameraRadius: 3.6,
-    motion: {
-      family: 'old_push',
-      posture: 'wall_hspu',
-      equip: 'none',
-      rom: 0.24,
-      archetype: 'mobility_flow',
-    },
+    cameraRadius: 4,
+    motion: { family: 'push', kind: 'handstand', wall: 'back', move: 'save', loopSec: 7 },
   },
   {
     id: 'freestanding_micro_over_under_handstand_pendulum',
@@ -336,15 +330,15 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     breathingCue: 'Take tight shallow breaths while keeping ribs compressed toward the thighs.',
     commonMistake:
       'Walking hands too far out from the box and turning the drill into a decline plank.',
-    phaseLabels: ['STEEP BOX PIKE', 'PROTRACT & LEAN', 'HOVER TOES FREE', 'RETURN TO BOX'],
-    focusY: 0.9,
-    cameraRadius: 3.55,
+    phaseLabels: ['PROTRACT & LEAN', 'HOVER TOES FREE', 'STEADY BREATH', 'HOVER TOES FREE'],
+    focusY: 0.72,
+    cameraRadius: 3.2,
     motion: {
-      family: 'old_push',
-      posture: 'planche_lean',
-      equip: 'none',
-      feetElevated: true,
-      isHold: true,
+      family: 'push',
+      kind: 'ground_drill',
+      drill: 'press_float',
+      hold: true,
+      archetype: 'isometric_breathe',
     },
   },
   {
@@ -457,16 +451,10 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     breathingCue: 'Exhale drawing hips into the overhead pike stack; inhale returning to plank.',
     commonMistake:
       'Stopping the pike forty-five degrees short of vertical instead of stacking hips over wrists.',
-    phaseLabels: ['SUSPENDED PLANK', 'STRAIGHT-ARM PIKE', '2-SEC HIP STACK', 'SMOOTH UNFOLD'],
-    focusY: 0.78,
+    phaseLabels: ['SMOOTH UNFOLD', 'SUSPENDED PLANK', 'STRAIGHT-ARM PIKE', '2-SEC HIP STACK'],
+    focusY: 0.75,
     cameraRadius: 3.5,
-    motion: {
-      family: 'old_push',
-      posture: 'pushup_rings',
-      equip: 'rings',
-      feetElevated: true,
-      rom: 1.05,
-    },
+    motion: { family: 'push', kind: 'ground_drill', drill: 'strap_pike' },
   },
   // =========================================================================
   // 2. ANCHORED BAND, PNF D1/D2 DIAGONAL & CLINICAL CUFF/CAPSULE SHOULDER STRENGTH

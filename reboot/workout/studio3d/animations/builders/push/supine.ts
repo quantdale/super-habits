@@ -418,14 +418,14 @@ export function createSupinePushEvaluator(spec: SupinePushSpec): ExerciseEvaluat
     } else if (move === 'california') {
       const { fold, drop, phase: step } = californiaWave(cycle01);
       phase = step;
-      p = { L: 1 - Math.max(fold, drop), R: 1 - Math.max(fold, drop) };
+      p = { L: 1 - fold, R: 1 - fold };
       for (const side of SIDES) {
         const s = shoulderAt(pose, side);
         const forehead = v(width, s.y + 0.235, s.z - 0.235);
         const chest = v(width, setup.bar.y + 0.035, setup.bar.z - 0.07);
         const top = lockedAbove(pose, 'L', width, setup.lockZ);
         const low = mixV(forehead, chest, drop);
-        pose[`hand${side}`].copy(on(side, mixV(top, low, Math.max(fold, drop))));
+        pose[`hand${side}`].copy(on(side, mixV(top, low, fold)));
         const pole = mixV(v(0.12, 0.75, 0.66), setup.tucked, drop);
         pose[`elbowPole${side}`].copy(on(side, pole)).normalize();
       }
@@ -640,7 +640,7 @@ function californiaWave(c: number): { fold: number; drop: number; phase: Phase }
     [0.99, 0],
   ]);
   const phase = c < 0.31 ? 0 : c < 0.56 ? 1 : c < 0.86 ? 2 : 3;
-  return { fold, drop: Math.min(drop, fold > 0 ? 1 : 0), phase };
+  return { fold, drop, phase };
 }
 
 function holdPressBar(

@@ -61,13 +61,9 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake:
       'Skipping the outward rotation at the top or flaring the rings wildly during the drive.',
     phaseLabels: ['CONTROLLED DIP', 'DEEP STRETCH', 'PRESS UP', 'RTO LOCKOUT'],
-    motion: {
-      family: 'old_push',
-      posture: 'dip_rings',
-      equip: 'rings',
-      torsoLean: 0.12,
-      rom: 1.0,
-    },
+    cameraRadius: 3.8,
+    focusY: 1.2,
+    motion: { family: 'push', kind: 'dip', on: 'rings' },
   },
   {
     id: 'ring_weighted_chest_dip',
@@ -93,13 +89,9 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake:
       'Allowing the load to bounce at the bottom and pull the shoulders into anterior glide.',
     phaseLabels: ['BRACE & LOWER', 'LOADED BOTTOM', 'POWER DRIVE', 'TIGHT LOCKOUT'],
-    motion: {
-      family: 'old_push',
-      posture: 'dip_rings',
-      equip: 'rings',
-      torsoLean: 0.16,
-      rom: 0.96,
-    },
+    cameraRadius: 3.8,
+    focusY: 1.2,
+    motion: { family: 'push', kind: 'dip', on: 'rings', weighted: true },
   },
   {
     id: 'ring_l_sit_chest_dip',
@@ -125,14 +117,10 @@ export const CHEST_EXPANDED2_SPECS = [
       'Inhale tightly as you lower; exhale forcefully while driving upward with legs held high.',
     commonMistake:
       'Dropping the knees or swinging the feet underneath to generate momentum out of the hole.',
-    phaseLabels: ['HOLD L-SIT', 'LOWER CONTROLLED', 'STRICT PRESS', 'L-SIT LOCKOUT'],
-    motion: {
-      family: 'old_push',
-      posture: 'dip_rings',
-      equip: 'rings',
-      torsoLean: 0.18,
-      rom: 0.94,
-    },
+    phaseLabels: ['LOWER CONTROLLED', 'LEGS LEVEL', 'STRICT PRESS', 'L-SIT LOCKOUT'],
+    cameraRadius: 3.8,
+    focusY: 1.2,
+    motion: { family: 'push', kind: 'dip', on: 'rings', lSit: true },
   },
   {
     id: 'ring_tempo_eccentric_dip',
@@ -148,7 +136,7 @@ export const CHEST_EXPANDED2_SPECS = [
     tempo: '4-1-1-0',
     tags: ['rings', 'tempo', 'eccentric', 'hypertrophy', 'chest-dip'],
     description:
-      'Deliberate four-second lowering phase on gymnastic rings that amplifies mechanical tension across the sternal and costal pec fibers while eradicating ring wobble.',
+      'Deliberate four-second lowering phase on gymnastic rings that amplifies mechanical tension across the sternal and costal pec fibers and teaches ring control.',
     formCues: [
       'Count four full seconds on the way down while keeping the rings glued near the chest',
       'Pause briefly in the deep stretch without letting shoulders roll forward',
@@ -159,14 +147,9 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake:
       'Rushing the final third of the descent where shoulder stabilization is hardest.',
     phaseLabels: ['4S LOWER', 'STRETCH PAUSE', 'CRISP PRESS', 'STABILIZE TOP'],
-    motion: {
-      family: 'old_push',
-      posture: 'dip_rings',
-      equip: 'rings',
-      torsoLean: 0.14,
-      rom: 1.0,
-      archetype: 'hypertrophy_stretch',
-    },
+    cameraRadius: 3.8,
+    focusY: 1.2,
+    motion: { family: 'push', kind: 'dip', on: 'rings' },
   },
   {
     id: 'ring_support_shrug_depression',
@@ -259,14 +242,9 @@ export const CHEST_EXPANDED2_SPECS = [
       'Inhale slowly through the wide eccentric fly; exhale sharply during the push-up press.',
     commonMistake: 'Sagging the hips during the transition from wide fly to tucked press.',
     phaseLabels: ['WIDE FLY LOWER', 'ELBOW TUCK', 'PRESS UP', 'RTO SQUEEZE'],
-    motion: {
-      family: 'old_push',
-      posture: 'pushup_rings',
-      equip: 'rings',
-      width: 0.48,
-      rom: 1.0,
-      archetype: 'hypertrophy_stretch',
-    },
+    cameraRadius: 3.4,
+    focusY: 0.6,
+    motion: { family: 'push', kind: 'pushup', hands: 'rings', move: 'fly_press', loopSec: 6.5 },
   },
   {
     id: 'ring_rto_pseudo_planche_push_up',
@@ -292,13 +270,17 @@ export const CHEST_EXPANDED2_SPECS = [
       'Inhale into the forward-shifted bottom; exhale forcefully into protracted lockout.',
     commonMistake:
       'Shifting the shoulders backward over the rings halfway through the concentric press.',
-    phaseLabels: ['LEAN FORWARD', 'WAIST-LEVEL DIP', 'LEANED PRESS', 'PROTRACT LOCK'],
+    phaseLabels: ['LEANED LOWER', 'WAIST-LEVEL BOTTOM', 'LEANED PRESS', 'PROTRACT LOCK'],
+    cameraRadius: 3.4,
+    focusY: 0.6,
     motion: {
-      family: 'old_push',
-      posture: 'pushup_rings',
-      equip: 'rings',
-      width: 0.42,
-      rom: 0.94,
+      family: 'push',
+      kind: 'pushup',
+      hands: 'rings',
+      forward: 0.2,
+      tucked: true,
+      width: 0.24,
+      turnOut: true,
     },
   },
   {
@@ -324,14 +306,15 @@ export const CHEST_EXPANDED2_SPECS = [
     breathingCue: 'Breathe rhythmically on each lateral glide without losing hollow-core tension.',
     commonMistake: 'Rising up in the middle of the transfer and taking tension off the pecs.',
     phaseLabels: ['LOWER LOW', 'GLIDE LEFT', 'GLIDE RIGHT', 'CENTER PRESS'],
+    cameraRadius: 3.4,
+    focusY: 0.6,
     motion: {
-      family: 'old_push',
-      posture: 'pushup_rings',
-      equip: 'rings',
-      width: 0.44,
-      archerShift: 0.08,
-      rom: 0.82,
-      archetype: 'hypertrophy_stretch',
+      family: 'push',
+      kind: 'pushup',
+      hands: 'rings',
+      move: 'typewriter',
+      width: 0.5,
+      loopSec: 7,
     },
   },
   {
@@ -351,22 +334,15 @@ export const CHEST_EXPANDED2_SPECS = [
       'High-strap gymnastic ring pelican prep extending the arms behind the torso with palms forward to strengthen the stretched pec minor, pec major, and distal biceps.',
     formCues: [
       'Set rings at hip height and lean forward in a straight hollow line with palms facing forward',
-      'Slowly allow the rings to travel behind the hips only to a pain-free shoulder extension range',
+      'Slowly allow the rings to travel behind the hips only as far as your shoulders extend comfortably',
       'Pull and adduct the arms forward through the chest and biceps to return upright',
     ],
     breathingCue:
       'Inhale slowly into the posterior stretch; exhale steadily as you sweep arms forward.',
     commonMistake:
       'Dropping deeper than shoulder extension mobility permits and shrugging the traps.',
-    phaseLabels: ['LEAN & TURN OUT', 'EXTEND BACK', 'PEC SWEEP', 'UPRIGHT LOCK'],
-    motion: {
-      family: 'old_push',
-      posture: 'pushup_rings',
-      equip: 'rings',
-      width: 0.44,
-      rom: 0.85,
-      archetype: 'hypertrophy_stretch',
-    },
+    phaseLabels: ['EXTEND BACK', 'DEEP STRETCH', 'PEC SWEEP', 'UPRIGHT LOCK'],
+    motion: { family: 'arm_iso', move: 'ring_pelican' },
   },
   {
     id: 'ring_maltese_lean_support_hold',
@@ -458,14 +434,9 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake:
       'Arching the lower back as the arms open wide instead of bracing the glutes and abs.',
     phaseLabels: ['OPEN WIDE', 'STRETCH CHECK', 'HUG MIDLINE', 'PEAK SQUEEZE'],
-    motion: {
-      family: 'old_push',
-      posture: 'pushup_rings',
-      equip: 'rings',
-      width: 0.5,
-      rom: 0.9,
-      archetype: 'hypertrophy_stretch',
-    },
+    cameraRadius: 3.7,
+    focusY: 0.95,
+    motion: { family: 'push', kind: 'pushup', hands: 'rings', move: 'fly', ringY: 0.95 },
   },
   {
     id: 'ring_decline_chest_fly',
@@ -492,15 +463,9 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake:
       'Letting the hips pike upward to reduce resistance during the hardest portion of the fly.',
     phaseLabels: ['ELEVATED OPEN', 'UPPER-PEC STRETCH', 'SWEEP INWARD', 'MIDLINE LOCK'],
-    motion: {
-      family: 'old_push',
-      posture: 'pushup_rings',
-      equip: 'rings',
-      width: 0.52,
-      feetElevated: true,
-      rom: 0.92,
-      archetype: 'hypertrophy_stretch',
-    },
+    cameraRadius: 3.4,
+    focusY: 0.6,
+    motion: { family: 'push', kind: 'pushup', hands: 'rings', move: 'fly', feet: 'box' },
   },
   {
     id: 'ring_staggered_chest_push_up',
@@ -518,21 +483,16 @@ export const CHEST_EXPANDED2_SPECS = [
     description:
       'Asymmetric ring push-up with one hand positioned slightly forward and higher than the other to challenge chest-fiber recruitment across differing angles and resist trunk twist.',
     formCues: [
-      'Stagger one ring forward of shoulder level while anchoring the rear ring near the lower ribs',
+      'Hang one ring a little higher and forward of the shoulders and keep the lower ring near the ribs',
       'Lower the chest evenly between both rings without letting either shoulder dip',
       'Press forcefully to lockout and alternate lead hands between sets',
     ],
     breathingCue: 'Inhale and lock the ribcage on the way down; exhale smoothly through lockout.',
     commonMistake: 'Allowing the hips to rotate toward the lower rear ring at the bottom.',
-    phaseLabels: ['STAGGER SET', 'EVEN LOWER', 'ASYMMETRIC PRESS', 'LEVEL LOCKOUT'],
-    motion: {
-      family: 'old_push',
-      posture: 'pushup_rings',
-      equip: 'rings',
-      width: 0.44,
-      handStaggerZ: 0.14,
-      rom: 0.96,
-    },
+    phaseLabels: ['EVEN LOWER', 'STAGGERED STRETCH', 'ASYMMETRIC PRESS', 'LEVEL LOCKOUT'],
+    cameraRadius: 3.4,
+    focusY: 0.6,
+    motion: { family: 'push', kind: 'pushup', hands: 'rings', stagger: 0.1, rise: 0.09 },
   },
   {
     id: 'ring_diamond_close_push_up',
@@ -559,13 +519,9 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake:
       'Flaring the elbows wide and turning the press into a shaky shoulder-dominant rep.',
     phaseLabels: ['TUCK & LOWER', 'STERNUM TOUCH', 'CONVERGING PRESS', 'RING SQUEEZE'],
-    motion: {
-      family: 'old_push',
-      posture: 'pushup_rings',
-      equip: 'rings',
-      width: 0.42,
-      rom: 0.96,
-    },
+    cameraRadius: 3.4,
+    focusY: 0.6,
+    motion: { family: 'push', kind: 'pushup', hands: 'rings', width: 0.12, tucked: true },
   },
   {
     id: 'parallel_bar_impossible_dip_prep',
@@ -583,7 +539,7 @@ export const CHEST_EXPANDED2_SPECS = [
     description:
       'Strict parallel-bar dip lowering the elbows straight backward toward the bars with minimal torso drift to build the extreme leverage required for impossible dips.',
     formCues: [
-      'Keep the torso upright and forearms nearly vertical as you shift elbows backward',
+      'Keep the torso upright as you shift the elbows backward behind the hands',
       'Lower cleanly until the forearms hover just above the parallel rails',
       'Press straight up without kicking the legs or swinging the hips backward',
     ],
@@ -591,13 +547,9 @@ export const CHEST_EXPANDED2_SPECS = [
       'Inhale tightly as the elbows drop toward the bars; exhale explosively on the press.',
     commonMistake: 'Kipping the knees forward to escape the brutally difficult bottom leverage.',
     phaseLabels: ['VERTICAL LOWER', 'FOREARM HOVER', 'STRICT LEVER PRESS', 'TALL LOCKOUT'],
-    motion: {
-      family: 'old_push',
-      posture: 'dip_bars',
-      equip: 'none',
-      torsoLean: -0.04,
-      rom: 0.92,
-    },
+    cameraRadius: 3.7,
+    focusY: 1.15,
+    motion: { family: 'push', kind: 'ground_drill', drill: 'impossible_dip' },
   },
   {
     id: 'parallel_bar_russian_dip',
@@ -622,13 +574,9 @@ export const CHEST_EXPANDED2_SPECS = [
     breathingCue: 'Inhale on the drop to forearms; exhale sharply as you surge forward and press.',
     commonMistake: 'Slamming the elbows onto the bars instead of lowering onto them with control.',
     phaseLabels: ['DIP DOWN', 'ROCK TO FOREARMS', 'SURGE FORWARD', 'PRESS LOCKOUT'],
-    motion: {
-      family: 'old_push',
-      posture: 'dip_bars',
-      equip: 'none',
-      torsoLean: 0.22,
-      rom: 1.0,
-    },
+    cameraRadius: 3.7,
+    focusY: 1.15,
+    motion: { family: 'push', kind: 'ground_drill', drill: 'russian_dip', loopSec: 6.5 },
   },
   {
     id: 'parallel_bar_korean_dip_forward',
@@ -644,7 +592,7 @@ export const CHEST_EXPANDED2_SPECS = [
     tempo: '3-1-1-0',
     tags: ['dip-bars', 'korean-dip', 'gymnastics', 'shoulder-extension', 'chest'],
     description:
-      'Behind-the-back single-rail dip variant performed with an underhand or mixed grip to challenge deep shoulder extension strength and lower-pectoral drive.',
+      'Behind-the-back single-rail dip variant performed with the bar behind the hips to challenge deep shoulder extension strength and lower-pectoral drive.',
     formCues: [
       'Grip the rail cleanly behind the glutes with shoulders packed down and back',
       'Lean torso forward as legs counterbalance slightly ahead to keep the bar near the hips',
@@ -653,14 +601,10 @@ export const CHEST_EXPANDED2_SPECS = [
     breathingCue:
       'Inhale gently into the extension stretch; exhale firmly during the upward press.',
     commonMistake: 'Forcing depth past comfortable anterior shoulder capsule mobility.',
-    phaseLabels: ['PACK SHOULDERS', 'EXTEND LOWER', 'BALANCE PRESS', 'STRAIGHT LOCK'],
-    motion: {
-      family: 'old_push',
-      posture: 'dip_bars',
-      equip: 'none',
-      torsoLean: 0.26,
-      rom: 0.88,
-    },
+    phaseLabels: ['EXTEND LOWER', 'SHOULDER STRETCH', 'BALANCE PRESS', 'STRAIGHT LOCK'],
+    cameraRadius: 3.8,
+    focusY: 1.2,
+    motion: { family: 'push', kind: 'dip', on: 'back_bar' },
   },
   {
     id: 'parallel_bar_wide_chest_dip',
@@ -686,15 +630,10 @@ export const CHEST_EXPANDED2_SPECS = [
       'Inhale deeply through the descent; exhale while driving upward through the chest.',
     commonMistake:
       'Dropping straight down with an upright torso, turning the wide grip into anterior shoulder strain.',
-    phaseLabels: ['LEAN WIDE', 'OUTER-PEC STRETCH', 'INWARD DRIVE', 'SOFT LOCKOUT'],
-    motion: {
-      family: 'old_push',
-      posture: 'dip_bars',
-      equip: 'none',
-      torsoLean: 0.24,
-      rom: 0.98,
-      archetype: 'hypertrophy_stretch',
-    },
+    phaseLabels: ['LEAN & LOWER', 'OUTER-PEC STRETCH', 'INWARD DRIVE', 'SOFT LOCKOUT'],
+    cameraRadius: 3.8,
+    focusY: 1.2,
+    motion: { family: 'push', kind: 'dip', on: 'bars', style: 'wide' },
   },
   {
     id: 'parallel_bar_paused_chest_dip',
@@ -720,14 +659,9 @@ export const CHEST_EXPANDED2_SPECS = [
       'Inhale on the descent, brace through the three-second hold, exhale on the ascent.',
     commonMistake: 'Sinking deeper passively during the pause and losing scapular depression.',
     phaseLabels: ['CONTROLLED LOWER', '3S DEAD PAUSE', 'EXPLOSIVE PRESS', 'LOCKOUT'],
-    motion: {
-      family: 'old_push',
-      posture: 'dip_bars',
-      equip: 'none',
-      torsoLean: 0.18,
-      rom: 0.96,
-      archetype: 'strength_controlled',
-    },
+    cameraRadius: 3.8,
+    focusY: 1.2,
+    motion: { family: 'push', kind: 'dip', on: 'bars' },
   },
   {
     id: 'parallel_bar_l_sit_chest_dip',
@@ -751,14 +685,10 @@ export const CHEST_EXPANDED2_SPECS = [
     ],
     breathingCue: 'Inhale tightly during the descent; exhale firmly through the press to lockout.',
     commonMistake: 'Bending the knees or letting the legs drop whenever the press gets tough.',
-    phaseLabels: ['L-SIT SET', 'STRICT LOWER', 'CHEST DRIVE', 'L-SIT LOCK'],
-    motion: {
-      family: 'old_push',
-      posture: 'dip_bars',
-      equip: 'none',
-      torsoLean: 0.2,
-      rom: 0.94,
-    },
+    phaseLabels: ['STRICT LOWER', 'LEGS LEVEL', 'CHEST DRIVE', 'L-SIT LOCK'],
+    cameraRadius: 3.8,
+    focusY: 1.2,
+    motion: { family: 'push', kind: 'dip', on: 'bars', lSit: true },
   },
   {
     id: 'parallette_tuck_planche_push_up',
@@ -774,7 +704,7 @@ export const CHEST_EXPANDED2_SPECS = [
     tempo: '3-1-2-1',
     tags: ['parallettes', 'planche', 'gymnastics', 'bent-arm', 'upper-chest'],
     description:
-      'Elite bodyweight pressing movement lowering and pressing from an elevated tuck-planche on parallettes, delivering massive overload to the clavicular pecs and anterior delts.',
+      'Elite bodyweight pressing movement lowering and pressing from an elevated tuck-planche on parallettes, heavily loading the clavicular pecs and anterior delts.',
     formCues: [
       'Establish a clean tuck-planche hold on parallettes with hips level with shoulders',
       'Lean shoulders further forward as you bend elbows tightly beside the ribs',
@@ -783,13 +713,10 @@ export const CHEST_EXPANDED2_SPECS = [
     breathingCue:
       'Inhale tightly as you lower; exhale forcefully while driving back to protracted lockout.',
     commonMistake: 'Dropping the hips below shoulder height and turning the rep into a low dip.',
-    phaseLabels: ['TUCK SUPPORT', 'LEAN & LOWER', 'PLANCHE PRESS', 'PROTRACT TOP'],
-    motion: {
-      family: 'old_push',
-      posture: 'pushup_parallettes',
-      equip: 'none',
-      rom: 0.95,
-    },
+    phaseLabels: ['LEAN & LOWER', 'TUCKED BOTTOM', 'PLANCHE PRESS', 'PROTRACT TOP'],
+    cameraRadius: 2.8,
+    focusY: 0.52,
+    motion: { family: 'push', kind: 'ground_drill', drill: 'tuck_planche_press' },
   },
   {
     id: 'parallette_pseudo_planche_push_up',
@@ -815,13 +742,10 @@ export const CHEST_EXPANDED2_SPECS = [
       'Inhale steadily into the deep stretch; exhale sharply to protracted top lockout.',
     commonMistake:
       'Rocking the shoulders backward over the hands on the way up to make the rep easier.',
-    phaseLabels: ['FORWARD LEAN', 'DEEP PARALLETTE', 'LEANED DRIVE', 'PROTRACT LOCK'],
-    motion: {
-      family: 'old_push',
-      posture: 'pushup_parallettes',
-      equip: 'none',
-      rom: 1.0,
-    },
+    phaseLabels: ['LEANED LOWER', 'DEEP STRETCH', 'LEANED DRIVE', 'PROTRACT LOCK'],
+    cameraRadius: 3,
+    focusY: 0.4,
+    motion: { family: 'push', kind: 'pushup', hands: 'parallettes', forward: 0.2, tucked: true },
   },
   {
     id: 'parallette_archer_chest_push_up',
@@ -847,13 +771,17 @@ export const CHEST_EXPANDED2_SPECS = [
       'Inhale as you sink toward the working side; exhale strongly while pressing back to center.',
     commonMistake:
       'Bending the assisting elbow so the move turns into a standard bilateral push-up.',
-    phaseLabels: ['SHIFT LATERAL', 'DEEP UNILATERAL', 'PEC DRIVE UP', 'CENTER LOCK'],
+    phaseLabels: ['SHIFT & LOWER', 'DEEP UNILATERAL', 'PEC DRIVE UP', 'CENTER LOCK'],
+    cameraRadius: 3,
+    focusY: 0.4,
     motion: {
-      family: 'old_push',
-      posture: 'pushup_parallettes',
-      equip: 'none',
-      archerShift: 0.14,
-      rom: 0.98,
+      family: 'push',
+      kind: 'pushup',
+      hands: 'parallettes',
+      move: 'archer',
+      planted: true,
+      width: 0.42,
+      loopSec: 8,
     },
   },
 
@@ -3844,7 +3772,7 @@ export const CHEST_EXPANDED2_SPECS = [
     isHold: true,
     tags: ['plyo-box', 'rehab', 'tendon', 'isometric', 'incline-push-up'],
     description:
-      'Elevated hands-on-box push-up held statically two inches above the surface, delivering scalable closed-chain bodyweight tendon loading for return-to-pushing rehab.',
+      'Elevated hands-on-box push-up held statically two inches above the surface, a scalable closed-chain way to load the chest in its stretched position.',
     formCues: [
       'Place hands solidly on an elevated box or bench and establish a straight braced plank',
       'Lower until the sternum hovers two inches above the surface with elbows tucked 45 degrees',
@@ -3852,13 +3780,14 @@ export const CHEST_EXPANDED2_SPECS = [
     ],
     breathingCue: 'Maintain calm, controlled breathing while holding a crisp rigid body line.',
     commonMistake: 'Resting the chest passively on the box edge instead of hovering under tension.',
-    phaseLabels: ['PLANK SET', 'LOWER TO HOVER', 'HOLD TENSION', 'PRESS OUT'],
+    phaseLabels: ['HOVER LOW', 'HOLD TENSION', 'STEADY BREATH', 'HOLD TENSION'],
+    cameraRadius: 3.2,
+    focusY: 0.6,
     motion: {
-      family: 'old_push',
-      posture: 'pushup_incline',
-      equip: 'none',
-      width: 0.32,
-      isHold: true,
+      family: 'push',
+      kind: 'pushup',
+      hands: 'box',
+      hold: 'bottom',
       archetype: 'isometric_breathe',
     },
   },
@@ -3919,16 +3848,10 @@ export const CHEST_EXPANDED2_SPECS = [
       'Inhale on the controlled retraction; exhale steadily while protracting at the top.',
     commonMistake:
       'Flexing the elbows slightly to mimic scapular depth instead of keeping arms locked.',
-    phaseLabels: ['LOCKED PLANK', 'SCAPULAR RETRACT', 'SERRATUS PUSH', 'PROTRACT PAUSE'],
-    motion: {
-      family: 'old_push',
-      posture: 'pushup_incline',
-      equip: 'none',
-      width: 0.3,
-      scapularOnly: true,
-      rom: 0.9,
-      archetype: 'mobility_flow',
-    },
+    phaseLabels: ['CHEST SINKS', 'SCAPULAR RETRACT', 'SERRATUS PUSH', 'PROTRACT PAUSE'],
+    cameraRadius: 3.2,
+    focusY: 0.6,
+    motion: { family: 'push', kind: 'pushup', hands: 'box', move: 'plus', width: 0.22 },
   },
   {
     id: 'serratus_kneeling_floor_push_up_plus',
@@ -3944,7 +3867,7 @@ export const CHEST_EXPANDED2_SPECS = [
     tempo: '2-1-2-1',
     tags: ['bodyweight', 'kneeling', 'serratus', 'prehab', 'scapular'],
     description:
-      'Kneeling closed-chain scapular protraction drill isolating the serratus anterior and pec minor rhythm to eliminate scapular winging before advancing to full floor push-ups.',
+      'Kneeling closed-chain scapular protraction drill training serratus anterior control and pec minor rhythm before advancing to full floor push-ups.',
     formCues: [
       'Set a kneeling plank with hands directly below shoulders and elbows completely straight',
       'Allow the sternum to drop gently between the shoulder blades while keeping lumbar spine flat',
@@ -3952,16 +3875,10 @@ export const CHEST_EXPANDED2_SPECS = [
     ],
     breathingCue: 'Inhale into gentle retraction; exhale through the smooth upward protraction.',
     commonMistake: 'Sagging the belly toward the floor as the chest lowers between the shoulders.',
-    phaseLabels: ['KNEELING LOCK', 'GENTLE RETRACT', 'FLOOR PRESS', 'BROAD PROTRACT'],
-    motion: {
-      family: 'old_push',
-      posture: 'pushup_kneeling',
-      equip: 'none',
-      width: 0.3,
-      scapularOnly: true,
-      rom: 0.9,
-      archetype: 'mobility_flow',
-    },
+    phaseLabels: ['CHEST SINKS', 'GENTLE RETRACT', 'FLOOR PRESS', 'BROAD PROTRACT'],
+    cameraRadius: 3,
+    focusY: 0.4,
+    motion: { family: 'push', kind: 'pushup', feet: 'knees', move: 'plus', width: 0.22 },
   },
   {
     id: 'serratus_supine_dumbbell_scapular_punch',
@@ -4108,7 +4025,7 @@ export const CHEST_EXPANDED2_SPECS = [
     tempo: '3-1-1-0',
     tags: ['countertop', 'wide-grip', 'accessible', 'outer-chest', 'beginner'],
     description:
-      'Accessible wide-stance elevated push-up placing hands wider than shoulder width on a countertop to emphasize horizontal chest stretch and outer-pec recruitment safely.',
+      'Accessible wide-hand elevated push-up placing hands wider than shoulder width on a countertop to emphasize horizontal chest stretch and outer-pec recruitment.',
     formCues: [
       'Set hands roughly 1.5 times shoulder width along a sturdy counter edge with wrists comfortable',
       'Lower the chest smoothly toward the edge while keeping elbows angled gently below shoulder height',
@@ -4116,14 +4033,10 @@ export const CHEST_EXPANDED2_SPECS = [
     ],
     breathingCue: 'Inhale into the open chest stretch; exhale smoothly while pressing back to top.',
     commonMistake: 'Hiking the shoulders upward during the wider hand placement.',
-    phaseLabels: ['WIDE SETUP', 'CHEST STRETCH', 'INWARD DRIVE', 'LOCKOUT'],
-    motion: {
-      family: 'old_push',
-      posture: 'pushup_incline',
-      equip: 'none',
-      width: 0.38,
-      rom: 0.88,
-    },
+    phaseLabels: ['WIDE LOWER', 'CHEST STRETCH', 'INWARD DRIVE', 'LOCKOUT'],
+    cameraRadius: 3.2,
+    focusY: 0.6,
+    motion: { family: 'push', kind: 'pushup', hands: 'box', width: 0.36, flared: true },
   },
   {
     id: 'wall_single_arm_progressive_push_up',
@@ -4149,15 +4062,12 @@ export const CHEST_EXPANDED2_SPECS = [
     breathingCue:
       'Brace obliques on the inhale toward the wall; exhale firmly on the single-arm press.',
     commonMistake: 'Opening the torso sideways like a gate instead of holding square alignment.',
-    phaseLabels: ['SQUARE STANCE', 'SINGLE-ARM LOWER', 'CONTROLLED DEPTH', 'UNILATERAL PRESS'],
-    motion: {
-      family: 'old_push',
-      posture: 'standing_horizontal',
-      equip: 'none',
-      sideMode: 'left',
-      width: 0.24,
-      rom: 0.9,
-    },
+    phaseLabels: ['SINGLE-ARM LOWER', 'SQUARE HOLD', 'UNILATERAL PRESS', 'FULL EXTENSION'],
+    sideTheta: -1.43,
+    cameraRadius: 3.5,
+    focusY: 0.95,
+    threeQuarterTheta: -2.3,
+    motion: { family: 'push', kind: 'pushup', hands: 'wall', oneArm: true, width: 0.09 },
   },
   {
     id: 'wall_tempo_eccentric_chest_push_up',
@@ -4403,14 +4313,10 @@ export const CHEST_EXPANDED2_SPECS = [
     ],
     breathingCue: 'Inhale into the wide chest stretch; exhale smoothly as you press back up.',
     commonMistake: 'Piking the hips upward into tabletop instead of maintaining a diagonal plank.',
-    phaseLabels: ['WIDE KNEELING SET', 'CHEST STRETCH', 'INWARD PRESS', 'FULL LOCKOUT'],
-    motion: {
-      family: 'old_push',
-      posture: 'pushup_kneeling',
-      equip: 'none',
-      width: 0.38,
-      rom: 0.96,
-    },
+    phaseLabels: ['WIDE LOWER', 'CHEST STRETCH', 'INWARD PRESS', 'FULL LOCKOUT'],
+    cameraRadius: 3,
+    focusY: 0.4,
+    motion: { family: 'push', kind: 'pushup', feet: 'knees', width: 0.42, flared: true },
   },
 ] as const satisfies readonly ExpandedExerciseSpec2[];
 

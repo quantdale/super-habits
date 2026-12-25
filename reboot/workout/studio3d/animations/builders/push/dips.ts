@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { EquipmentSet } from '@/reboot/workout/studio3d/equipment';
 import { hangChain, showPressKit } from '@/reboot/workout/studio3d/equipmentProps';
 import {
+  aimLeg,
   easeInOut,
   keyframes,
   type ExerciseEvaluator,
@@ -32,6 +33,8 @@ export type DipSpec = {
   negative?: boolean;
   /** Feet on a box (bench dips). */
   feetUp?: boolean;
+  /** Straight legs held level in front. */
+  lSit?: boolean;
   /** Straight-arm support, held still. */
   support?: boolean;
 };
@@ -124,6 +127,12 @@ export function createDipEvaluator(spec: DipSpec): ExerciseEvaluator {
       const kit = showPressKit(eq.use('pressKit'), ['barStand']);
       kit.lowBar.position.y = LOW_BAR_Y;
     }
+    if (spec.lSit) {
+      for (const side of SIDES) {
+        const level = on(side, v(0.02, 0.02, 1));
+        aimLeg(pose, side, level, level, v(0, 0.35, 0.94));
+      }
+    }
     if (standing > 0) {
       for (const side of SIDES) {
         const step = on(side, v(0.09, 0.512, 0.2));
@@ -143,7 +152,7 @@ export function createDipEvaluator(spec: DipSpec): ExerciseEvaluator {
       box.position.set(0, 0, 0.34);
       box.scale.set(0.74, 1, 0.9);
     }
-    if (spec.weighted) hangPlate(eq, pose);
+    if (spec.weighted) hangPlate(eq, pose, rail === 'rings' ? 1.08 : 1);
     return {
       pose,
       phaseIndex: phase,
@@ -243,9 +252,10 @@ function backBar(down: number): RigPose {
 }
 
 /** Plate hanging in front of the thighs from the ring of a dip belt. */
-function hangPlate(eq: EquipmentSet, pose: RigPose) {
+function hangPlate(eq: EquipmentSet, pose: RigPose, slack: number) {
   const kit = showPressKit(eq.use('pressKit'), ['belt', 'chains']);
   const up = pose.ribcage.clone().sub(pose.pelvis).normalize();
+  kit.belt.scale.set(slack, 1, slack);
   kit.belt.position.copy(pose.pelvis).addScaledVector(up, 0.09);
   const ring = kit.belt.position.clone().add(v(0, -0.02, 0.17));
   const links = 7;

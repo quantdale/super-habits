@@ -2573,8 +2573,73 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   seated_cadence_coherence_breathing: {
     kneeL: [0, 0.3, 0],
   },
+  ring_rto_chest_dip: {
+    elbowL: [-0.46, 0, 0],
+    elbowR: [0.46, 0, 0],
+    pelvis: [0, 0, 0.038],
+    chest: [0, 0, 0.06],
+  },
+  ring_weighted_chest_dip: {
+    footL: [-0.023, 0, 0],
+    footR: [0.023, 0, 0],
+    elbowL: [-0.9, -0.6, 0],
+    elbowR: [0.9, -0.6, 0],
+    chest: [0, 0.007, 0.023],
+    pelvis: [0, 0, 0.016],
+  },
+  ring_l_sit_chest_dip: {
+    elbowL: [-0.9, -0.6, 0],
+    elbowR: [0.9, -0.6, 0],
+    chest: [0, 0, 0.03],
+    pelvis: [0, 0.008, 0],
+  },
+  ring_tempo_eccentric_dip: {
+    elbowL: [-0.46, 0, 0],
+    elbowR: [0.46, 0, 0],
+    pelvis: [0, 0, 0.038],
+    chest: [0, 0, 0.06],
+  },
+  ring_fly_to_press_combo: {
+    elbowL: [-0.53, 0, 0],
+    elbowR: [0.53, 0, 0],
+  },
+  ring_typewriter_chest_push_up: {
+    elbowL: [-0.68, -0.6, 0],
+    elbowR: [0.68, -0.6, 0],
+  },
+  ring_pelican_curl_chest_prep: {
+    elbowL: [0, -0.75, 0],
+    elbowR: [0, -0.75, 0],
+  },
+  ring_incline_chest_fly: {
+    elbowL: [0, 0.6, 0],
+    elbowR: [0, 0.6, 0],
+  },
+  ring_decline_chest_fly: {
+    footL: [0, 0.008, 0],
+    footR: [0, 0.008, 0],
+  },
   ring_staggered_chest_push_up: {
-    elbowR: [0.23, 0, 0],
+    elbowR: [0.6, -0.6, 0.46],
+  },
+  ring_diamond_close_push_up: {
+    chest: [0, 0.015, 0.03],
+    elbowL: [-0.15, 0.6, 0.75],
+    elbowR: [0.15, 0.6, 0.75],
+    pelvis: [0, 0.015, 0.015],
+    footL: [0, 0.008, 0],
+    footR: [0, 0.008, 0],
+  },
+  parallel_bar_impossible_dip_prep: {
+    elbowL: [0.45, 0.6, 0],
+    elbowR: [-0.45, 0.6, 0],
+  },
+  parallel_bar_russian_dip: {
+    elbowL: [0, 0.6, 0.6],
+    elbowR: [0, 0.6, 0.6],
+  },
+  parallette_archer_chest_push_up: {
+    chest: [0, 0.038, -0.008],
   },
   slingshot_overload_bench_press: {
     handL: [0, 0, 0.023],
@@ -2685,13 +2750,9 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     kneeL: [0.23, 0, 0],
     kneeR: [-0.23, 0, 0],
   },
-  box_elevated_straddle_press_lift: {
-    footL: [0, 0.015, 0],
-    footR: [0, 0.015, 0],
-  },
-  box_knee_pike_push_up_regression: {
-    footL: [0, 0.015, 0],
-    footR: [0, 0.015, 0],
+  bent_arm_frog_stand_hold: {
+    pelvis: [0, 0, -0.045],
+    chest: [0, 0, -0.03],
   },
   low_cable_pnf_d2_sword_draw: {
     chest: [0, 0, -0.023],
@@ -2768,6 +2829,18 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     footR: [-0.008, 0, -0.023],
     handR: [-0.09, 0, 0],
     chest: [0, -0.007, 0.015],
+  },
+  bench_edge_bodyweight_triceps_ext: {
+    head: [0, 0, -0.06],
+    chest: [0, 0.015, 0],
+  },
+  elevated_parallette_tiger_bend_push_up: {
+    elbowL: [0.6, 0.15, 0],
+    elbowR: [-0.6, 0.15, 0],
+  },
+  parallette_forearm_hover_triceps_iso: {
+    elbowL: [0.68, 0, 0],
+    elbowR: [-0.68, 0, 0],
   },
   seated_dumbbell_waiter_curl: {
     handL: [-0.03, 0.045, 0.06],
@@ -3167,6 +3240,13 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     pelvis: [0.045, 0, 0.03],
     chest: [0.045, -0.007, 0],
   },
+  suspended_strap_pike_press_handstand_stack: {
+    footL: [0, -0.016, 0],
+    footR: [0, -0.016, 0],
+    kneeL: [0.3, 0, 0],
+    kneeR: [-0.3, 0, 0],
+    pelvis: [0, -0.001, 0],
+  },
   half_kneeling_band_serratus_uppercut_protraction: {
     elbowR: [-0.08, 0.53, 0.25],
   },
@@ -3197,5 +3277,17 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     chest: [-0.023, 0.03, -0.045],
     elbowR: [-0.53, 0, 0],
     footL: [0, 0.008, -0.015],
+  },
+  kneeling_cobra_triceps_extension_pushup: {
+    pelvis: [0, 0.045, 0],
+    chest: [0, 0.06, 0],
+    elbowL: [0.3, 0, 0],
+    elbowR: [-0.3, 0, 0],
+  },
+  parallette_neutral_grip_cobra_triceps_pushup: {
+    elbowL: [0.6, 0.23, 0],
+    elbowR: [-0.6, 0.23, 0],
+    footL: [-0.038, 0, 0],
+    footR: [0.038, 0, 0],
   },
 };

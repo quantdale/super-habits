@@ -2670,17 +2670,10 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     breathingCue: 'Exhale pressing chest up into cobra lockout, inhale lowering forearms softly.',
     commonMistake:
       'Flaring elbows wide sideways or pinching the lumbar spine instead of hinging through the elbows.',
-    phaseLabels: ['FOREARMS DOWN', 'TUCK ELBOWS', 'COBRA PRESS', '2S TRICEPS LOCK'],
-    focusY: 0.45,
-    cameraRadius: 2.95,
-    motion: {
-      family: 'old_push',
-      posture: 'pushup_kneeling',
-      equip: 'none',
-      width: 0.22,
-      rom: 0.8,
-      archetype: 'hypertrophy_stretch',
-    },
+    phaseLabels: ['LOWER FOREARMS', 'TUCK ELBOWS', 'COBRA PRESS', '2S TRICEPS LOCK'],
+    focusY: 0.42,
+    cameraRadius: 2.9,
+    motion: { family: 'push', kind: 'ground_drill', drill: 'cobra' },
   },
   {
     id: 'incline_bench_cobra_triceps_pushup',
@@ -2691,7 +2684,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
       'elevated sphinx-to-lockout triceps push-up',
     ],
     bodyPart: 'arms',
-    equipment: 'bodyweight',
+    equipment: 'plyo box',
     trainingStyle: 'Calisthenics',
     movementPattern: 'Horizontal Push',
     primaryMuscles: ['triceps'],
@@ -2702,23 +2695,16 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     description:
       'Hands-elevated bench cobra triceps push-up lowering forearms parallel along the bench edge and extending purely through the triceps with moderate, joint-friendly load.',
     formCues: [
-      'Place hands narrow on a flat bench edge with elbows pointing straight back toward your toes.',
+      'Place hands narrow on a box or bench edge with elbows pointing straight back toward your toes.',
       'Fold at the elbows so forearms drop toward the bench pad without flaring wide.',
       'Press strictly through palm heels to straight-arm triceps lockout and squeeze two seconds.',
     ],
     breathingCue: 'Inhale folding forearms toward the bench, exhale extending to hard lockout.',
     commonMistake: 'Shrugging shoulders toward ears as the forearms near the bench surface.',
     phaseLabels: ['3S BENCH FOLD', 'FOREARM HOVER', 'COBRA EXTEND', '2S LOCKOUT'],
-    focusY: 0.65,
-    cameraRadius: 3.05,
-    motion: {
-      family: 'old_push',
-      posture: 'pushup_incline',
-      equip: 'none',
-      width: 0.22,
-      rom: 0.8,
-      archetype: 'hypertrophy_stretch',
-    },
+    focusY: 0.6,
+    cameraRadius: 3.2,
+    motion: { family: 'push', kind: 'pushup', hands: 'box', move: 'forearms', width: 0.17 },
   },
   {
     id: 'parallette_neutral_grip_cobra_triceps_pushup',
@@ -2738,7 +2724,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     tempo: '3-1-1-2',
     tags: ['cobra-pushup', 'parallettes', 'neutral-wrist', 'calisthenics'],
     description:
-      'Low-parallette cobra triceps push-up eliminating 90-degree wrist dorsiflexion strain while allowing forearms to hinge back along the bars for intense triceps isolation.',
+      'Low-parallette cobra triceps push-up keeping the wrists straight while allowing forearms to hinge back along the bars for intense triceps isolation.',
     formCues: [
       'Grip parallel bars narrow and slightly forward of shoulder line with wrists stacked straight.',
       'Fold elbows straight backward toward your hips until forearms drop nearly parallel to the bars.',
@@ -2747,16 +2733,9 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     breathingCue: 'Inhale folding elbows backward along the bars, exhale driving to tall lockout.',
     commonMistake: 'Letting wrists collapse sideways over the PVC or steel rails.',
     phaseLabels: ['HINGE BACK', 'PARALLEL HOVER', 'NEUTRAL DRIVE', '2S LOCKOUT'],
-    focusY: 0.48,
-    cameraRadius: 3.0,
-    motion: {
-      family: 'old_push',
-      posture: 'pushup_parallettes',
-      equip: 'none',
-      width: 0.22,
-      rom: 0.8,
-      archetype: 'hypertrophy_stretch',
-    },
+    focusY: 0.42,
+    cameraRadius: 2.9,
+    motion: { family: 'push', kind: 'ground_drill', drill: 'cobra', parallettes: true },
   },
   // ===========================================================================
   // SECTION 3: BIOMECHANICAL BICEPS, BRACHIALIS & BRACHIORADIALIS HYPERTROPHY MATRIX
