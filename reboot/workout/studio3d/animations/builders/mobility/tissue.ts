@@ -208,7 +208,12 @@ const ROLL_SIDE: Record<string, Shape> = {
     p.shoulderLiftL = 0.02;
     return p;
   },
-  outer_thigh_shear: ({ d, eq }) => sideRoll(eq, 0.24, lerp(-0.08, 0.08, d), 0.26),
+  outer_thigh_shear: ({ d, eq }) => {
+    const p = sideRoll(eq, 0.24, lerp(-0.08, 0.08, d), 0.26);
+    p.handL.y += 0.014;
+    p.handL.z += 0.09;
+    return p;
+  },
   // Rolled slightly back onto the upper buttock, free hand on the hip, very short strokes.
   upper_glute: ({ d, eq }) => {
     const p = sideRoll(eq, -0.03, lerp(-0.03, 0.03, d), -0.34);

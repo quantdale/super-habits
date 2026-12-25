@@ -95,7 +95,12 @@ function mirrorProps(eq: EquipmentSet) {
 }
 
 /** Turns a table of shapes into a motion; the entry's `variant` picks the shape. */
-export function shapes(table: Record<string, Shape>, floor = true): Motion {
+export function shapes(
+  table: Record<string, Shape>,
+  floor = true,
+  /** Puts held equipment into the hands once the pose has been mirrored, by variant. */
+  held: Record<string, (p: RigPose, eq: EquipmentSet) => void> = {},
+): Motion {
   return (ctx, o) => {
     const shape = o.variant === undefined ? undefined : table[o.variant];
     if (!shape) throw new Error(`Unknown pose variant: ${o.variant}`);
@@ -109,13 +114,17 @@ export function shapes(table: Record<string, Shape>, floor = true): Motion {
         [0.42, 1],
         [0.58, 1],
       ]);
-      const p = shape({ d, b: breath(c), c, eq });
-      return out(ctx, c < 0.5 !== !!o.flip ? p : mirrored(p), swingPhase(c), 0.35 + 0.5 * d);
+      const one = shape({ d, b: breath(c), c, eq });
+      const p = c < 0.5 !== !!o.flip ? one : mirrored(one);
+      held[o.variant!]?.(p, eq);
+      return out(ctx, p, swingPhase(c), 0.35 + 0.5 * d);
     }
     const { d, phase, effort } = beats(c, o.pace);
-    const p = shape({ d, b: breath(c), c, eq });
+    const one = shape({ d, b: breath(c), c, eq });
     if (o.flip) mirrorProps(eq);
-    return out(ctx, o.flip ? mirrored(p) : p, phase, effort);
+    const p = o.flip ? mirrored(one) : one;
+    held[o.variant!]?.(p, eq);
+    return out(ctx, p, phase, effort);
   };
 }
 

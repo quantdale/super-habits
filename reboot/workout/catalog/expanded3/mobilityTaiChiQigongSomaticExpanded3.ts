@@ -2141,12 +2141,20 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
       'Inhale smoothly as the dowel floats upward; exhale slowly as the elbows and shoulders settle.',
     commonMistake: 'Flaring the lower ribs forward to push the dowel higher overhead.',
     phaseLabels: [
-      'Settle Parallel Root',
-      'Float Dowel Smoothly',
+      'Turn Left & Float Dowel',
       'Broaden Upper Back',
-      'Lower With Heavy Elbows',
+      'Lower & Turn Right',
+      'Broaden Upper Back',
     ],
-    motion: { family: 'old_mobility_balance', kind: 'mob_dowel_pass_through', rom: 0.72 },
+    focusY: 1.1,
+    cameraRadius: 2.9,
+    motion: {
+      family: 'mobility_balance',
+      kind: 'dowel_shape',
+      variant: 'waist_turn',
+      pace: 'sides',
+      loopSec: 10,
+    },
   },
 
   // =========================================================================
@@ -2497,12 +2505,10 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
       'Pause Tall at Peak',
       'Release Soft Heel Drop',
     ],
-    motion: {
-      family: 'kinetic_mobility_fascia',
-      kind: 'mob_fascial_elastic_pogo_hops',
-      variant: 0,
-      rom: 0.78,
-    },
+    focusY: 0.88,
+    cameraRadius: 3.4,
+    threeQuarterTheta: 1,
+    motion: { family: 'mobility_balance', kind: 'heel_lift', variant: 'float', loopSec: 8 },
   },
 
   // --- 2B. Five Animal Frolics — Hua Tuo Wu Qin Xi ---
@@ -3232,12 +3238,10 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
       'Arc Lateral Flank',
       'Uncoil Tall to Center',
     ],
-    motion: {
-      family: 'kinetic_mobility_fascia',
-      kind: 'mob_fascial_spiral_windmill_reach',
-      variant: 0,
-      rom: 1,
-    },
+    focusY: 0.95,
+    cameraRadius: 3.2,
+    threeQuarterTheta: 0.4,
+    motion: { family: 'mobility_balance', kind: 'reach_ways', variant: 'dragon_claw', loopSec: 14 },
   },
   {
     id: 'qigong_yjj_10_crouching_tiger_springs',
@@ -6234,7 +6238,15 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
       'Pause High-Fifth Lift',
       'Lower With Quiet Ribs',
     ],
-    motion: { family: 'old_mobility_balance', kind: 'mob_dowel_pass_through', rom: 0.85 },
+    focusY: 1.1,
+    cameraRadius: 3.3,
+    motion: {
+      family: 'mobility_balance',
+      kind: 'dowel_shape',
+      variant: 'high_fifth',
+      pace: 'rep',
+      loopSec: 9,
+    },
   },
 ] as const satisfies readonly ExpandedExerciseSpec3[];
 

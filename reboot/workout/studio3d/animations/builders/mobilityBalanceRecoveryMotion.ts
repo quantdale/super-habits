@@ -5,6 +5,8 @@ import { KNEELS } from '@/reboot/workout/studio3d/animations/builders/mobility/k
 import { SUPINES } from '@/reboot/workout/studio3d/animations/builders/mobility/supines';
 import { JOINT_SHAPES } from '@/reboot/workout/studio3d/animations/builders/mobility/jointShapes';
 import { OPENERS } from '@/reboot/workout/studio3d/animations/builders/mobility/openers';
+import { LOW_SHAPES } from '@/reboot/workout/studio3d/animations/builders/mobility/lowShapes';
+import { FINISHERS } from '@/reboot/workout/studio3d/animations/builders/mobility/finishers';
 import { HIP_SHAPES } from '@/reboot/workout/studio3d/animations/builders/mobility/hipShapes';
 import { TISSUES } from '@/reboot/workout/studio3d/animations/builders/mobility/tissue';
 import { STANDINGS } from '@/reboot/workout/studio3d/animations/builders/mobility/standing';
@@ -33,6 +35,8 @@ const MOTIONS = {
   ...SIT,
   ...SEATS,
   ...HIP_SHAPES,
+  ...LOW_SHAPES,
+  ...FINISHERS,
   ...OPENERS,
   ...JOINT_SHAPES,
   ...TISSUES,
