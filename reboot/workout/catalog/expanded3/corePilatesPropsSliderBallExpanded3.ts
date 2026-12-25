@@ -2488,10 +2488,16 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
       'Exhale crisply as you drive the knee up to 90 degrees and hold steady on the foam pad.',
     commonMistake:
       'Hunching or leaning sideways over the stance foot every time the opposite knee lifts.',
-    phaseLabels: ['Stand Tall Pad', 'Drive Left Knee', 'Hold 2s Level Belt', 'Switch Right Knee'],
-    focusY: 0.9,
+    phaseLabels: ['Drive Left Knee', 'Hold Level Belt', 'Switch To Right Knee', 'Hold Level Belt'],
+    focusY: 0.85,
     cameraRadius: 3.3,
-    motion: { family: 'old_mobility_balance', kind: 'bal_contralateral_march', onBalancePad: true },
+    motion: {
+      family: 'mobility_balance',
+      kind: 'march_shape',
+      variant: 'pad_core',
+      pace: 'sides',
+      loopSec: 8,
+    },
   },
   {
     id: 'floor_slider_long_lever_body_saw',

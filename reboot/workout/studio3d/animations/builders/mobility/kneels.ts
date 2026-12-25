@@ -568,7 +568,7 @@ const FLOOR_TRANSFER: Record<string, Shape> = {
 // Pigeon (sleeping swan)
 // ---------------------------------------------------------------------------
 
-function swan(lean: number, o: Trunk = {}): RigPose {
+export function swan(lean: number, o: Trunk = {}): RigPose {
   const p = body({ at: [0, 0.15, -0.16], lean, hips: { lean: 0.75 }, curve: 0.005, ...o });
   legWorld(p, 'L', [0.42, -0.14, 0.8], [-0.92, -0.02, 0.36], [0.35, 0, 0.9]);
   legWorld(p, 'R', [0, -0.13, -1], [0, -0.04, -1], [0, -0.12, -1]);

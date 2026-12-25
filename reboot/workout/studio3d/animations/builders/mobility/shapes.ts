@@ -83,6 +83,17 @@ function beats(c: number, pace: MobilityOptions['pace']): Beats {
   }
 }
 
+/** Small props that a shape places anew in every frame, so they can follow a mirrored pose. */
+const PROPS = ['foamRoller', 'lacrosseBall', 'yogaBlock', 'yogaBlockR', 'studioWall'] as const;
+function mirrorProps(eq: EquipmentSet) {
+  for (const key of PROPS) {
+    const root = eq.built[key]?.root;
+    if (!root?.visible) continue;
+    root.position.x *= -1;
+    root.rotation.y *= -1;
+  }
+}
+
 /** Turns a table of shapes into a motion; the entry's `variant` picks the shape. */
 export function shapes(table: Record<string, Shape>, floor = true): Motion {
   return (ctx, o) => {
@@ -103,6 +114,7 @@ export function shapes(table: Record<string, Shape>, floor = true): Motion {
     }
     const { d, phase, effort } = beats(c, o.pace);
     const p = shape({ d, b: breath(c), c, eq });
+    if (o.flip) mirrorProps(eq);
     return out(ctx, o.flip ? mirrored(p) : p, phase, effort);
   };
 }

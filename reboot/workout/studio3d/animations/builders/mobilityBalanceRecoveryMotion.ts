@@ -3,6 +3,9 @@ import { JOINTS } from '@/reboot/workout/studio3d/animations/builders/mobility/j
 import { DYNAMIC } from '@/reboot/workout/studio3d/animations/builders/mobility/dynamic';
 import { KNEELS } from '@/reboot/workout/studio3d/animations/builders/mobility/kneels';
 import { SUPINES } from '@/reboot/workout/studio3d/animations/builders/mobility/supines';
+import { HIP_SHAPES } from '@/reboot/workout/studio3d/animations/builders/mobility/hipShapes';
+import { TISSUES } from '@/reboot/workout/studio3d/animations/builders/mobility/tissue';
+import { STANDINGS } from '@/reboot/workout/studio3d/animations/builders/mobility/standing';
 import { BREATH_SEATS } from '@/reboot/workout/studio3d/animations/builders/mobility/breathSeats';
 import { SEATS } from '@/reboot/workout/studio3d/animations/builders/mobility/seats';
 import { SIT } from '@/reboot/workout/studio3d/animations/builders/mobility/sit';
@@ -27,6 +30,9 @@ const MOTIONS = {
   ...SUPINE,
   ...SIT,
   ...SEATS,
+  ...HIP_SHAPES,
+  ...TISSUES,
+  ...STANDINGS,
   ...KNEELS,
   ...SUPINES,
   ...BREATH_SEATS,

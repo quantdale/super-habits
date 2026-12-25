@@ -3104,21 +3104,25 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   yoga_half_happy_baby_ardha_ananda: {
     footL: [0.038, 0, 0],
   },
+  frc_wall_couch_rectus_pails_rails: {
+    pelvis: [0, 0, 0.038],
+  },
   frc_prone_hip_ir_end_range_pails_rails: {
     chest: [0, 0.03, 0],
     elbowR: [0, 0.15, 0],
   },
-  frc_cross_body_posterior_capsule_pails: {
-    chest: [-0.015, -0.008, -0.038],
-    pelvis: [-0.015, 0, 0],
+  frc_wall_90_90_shoulder_er_pails_rails: {
+    chest: [0, 0, -0.03],
+  },
+  pnf_contract_relax_pigeon_glute: {
+    chest: [0, 0.023, 0],
   },
   pnf_hold_relax_frog_groin: {
     pelvis: [0, 0, -0.045],
     chest: [0, 0.06, -0.045],
   },
   pnf_contract_relax_overhead_tricep: {
-    chest: [0, 0, 0.03],
-    pelvis: [0, 0, -0.03],
+    head: [0, -0.045, 0.06],
   },
   clin_supine_deep_neck_flexor_chin_tuck: {
     chest: [0, 0.03, 0],
@@ -3132,11 +3136,18 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     elbowR: [-0.6, 0, 0],
   },
   clin_foam_roller_rib_cage_side_roll: {
-    chest: [0, 0.06, 0],
+    pelvis: [0, 0.001, 0],
+    chest: [0, 0.03, 0],
+    elbowL: [0.3, 0.6, 0],
   },
-  clin_lacrosse_ball_interscapular_wall: {
-    chest: [-0.015, -0.008, -0.038],
-    pelvis: [-0.015, 0, 0],
+  clin_lacrosse_ball_glute_minimus_side: {
+    pelvis: [0, 0.023, 0],
+    chest: [0, 0.03, 0.045],
+    elbowL: [0.6, 0, 0],
+  },
+  clin_foam_roller_adductor_bent_knee: {
+    pelvis: [0.007, 0.008, 0.015],
+    chest: [0.007, 0.06, 0.015],
   },
   chair_seated_spinal_twist_backrest: {
     kneeL: [0.23, 0, 0],
@@ -3164,10 +3175,16 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   breath_crocodile_4_6_lumbar_unwind: {
     chest: [0, 0.038, 0],
   },
+  otago_clock_reach_protective_stepping_drill: {
+    kneeR: [0.6, 0, 0],
+  },
   postpartum_prone_crocodile_posterior_rib_breath: {
     chest: [0, 0.045, 0],
     elbowL: [0, 0.38, 0],
     elbowR: [0, 0.3, 0],
+  },
+  somatic_feldenkrais_eyes_opposite_head_turn: {
+    kneeL: [0, 0.3, 0],
   },
   somatic_feldenkrais_supine_twist_fixed_gaze: {
     footL: [0.023, 0, 0],
@@ -3179,6 +3196,10 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   yin_low_flying_dragon_forearm_inside: {
     elbowL: [0, 0, 0.15],
     kneeL: [0.23, 0, 0],
+  },
+  yin_gecko_dragon_quad_tail_reach: {
+    pelvis: [-0.002, -0.024, 0.007],
+    chest: [-0.002, -0.009, -0.001],
   },
   yin_square_pose_upright_shin_stack: {
     pelvis: [0, 0, -0.023],
@@ -3199,12 +3220,37 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   yin_full_frog_mandukasana_adductor_hold: {
     chest: [0, 0.038, 0],
   },
+  yin_cat_pulling_its_tail_quad_twist: {
+    pelvis: [0, 0.06, 0.022],
+    chest: [0, 0.001, -0.001],
+    kneeL: [-0.3, 0, 0],
+  },
   yin_broken_wing_prone_pectoral_hold: {
     pelvis: [0, 0.075, 0],
     chest: [0, 0.06, -0.015],
   },
   yin_criss_cross_wings_anterior_deltoid: {
     chest: [0, 0.023, 0],
+  },
+  ashtanga_padangusthasana_big_toe_fold: {
+    chest: [0, 0.023, 0.06],
+    pelvis: [0, 0, -0.015],
+    footL: [0.03, 0, 0],
+    footR: [-0.03, 0, 0],
+  },
+  ashtanga_pada_hastasana_hands_under_soles: {
+    pelvis: [0, -0.045, -0.06],
+    chest: [0, -0.06, -0.067],
+    footL: [0, 0, 0.09],
+    footR: [0, 0, 0.09],
+    kneeL: [0.53, 0, 0],
+    kneeR: [-0.53, 0, 0],
+  },
+  ashtanga_parsvottanasana_chin_to_shin_state: {
+    chest: [0, 0.06, 0.053],
+    footL: [0.03, 0, 0],
+    kneeL: [0.6, 0, 0],
+    pelvis: [0, 0, -0.007],
   },
   ashtanga_marichyasana_c_full_wrist_bind: {
     elbowR: [0, 0, -0.53],
@@ -3222,6 +3268,10 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     pelvis: [0.007, 0.045, 0.03],
     chest: [0.007, 0.06, 0.03],
     elbowR: [0, 0, -0.6],
+  },
+  decomp_morning_standing_side_rib_breath_sweep: {
+    head: [0, 0, 0.06],
+    chest: [0, 0, 0.038],
   },
   clin_stenosis_quadruped_lumbar_flexion_prayer_rock: {
     pelvis: [0, 0.03, 0],
@@ -3257,8 +3307,29 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     footL: [0, 0.03, 0],
     footR: [0, 0.03, 0],
   },
+  mfr_roller_vastus_lateralis_bias_pin_and_tibial_sweep: {
+    pelvis: [0, 0.06, 0],
+    chest: [0, 0.008, 0],
+    elbowL: [0.9, 0.6, 0],
+  },
+  mfr_roller_adductor_pin_and_hip_internal_rotation_lift: {
+    pelvis: [0, 0, 0.008],
+    chest: [0, 0.053, 0.008],
+  },
+  mfr_roller_tfl_anterior_lateral_hip_pin_and_knee_bend: {
+    pelvis: [0, 0.038, -0.007],
+    chest: [0, 0.06, 0.046],
+  },
+  mfr_ball_tfl_anterior_hip_pocket_pin_and_prone_knee_bend: {
+    elbowL: [0.46, 0.6, 0.6],
+  },
   bedtime_vagal_prone_crocodile_belly_breathing: {
     chest: [0, 0.023, 0],
+  },
+  golf_preround_lead_hip_internal_rotation_90_90: {
+    pelvis: [0, 0, 0.023],
+    elbowL: [0, 0.45, 0],
+    chest: [0, 0, -0.03],
   },
   golf_postround_18th_green_lumbar_seated_twist: {
     footL: [0, 0.053, 0],
@@ -3273,5 +3344,67 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     chest: [0, 0.06, 0],
     footL: [0.045, 0, 0],
     footR: [-0.045, 0, 0],
+  },
+  kinetic_mob_chest_guard_active_pigeon_concentric_press: {
+    elbowL: [0, 0, 0.6],
+    kneeL: [-0.23, 0, 0],
+  },
+  kinetic_mob_banded_active_pigeon_eccentric_hinge: {
+    elbowL: [0, 0, 0.53],
+  },
+  kinetic_mob_rear_wall_couch_right_psoas_overhead_reach: {
+    pelvis: [0, 0, 0.023],
+  },
+  kinetic_mob_rear_wall_couch_left_psoas_overhead_reach: {
+    pelvis: [0, 0, 0.023],
+  },
+  kinetic_mob_bretzel_left_base_spiral_bind_breath_melt: {
+    pelvis: [0, 0.06, 0.023],
+    chest: [0, 0.038, -0.03],
+    kneeL: [-0.23, 0, 0],
+  },
+  kinetic_mob_bretzel_right_base_spiral_bind_breath_melt: {
+    pelvis: [0, 0.03, 0.008],
+    chest: [0, 0.038, -0.015],
+    footR: [0, 0.06, 0],
+  },
+  kinetic_mob_bretzel_parasympathetic_spiral_hold: {
+    pelvis: [0, 0.06, 0],
+    kneeL: [-0.3, 0, 0],
+  },
+  kinetic_mob_band_assisted_bretzel_instep_spiral_bind: {
+    pelvis: [0, 0.03, 0.007],
+    chest: [0, 0.038, 0],
+    footL: [0, 0.06, 0.053],
+  },
+  kinetic_mob_foam_roller_left_tfl_glute_med_forearm_glide: {
+    pelvis: [0, 0.053, -0.007],
+    chest: [0, 0.045, 0.016],
+    elbowL: [0.6, 0, 0],
+  },
+  kinetic_mob_foam_roller_right_tfl_glute_med_forearm_glide: {
+    pelvis: [0, 0.053, -0.007],
+    chest: [0, 0.045, 0.016],
+    elbowR: [-0.6, 0, 0],
+  },
+  kinetic_mob_foam_roller_vastus_lateralis_septa_slow_glide: {
+    footL: [0, 0.061, 0.007],
+    pelvis: [0, 0.083, 0],
+    chest: [0, 0.045, 0],
+    footR: [0, 0.008, -0.008],
+    elbowL: [0, 0, 0.07],
+  },
+  kinetic_mob_foam_roller_tfl_pocket_sustained_trigger_melt: {
+    pelvis: [0, 0.038, 0],
+    chest: [0, 0.06, 0.038],
+  },
+  kinetic_mob_foam_roller_micro_zone_glute_med_oscillation: {
+    pelvis: [0, 0.045, 0],
+    chest: [0, 0.045, 0],
+    elbowL: [0.6, 0, 0],
+  },
+  kinetic_mob_lacrosse_wall_teres_minor_axillary_floss: {
+    chest: [-0.038, 0, 0],
+    pelvis: [-0.038, 0, 0],
   },
 };

@@ -5173,12 +5173,15 @@ export const LEGS_EXPANDED2_SPECS = [
       'Inhale as you open and sink into the transverse lunge; exhale driving back square.',
     commonMistake:
       'Twisting the stationary knee inward instead of pivoting smoothly from the hip socket.',
-    phaseLabels: ['135-Deg Open Step', 'Transverse Catch', 'Groin Stretch', 'Square Return'],
+    phaseLabels: ['Stand Square', '135-Deg Open Step', 'Sink & Load Hip', 'Push Back To Square'],
+    focusY: 0.75,
+    cameraRadius: 3.5,
     motion: {
-      family: 'old_mobility_balance',
-      archetype: 'strength_controlled',
-      kind: 'bal_star_excursion',
-      rom: 0.94,
+      family: 'mobility_balance',
+      kind: 'march_shape',
+      variant: 'open_step',
+      pace: 'rep',
+      loopSec: 4,
     },
   },
   {
