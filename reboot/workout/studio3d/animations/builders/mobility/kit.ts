@@ -27,6 +27,10 @@ export type MobilityOptions = {
   variant?: string;
   /** What the working foot stands on. */
   on?: 'pad' | 'slant';
+  /** How a pose from a shape table is timed. Held when left out. See `shapes`. */
+  pace?: 'rep' | 'go' | 'sides' | 'pails' | 'pnf';
+  /** Shows a pose from a shape table on the other side of the body. */
+  flip?: boolean;
 };
 export type Motion = (ctx: ExerciseAnimContext, o: MobilityOptions) => AnimationFrameOutput;
 

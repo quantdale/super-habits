@@ -1,6 +1,10 @@
 import type { ExerciseEvaluator } from '@/reboot/workout/studio3d/poseHelpers';
 import { JOINTS } from '@/reboot/workout/studio3d/animations/builders/mobility/joints';
 import { DYNAMIC } from '@/reboot/workout/studio3d/animations/builders/mobility/dynamic';
+import { KNEELS } from '@/reboot/workout/studio3d/animations/builders/mobility/kneels';
+import { SUPINES } from '@/reboot/workout/studio3d/animations/builders/mobility/supines';
+import { BREATH_SEATS } from '@/reboot/workout/studio3d/animations/builders/mobility/breathSeats';
+import { SEATS } from '@/reboot/workout/studio3d/animations/builders/mobility/seats';
 import { SIT } from '@/reboot/workout/studio3d/animations/builders/mobility/sit';
 import { SUPINE } from '@/reboot/workout/studio3d/animations/builders/mobility/supine';
 import { UPRIGHT } from '@/reboot/workout/studio3d/animations/builders/mobility/upright';
@@ -22,6 +26,10 @@ const MOTIONS = {
   ...KNEEL,
   ...SUPINE,
   ...SIT,
+  ...SEATS,
+  ...KNEELS,
+  ...SUPINES,
+  ...BREATH_SEATS,
   ...UPRIGHT,
 } satisfies Record<string, Motion>;
 

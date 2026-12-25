@@ -94,7 +94,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     primaryMuscles: ['core'],
     secondaryMuscles: ['back', 'lower_back'],
     difficulty: 'Beginner',
-    tempo: '3-3-3-3',
+    tempo: '4-4-4-4',
     tags: ['ergonomic', 'workplace', 'micro-break', 'breathing', 'stress reset', 'ribcage'],
     spatialMotion: 'stationary',
     description:
@@ -107,7 +107,9 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     breathingCue: 'Inhale 4s, hold full 4s, exhale 4s, hold empty 4s through the nose.',
     commonMistake: 'Breathing shallowly into the neck muscles instead of the lower rib basket.',
     phaseLabels: ['Inhale 4s Wide', 'Hold Full 4s', 'Exhale 4s Tall', 'Hold Calm 4s'],
-    motion: { family: 'old_mobility_balance', kind: 'rec_breathing_seated_box', rom: 1 },
+    focusY: 0.7,
+    cameraRadius: 2.7,
+    motion: { family: 'mobility_balance', kind: 'breath_seat', variant: 'desk_box', loopSec: 15 },
   },
   {
     id: 'ergo_desk_standing_intercostal_side_reach',
@@ -353,7 +355,9 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Pause Forearm Stretch',
       'Ease Weight Back',
     ],
-    motion: { family: 'old_mobility_balance', kind: 'stretch_kneeling_wrist', rom: 0.75 },
+    focusY: 0.85,
+    cameraRadius: 3,
+    motion: { family: 'mobility_balance', kind: 'wrist_table', variant: 'palm_lean', pace: 'rep' },
   },
   {
     id: 'ergo_standing_desk_pelvic_lumbar_circle',
@@ -661,7 +665,9 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Inhale reaching tall on the trailing side; exhale deeper into glute-powered hip opening.',
     commonMistake: 'Lunging far forward while dumping into deep lower-back hyperextension.',
     phaseLabels: ['Tuck Pelvis & Glute', 'Glide Hip Forward', 'Reach Overhead Tall', 'Ease Back'],
-    motion: { family: 'old_mobility_balance', kind: 'stretch_kneeling_hip_flexor', rom: 0.9 },
+    focusY: 0.6,
+    cameraRadius: 2.9,
+    motion: { family: 'mobility_balance', kind: 'low_lunge', variant: 'glide_reach', pace: 'rep' },
   },
   {
     id: 'ergo_driver_cab_break_piriformis_figure_four',
@@ -697,7 +703,14 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Hinge From Hips',
       'Hold Deep Glute Release',
     ],
-    motion: { family: 'old_mobility_balance', kind: 'stretch_seated_figure_four', isHold: true },
+    focusY: 0.6,
+    cameraRadius: 2.7,
+    motion: {
+      family: 'mobility_balance',
+      kind: 'chair_figure_four',
+      variant: 'figure_four_forearms',
+      isHold: true,
+    },
   },
   {
     id: 'ergo_driver_blind_spot_thoracic_trunk_rotation',
@@ -1556,7 +1569,9 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     commonMistake:
       'Pushing the crossed knee forcefully down while the opposite shoulder pops sharply up.',
     phaseLabels: ['Lie Supine Calm', 'Drape Knee Across', 'Open Shoulder Heavy', 'Exhale & Melt'],
-    motion: { family: 'old_mobility_balance', kind: 'stretch_supine_twist', isHold: true },
+    focusY: 0.28,
+    cameraRadius: 2.7,
+    motion: { family: 'mobility_balance', kind: 'reclined_twist', variant: 'wings', isHold: true },
   },
   {
     id: 'bedtime_vagal_prone_crocodile_belly_breathing',
@@ -1579,7 +1594,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     description:
       'Classic Makarasana prone crocodile breathing utilizing floor tactile feedback against the abdomen to shut off upper-chest stress breathing before sleep.',
     formCues: [
-      'Lie prone with forehead resting comfortably on stacked hands and heels falling softly outward.',
+      'Lie prone with one cheek resting comfortably on stacked hands and heels falling softly outward.',
       'Feel the gentle resistance of the floor press your lower ribs and lower back open on every inhale.',
       'Extend each nasal exhale twice as long as the inhale to lower heart rate.',
     ],
@@ -1588,12 +1603,20 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     commonMistake:
       'Shrugging shoulders toward ears instead of letting elbows widen completely relaxed.',
     phaseLabels: [
-      'Rest Forehead on Hands',
+      'Rest Cheek On Hands',
       'Inhale Belly Into Mat',
       'Feel Low Back Rise',
       '8s Slow Exhale',
     ],
-    motion: { family: 'old_mobility_balance', kind: 'rec_breathing_crocodile', isHold: true },
+    focusY: 0.22,
+    cameraRadius: 2.6,
+    motion: {
+      family: 'mobility_balance',
+      kind: 'face_down_breath',
+      variant: 'bedtime',
+      isHold: true,
+      loopSec: 13,
+    },
   },
   {
     id: 'bedtime_vagal_legs_up_wall_parasympathetic_rest',
@@ -2034,7 +2057,9 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Rotate Counter-Swing',
       'Hold & Rebalance',
     ],
-    motion: { family: 'old_mobility_balance', kind: 'stretch_seated_twist', isHold: true },
+    focusY: 0.42,
+    cameraRadius: 2.35,
+    motion: { family: 'mobility_balance', kind: 'seated_twist', variant: 'easy', isHold: true },
   },
   {
     id: 'golf_postround_lead_glute_supine_figure_four',
@@ -2070,7 +2095,14 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Draw Thigh Gently',
       'Hold Glute Cooldown',
     ],
-    motion: { family: 'old_mobility_balance', kind: 'stretch_supine_figure_four', isHold: true },
+    focusY: 0.28,
+    cameraRadius: 2.7,
+    motion: {
+      family: 'mobility_balance',
+      kind: 'figure_four_shape',
+      variant: 'hug_shin',
+      isHold: true,
+    },
   },
   {
     id: 'swim_premeet_streamline_wall_axial_lat_lock',
@@ -2249,7 +2281,9 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Rock Hips Gently Back',
       'Return Forward',
     ],
-    motion: { family: 'old_mobility_balance', kind: 'stretch_frog', rom: 0.95 },
+    focusY: 0.3,
+    cameraRadius: 2.5,
+    motion: { family: 'mobility_balance', kind: 'frog_shape', variant: 'whip_kick', pace: 'rep' },
   },
   {
     id: 'swim_premeet_butterfly_undulation_spinal_wave',
@@ -2425,7 +2459,9 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Roll Chest Gently',
       'Hold Pec Cooldown',
     ],
-    motion: { family: 'old_mobility_balance', kind: 'stretch_prone_pec', isHold: true },
+    focusY: 0.22,
+    cameraRadius: 2.7,
+    motion: { family: 'mobility_balance', kind: 'prone_shape', variant: 'easy_wing', isHold: true },
   },
   {
     id: 'swim_postswim_extended_childs_pose_lat_lengthen',
@@ -2460,7 +2496,14 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Wrap Armpits Down',
       'Breathe Into Lats',
     ],
-    motion: { family: 'old_mobility_balance', kind: 'stretch_childs_pose', isHold: true },
+    focusY: 0.3,
+    cameraRadius: 2.5,
+    motion: {
+      family: 'mobility_balance',
+      kind: 'child_shape',
+      variant: 'long_reach',
+      isHold: true,
+    },
   },
   {
     id: 'run_prerace_sagittal_pendulum_leg_swings',
@@ -3219,7 +3262,9 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Rock Into Turnout',
       'Engage Outer Glutes',
     ],
-    motion: { family: 'old_mobility_balance', kind: 'stretch_frog', rom: 1 },
+    focusY: 0.3,
+    cameraRadius: 2.5,
+    motion: { family: 'mobility_balance', kind: 'frog_shape', variant: 'climber', pace: 'rep' },
   },
   {
     id: 'climber_crag_drop_knee_90_90_internal_hip_prep',
@@ -3483,7 +3528,9 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Tilt Pelvis Forward',
       'Hold Active Hinge',
     ],
-    motion: { family: 'old_mobility_balance', kind: 'stretch_seated_pancake', rom: 0.9 },
+    focusY: 0.35,
+    cameraRadius: 2.5,
+    motion: { family: 'mobility_balance', kind: 'pancake', variant: 'hinge', pace: 'rep' },
   },
   {
     id: 'climber_crag_scapular_depression_retraction_cars',
@@ -3803,7 +3850,9 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     commonMistake:
       'Letting knees roll forward/inward, which strains the medial knee instead of opening hips.',
     phaseLabels: ['Engage Quads Wide', 'Tilt Pelvis Anterior', 'Active 2s Compression', 'Sit Tall'],
-    motion: { family: 'old_mobility_balance', kind: 'stretch_seated_pancake', rom: 1 },
+    focusY: 0.35,
+    cameraRadius: 2.5,
+    motion: { family: 'mobility_balance', kind: 'pancake', variant: 'compression', pace: 'rep' },
   },
   {
     id: 'martial_prebout_kneeling_adductor_frog_rockback',
@@ -3838,7 +3887,9 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Glide Hips Rearward',
       'Return Forward',
     ],
-    motion: { family: 'old_mobility_balance', kind: 'stretch_kneeling_adductor', rom: 1 },
+    focusY: 0.4,
+    cameraRadius: 2.6,
+    motion: { family: 'mobility_balance', kind: 'side_leg_kneel', variant: 'deep', pace: 'rep' },
   },
   {
     id: 'martial_prebout_front_split_psoas_crescent_prep',
@@ -3984,7 +4035,9 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Settle Hips Back',
       'Breathe & Lengthen',
     ],
-    motion: { family: 'old_mobility_balance', kind: 'stretch_frog', isHold: true },
+    focusY: 0.3,
+    cameraRadius: 2.5,
+    motion: { family: 'mobility_balance', kind: 'frog_shape', variant: 'long_arms', isHold: true },
   },
   {
     id: 'thrower_prematch_horizontal_draw_bow_posterior_open',

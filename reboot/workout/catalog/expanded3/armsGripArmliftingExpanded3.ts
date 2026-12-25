@@ -4898,14 +4898,13 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     commonMistake:
       'Peeling palm heels abruptly off the floor or pushing into pinching dorsal wrist impingement.',
     phaseLabels: ['SPREAD PALMS', 'GENTLE ROCK FWD', '1S SOFT BREATH', 'UNLOAD BACK'],
-    focusY: 0.55,
-    cameraRadius: 2.85,
+    focusY: 0.3,
+    cameraRadius: 2.2,
     motion: {
-      family: 'old_mobility_balance',
-      kind: 'stretch_kneeling_wrist',
-      equip: 'none',
-      rom: 0.85,
-      archetype: 'mobility_flow',
+      family: 'mobility_balance',
+      kind: 'wrist_shape',
+      variant: 'flexor_rock',
+      pace: 'rep',
     },
   },
 ] as const satisfies readonly ExpandedExerciseSpec3[];

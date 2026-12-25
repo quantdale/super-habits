@@ -3376,8 +3376,13 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
       '5s Rib-Knit Exhale',
     ],
     focusY: 0.28,
-    cameraRadius: 3,
-    motion: { family: 'old_mobility_balance', kind: 'rec_breathing_supine_90_90', rom: 1 },
+    cameraRadius: 2.7,
+    motion: {
+      family: 'mobility_balance',
+      kind: 'reclined_breath',
+      variant: 'umbrella',
+      loopSec: 11,
+    },
   },
   {
     id: 'postpartum_tva_exhale_zip_corset_set',
@@ -3446,7 +3451,7 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     description:
       'Tactile prone breathing drill using floor resistance against the anterior abdomen to redirect breath into stiff posterior lower ribs and quiet overactive post-pregnancy paraspinals.',
     formCues: [
-      'Lie comfortably prone (using pillow support around the chest if nursing) with forehead resting on stacked hands.',
+      'Lie comfortably prone with the chest slightly raised and the forehead resting on folded forearms.',
       'Breathe into the floor feedback so the air expands upward and outward across the back of the lower ribcage.',
       'On the long exhale, feel the lower belly draw lightly away from the mat without tensing the lower back.',
     ],
@@ -3460,9 +3465,14 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
       'Soften Paraspinals',
       'Exhale Belly Light',
     ],
-    focusY: 0.24,
-    cameraRadius: 3,
-    motion: { family: 'old_mobility_balance', kind: 'rec_breathing_crocodile', rom: 1 },
+    focusY: 0.22,
+    cameraRadius: 2.6,
+    motion: {
+      family: 'mobility_balance',
+      kind: 'face_down_breath',
+      variant: 'back_ribs',
+      loopSec: 11,
+    },
   },
   {
     id: 'postpartum_wall_supported_rib_over_pelvis_stack',

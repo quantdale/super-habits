@@ -3085,13 +3085,51 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     kneeL: [0.23, 0, 0],
     kneeR: [-0.23, 0, 0],
   },
+  yoga_sun_salutation_a_flow: {
+    pelvis: [0, 0, 0.008],
+  },
+  yoga_half_lord_of_fishes: {
+    pelvis: [0, 0, 0.053],
+    chest: [0, 0, 0.053],
+    footL: [-0.06, 0, 0],
+    elbowR: [0, 0.6, 0],
+  },
+  yoga_marichyasana_c_twist: {
+    footL: [0, 0.045, 0],
+  },
+  yoga_fire_log_agnistambhasana: {
+    pelvis: [0, 0.031, -0.007],
+    chest: [0, 0.016, 0.001],
+  },
+  yoga_half_happy_baby_ardha_ananda: {
+    footL: [0.038, 0, 0],
+  },
+  frc_prone_hip_ir_end_range_pails_rails: {
+    chest: [0, 0.03, 0],
+    elbowR: [0, 0.15, 0],
+  },
   frc_cross_body_posterior_capsule_pails: {
     chest: [-0.015, -0.008, -0.038],
     pelvis: [-0.015, 0, 0],
   },
+  pnf_hold_relax_frog_groin: {
+    pelvis: [0, 0, -0.045],
+    chest: [0, 0.06, -0.045],
+  },
   pnf_contract_relax_overhead_tricep: {
     chest: [0, 0, 0.03],
     pelvis: [0, 0, -0.03],
+  },
+  clin_supine_deep_neck_flexor_chin_tuck: {
+    chest: [0, 0.03, 0],
+  },
+  clin_supine_hook_lying_knee_rocks: {
+    footL: [0.023, 0, 0],
+    footR: [-0.023, 0, 0],
+  },
+  clin_prone_femoral_nerve_heel_slider: {
+    chest: [0, 0.06, 0],
+    elbowR: [-0.6, 0, 0],
   },
   clin_foam_roller_rib_cage_side_roll: {
     chest: [0, 0.06, 0],
@@ -3107,5 +3145,133 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   chair_seated_thread_needle_twist: {
     kneeL: [0.23, 0, 0],
     kneeR: [-0.23, 0, 0],
+  },
+  breath_seated_360_rib_expansion: {
+    kneeL: [0, 0.3, 0],
+  },
+  breath_alternate_nostril_nadi_shodhana: {
+    kneeL: [0, 0.3, 0],
+  },
+  breath_ujjayi_ocean_sound: {
+    kneeL: [0, 0.3, 0],
+  },
+  breath_bhramari_humming_bee: {
+    kneeL: [0, 0.3, 0],
+  },
+  breath_sitali_cooling_straw: {
+    kneeL: [0, 0.3, 0],
+  },
+  breath_crocodile_4_6_lumbar_unwind: {
+    chest: [0, 0.038, 0],
+  },
+  postpartum_prone_crocodile_posterior_rib_breath: {
+    chest: [0, 0.045, 0],
+    elbowL: [0, 0.38, 0],
+    elbowR: [0, 0.3, 0],
+  },
+  somatic_feldenkrais_supine_twist_fixed_gaze: {
+    footL: [0.023, 0, 0],
+    footR: [-0.023, 0, 0],
+  },
+  somatic_feldenkrais_seated_sit_bone_clock: {
+    kneeL: [0, 0.45, 0],
+  },
+  yin_low_flying_dragon_forearm_inside: {
+    elbowL: [0, 0, 0.15],
+    kneeL: [0.23, 0, 0],
+  },
+  yin_square_pose_upright_shin_stack: {
+    pelvis: [0, 0, -0.023],
+    footR: [0, 0.06, 0],
+  },
+  yin_square_pose_passive_forward_drape: {
+    pelvis: [0, 0.038, 0],
+    chest: [0, 0.038, 0],
+  },
+  yin_melting_heart_anahatasana_hold: {
+    pelvis: [0, 0.008, 0],
+    chest: [0, 0.023, 0],
+  },
+  yin_single_arm_melting_heart_lat: {
+    pelvis: [0, 0.016, 0],
+    chest: [0, 0.038, 0],
+  },
+  yin_full_frog_mandukasana_adductor_hold: {
+    chest: [0, 0.038, 0],
+  },
+  yin_broken_wing_prone_pectoral_hold: {
+    pelvis: [0, 0.075, 0],
+    chest: [0, 0.06, -0.015],
+  },
+  yin_criss_cross_wings_anterior_deltoid: {
+    chest: [0, 0.023, 0],
+  },
+  ashtanga_marichyasana_c_full_wrist_bind: {
+    elbowR: [0, 0, -0.53],
+  },
+  ashtanga_marichyasana_d_half_lotus_bound_twist: {
+    elbowR: [0, 0, -0.45],
+  },
+  ashtanga_kurmasana_tortoise_under_thigh_slide: {
+    pelvis: [0, 0.067, 0.06],
+    chest: [0, 0, 0.06],
+    footL: [0.059, 0, 0],
+    footR: [-0.059, 0, 0],
+  },
+  hatha_agnistambhasana_revolved_prayer_twist: {
+    pelvis: [0.007, 0.045, 0.03],
+    chest: [0.007, 0.06, 0.03],
+    elbowR: [0, 0, -0.6],
+  },
+  clin_stenosis_quadruped_lumbar_flexion_prayer_rock: {
+    pelvis: [0, 0.03, 0],
+    footL: [0, 0.008, 0],
+    footR: [0, 0.008, 0],
+  },
+  clin_stenosis_supine_90_90_foraminal_rest_decompression: {
+    footL: [0, 0.03, 0],
+    footR: [0, 0.03, 0],
+  },
+  clin_mdt_prone_pillow_wean_centralization_stage: {
+    chest: [0, 0.038, 0],
+  },
+  clin_mdt_prone_extension_pelvic_offset_right: {
+    pelvis: [0, 0.039, 0.007],
+    footL: [0.031, 0, 0],
+    chest: [0, 0.008, 0.022],
+  },
+  clin_fai_prone_bent_knee_hip_ir_er_pendulum: {
+    chest: [0, 0.038, 0],
+    footL: [0.045, 0, 0],
+    footR: [-0.06, 0, 0],
+  },
+  posture_schroth_supine_wedge_derotation_rab_breath: {
+    footL: [0, 0.03, 0],
+    footR: [0, 0.03, 0],
+  },
+  posture_kyphosis_kneeling_bench_lat_prayer_neutral_lumbar: {
+    pelvis: [0, -0.008, -0.015],
+    chest: [0, 0.06, -0.03],
+  },
+  posture_osteo_supine_neutral_spine_cactus_chest_opener: {
+    footL: [0, 0.03, 0],
+    footR: [0, 0.03, 0],
+  },
+  bedtime_vagal_prone_crocodile_belly_breathing: {
+    chest: [0, 0.023, 0],
+  },
+  golf_postround_18th_green_lumbar_seated_twist: {
+    footL: [0, 0.053, 0],
+  },
+  golf_postround_lead_glute_supine_figure_four: {
+    kneeL: [0, 0.6, 0],
+  },
+  swim_postswim_deck_prone_pectoral_floor_opener: {
+    pelvis: [0, 0.03, 0],
+  },
+  swim_postswim_extended_childs_pose_lat_lengthen: {
+    chest: [0, 0.06, 0],
+    footL: [0.045, 0, 0],
+    footR: [-0.045, 0, 0],
   },
 };

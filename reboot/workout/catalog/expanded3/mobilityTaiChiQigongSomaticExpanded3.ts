@@ -4986,7 +4986,14 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
       'Breathe Into Side Ribs',
       'Draw Ribs First to Center',
     ],
-    motion: { family: 'old_mobility_balance', kind: 'stretch_supine_twist', rom: 0.75 },
+    focusY: 0.28,
+    cameraRadius: 2.7,
+    motion: {
+      family: 'mobility_balance',
+      kind: 'reclined_twist',
+      variant: 'head_opposite',
+      pace: 'rep',
+    },
   },
   {
     id: 'somatic_feldenkrais_prone_sphinx_gaze_scan',
@@ -5090,12 +5097,14 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
     commonMistake:
       'Swinging the head in huge circles while leaving the pelvis stuck behind the sit bones.',
     phaseLabels: [
-      'Sense Both Sit Bones',
-      'Roll Gently Forward & Right',
-      'Circle Back & Left',
-      'Settle Weightless Center',
+      'Roll Gently Forward',
+      'Roll Onto Right Sit Bone',
+      'Roll Back To Tailbone',
+      'Roll Onto Left Sit Bone',
     ],
-    motion: { family: 'old_mobility_balance', kind: 'rec_breathing_seated_box', rom: 0.9 },
+    focusY: 0.42,
+    cameraRadius: 2.35,
+    motion: { family: 'mobility_balance', kind: 'sit_bone_clock', variant: 'circle', loopSec: 10 },
   },
   {
     id: 'somatic_feldenkrais_z_sit_rib_pelvis_fold',
