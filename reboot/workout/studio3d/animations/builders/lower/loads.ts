@@ -12,6 +12,10 @@ import {
   clampPoseArms,
   mountHeldEquipment,
 } from '@/reboot/workout/studio3d/animations/builders/common';
+import {
+  applyExtraLoad,
+  type ExtraLoad,
+} from '@/reboot/workout/studio3d/animations/builders/lower/extraLoads';
 import { solveArm } from '@/reboot/workout/studio3d/rigSolver';
 import type { RigPose, Side } from '@/reboot/workout/studio3d/rigTypes';
 import {
@@ -73,7 +77,8 @@ export type LowerLoad =
   | 'lap_dumbbell'
   | 'trap_bar'
   | 'landmine_chest'
-  | 'landmine_shoulder';
+  | 'landmine_shoulder'
+  | ExtraLoad;
 
 const SIDES = ['L', 'R'] as const;
 
@@ -120,7 +125,8 @@ export function applyLoad(
     side = 'R',
     depth = 0,
     landminePivotZ = LANDMINE_PIVOT_Z,
-  }: { side?: Side; depth?: number; landminePivotZ?: number } = {},
+    grip,
+  }: { side?: Side; depth?: number; landminePivotZ?: number; grip?: number } = {},
 ) {
   const both = (x: number, up: number, forward: number, elbow: [number, number, number]) => {
     for (const each of SIDES) {
@@ -206,7 +212,11 @@ export function applyLoad(
     }
     case 'overhead_bar':
     case 'overhead_dowel': {
-      const hand = v(0.46, pose.ribcage.y + 0.42, Math.max(pose.ribcage.z - 0.02, -0.02));
+      const hand = v(
+        grip ?? 0.46,
+        pose.ribcage.y + (grip ? 0.48 : 0.42),
+        Math.max(pose.ribcage.z - 0.02, -0.02),
+      );
       for (const each of SIDES) {
         const s = signOf(each);
         setHand(pose, each, v(s * hand.x, hand.y, hand.z), v(s * 0.5, -0.5, -0.6));
@@ -393,6 +403,19 @@ export function applyLoad(
       landmineTo(eq, onChest(pose, s * 0.15, 0.0, 0.18));
       break;
     }
+    case 'bar':
+    case 'dumbbells_front':
+    case 'kettlebells_front':
+    case 'sandbag':
+    case 'landmine_hang':
+    case 'arms_wide':
+    case 'band_neck':
+    case 'band_anchor':
+    case 'cable_rope':
+    case 'lap_dumbbell':
+      break;
+    default:
+      applyExtraLoad(eq, pose, load, side);
   }
 }
 

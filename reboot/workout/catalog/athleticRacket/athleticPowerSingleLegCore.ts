@@ -160,11 +160,13 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     focusY: 0.96,
     cameraRadius: 4.2,
     motion: {
-      family: 'old_lower',
-      posture: 'squat_overhead',
-      equip: 'dowel',
-      archetype: 'explosive_ballistic',
-      loopSec: 2.3,
+      family: 'lower',
+      posture: 'squat',
+      load: 'overhead_dowel',
+      stanceHalf: 0.23,
+      rom: 0.85,
+      dropIn: true,
+      loopSec: 4,
     },
   },
   {

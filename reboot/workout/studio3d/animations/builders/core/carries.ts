@@ -30,7 +30,7 @@ import {
   type Side,
 } from '@/reboot/workout/studio3d/animations/builders/core/kit';
 
-type Load =
+export type HandLoad =
   | 'free'
   | 'hang_dumbbell'
   | 'hang_kettlebell'
@@ -62,7 +62,7 @@ const HANDS = {
   overhead_dumbbells: ['up_dumbbell', 'up_dumbbell'],
   overhead_bottoms_up: ['free', 'up_bottoms_up'],
   waiter_and_farmer: ['hang_kettlebell', 'up_kettlebell'],
-} as const satisfies Record<string, readonly [Load, Load]>;
+} as const satisfies Record<string, readonly [HandLoad, HandLoad]>;
 
 export type CarryMove =
   | keyof typeof HANDS
@@ -152,7 +152,14 @@ function thumbForward(pose: RigPose, side: Side) {
   applyThumbGrip(pose, side === 'L' ? FORWARD : undefined, side === 'R' ? FORWARD : undefined);
 }
 
-function carryInHand(eq: EquipmentSet, pose: RigPose, side: Side, load: Load, swing: number) {
+/** Puts one hand and its weight where the walk or stand needs them. */
+export function carryInHand(
+  eq: EquipmentSet,
+  pose: RigPose,
+  side: Side,
+  load: HandLoad,
+  swing: number,
+) {
   const s = sign(side);
   const down = vec(s * 0.2, -1, 0.05);
   const bell = () => {

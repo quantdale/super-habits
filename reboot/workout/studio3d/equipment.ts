@@ -120,6 +120,7 @@ import {
   type PulldownMachineStation,
   type WideNeutralBarProp,
 } from '@/reboot/workout/studio3d/equipmentPullProps';
+import { buildOddProps, type OddPropsStation } from '@/reboot/workout/studio3d/equipmentOddProps';
 
 /** Where the hips rest on `inclineBench`; its low and high settings turn about this point. */
 export const INCLINE_HIP = { y: 0.472, z: 0.145 } as const;
@@ -180,6 +181,8 @@ export type LazyStations = {
   wideNeutralBar: WideNeutralBarProp;
   bandPost: BandPostProp;
   pulldownMachine: PulldownMachineStation;
+  /** Specialty bars, strongman objects and everyday props; show them with `showOddPart`. */
+  oddProps: OddPropsStation;
 };
 
 export type LazyStationKey = keyof LazyStations;
@@ -306,6 +309,7 @@ const ALL_LAZY_KEYS: readonly LazyStationKey[] = [
   'wideNeutralBar',
   'bandPost',
   'pulldownMachine',
+  'oddProps',
 ];
 
 function createLazyStation<K extends LazyStationKey>(
@@ -420,6 +424,8 @@ function createLazyStation<K extends LazyStationKey>(
       return buildBandPost(m) as LazyStations[K];
     case 'pulldownMachine':
       return buildPulldownMachine(m) as LazyStations[K];
+    case 'oddProps':
+      return buildOddProps(m) as LazyStations[K];
   }
 }
 

@@ -1,5 +1,6 @@
 import type { ExerciseEvaluator } from '@/reboot/workout/studio3d/poseHelpers';
 import type { Side } from '@/reboot/workout/studio3d/rigTypes';
+import type { Support } from '@/reboot/workout/studio3d/animations/builders/lower/extraLoads';
 import type { LowerLoad } from '@/reboot/workout/studio3d/animations/builders/lower/loads';
 import {
   evalCableBeltSquat,
@@ -8,6 +9,15 @@ import {
   evalSquat,
   evalWallSit,
 } from '@/reboot/workout/studio3d/animations/builders/lower/squats';
+import {
+  evalHackSquat,
+  evalPendulumSquat,
+  evalSkiTuck,
+  evalStrapJump,
+  evalWallSlide,
+  evalYokePick,
+  evalZercherFloor,
+} from '@/reboot/workout/studio3d/animations/builders/lower/squatDrills';
 
 import {
   evalBulgarian,
@@ -82,6 +92,13 @@ import {
 
 const EVALUATORS = {
   squat: evalSquat,
+  hack_squat: evalHackSquat,
+  pendulum_squat: evalPendulumSquat,
+  yoke_pick: evalYokePick,
+  strap_jump: evalStrapJump,
+  wall_slide: evalWallSlide,
+  zercher_from_floor: evalZercherFloor,
+  ski_tuck: evalSkiTuck,
   landmine_sumo_squat: evalLandmineHang,
   landmine_sumo_deadlift: evalLandmineHang,
   cable_belt_squat: evalCableBeltSquat,
@@ -160,14 +177,17 @@ export type LowerSpec = {
   /** Trunk lean at the bottom, in radians, when it differs from what the load calls for. */
   torsoLean?: number;
   isHold?: boolean;
+  /** Which of the four phase labels names the hold; the second unless set. */
+  holdPhase?: 0 | 1 | 2 | 3;
   /** Down, half up, down, up. */
   halfRep?: boolean;
   /** What the feet stand on: a wedge board, a low block under the heels, or a foam pad. */
   heels?: 'slant' | 'block' | 'pad';
-  box?: boolean;
-  /** Rack pins catch the bar at the bottom. */
-  pins?: boolean;
-  kneeBand?: boolean;
+  /** Sits to a box; a chair, or a tall box for a shallow squat. */
+  box?: boolean | 'chair' | 'high';
+  /** Rack pins catch the bar at the bottom, or block it from above. */
+  pins?: boolean | 'above';
+  kneeBand?: boolean | 'below';
   /** A low block under the front foot, or a taller box for a step-up. */
   platform?: boolean;
   /** Steps out from a narrow stand instead of keeping the feet wide. */
@@ -206,6 +226,22 @@ export type LowerSpec = {
   walk?: 'lateral' | 'forward' | 'reverse';
   /** Bands from the bar ends to the floor. */
   barBands?: boolean;
+  /** Chains hang from the bar ends and pile up on the floor. */
+  chains?: boolean;
+  /** Bands from the top of the rack hold up part of the bar. */
+  reverseBands?: boolean;
+  /** Something fixed in front that the hands rest on. */
+  support?: Support;
+  /** Hinge first, then squat; `back` returns through the hinge, `up` stands straight up. */
+  kang?: 'back' | 'up';
+  /** The rep begins at the bottom. */
+  fromBottom?: boolean;
+  /** Continuous reps that stay in the lower half. */
+  pulse?: boolean;
+  /** Drops fast into the bottom and stops there. */
+  dropIn?: boolean;
+  /** Wall sit with one heel lifting at a time. */
+  heelMarch?: boolean;
 };
 
 export type LowerMotionSpec = LowerSpec;

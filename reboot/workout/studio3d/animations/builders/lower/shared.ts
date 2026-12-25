@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { EquipmentSet } from '@/reboot/workout/studio3d/equipment';
 import {
+  easeInOut,
   makeStandingBase,
   positionBandBetween,
   positionSegmentBetween,
@@ -17,6 +18,15 @@ export const { lerp, clamp } = THREE.MathUtils;
 /** +1 for the left side of the body, which is +X, and -1 for the right. */
 export const signOf = (side: Side): 1 | -1 => (side === 'L' ? 1 : -1);
 export const other = (side: Side): Side => (side === 'L' ? 'R' : 'L');
+
+/** Eased value between `[cycle, value]` keys that holds its first and last value outside them. */
+export function ramp(t: number, keys: readonly (readonly [number, number])[]): number {
+  const next = keys.findIndex(([at]) => at > t);
+  if (next === 0) return keys[0][1];
+  if (next < 0) return keys[keys.length - 1][1];
+  const [[t0, from], [t1, to]] = [keys[next - 1], keys[next]];
+  return lerp(from, to, easeInOut((t - t0) / (t1 - t0)));
+}
 
 /** Longest hip-to-ankle distance that still leaves a hint of bend in the knee. */
 const LEG_REACH = 0.82;
@@ -153,6 +163,10 @@ function bandLoop(eq: EquipmentSet, pose: RigPose, { from, along, radius, out }:
 /** Mini-band loop round both thighs, just above the knees. */
 export const bandAroundKnees = (eq: EquipmentSet, pose: RigPose, along = 0.82) =>
   bandLoop(eq, pose, { from: 'hip', along, radius: 0.078, out: 0.06 });
+
+/** Mini-band loop round both shins, just below the knees. */
+export const bandBelowKnees = (eq: EquipmentSet, pose: RigPose) =>
+  bandLoop(eq, pose, { from: 'ankle', along: 0.78, radius: 0.062, out: 0.05 });
 
 /** Mini-band loop round both ankles. */
 export const bandAroundAnkles = (eq: EquipmentSet, pose: RigPose) =>
