@@ -120,6 +120,10 @@ import {
   type PulldownMachineStation,
   type WideNeutralBarProp,
 } from '@/reboot/workout/studio3d/equipmentPullProps';
+import {
+  buildPressArmKit,
+  type PressArmKitProp,
+} from '@/reboot/workout/studio3d/equipmentPressArmProps';
 
 /** Where the hips rest on `inclineBench`; its low and high settings turn about this point. */
 export const INCLINE_HIP = { y: 0.472, z: 0.145 } as const;
@@ -180,6 +184,7 @@ export type LazyStations = {
   wideNeutralBar: WideNeutralBarProp;
   bandPost: BandPostProp;
   pulldownMachine: PulldownMachineStation;
+  pressArmKit: PressArmKitProp;
 };
 
 export type LazyStationKey = keyof LazyStations;
@@ -306,6 +311,7 @@ const ALL_LAZY_KEYS: readonly LazyStationKey[] = [
   'wideNeutralBar',
   'bandPost',
   'pulldownMachine',
+  'pressArmKit',
 ];
 
 function createLazyStation<K extends LazyStationKey>(
@@ -420,6 +426,8 @@ function createLazyStation<K extends LazyStationKey>(
       return buildBandPost(m) as LazyStations[K];
     case 'pulldownMachine':
       return buildPulldownMachine(m) as LazyStations[K];
+    case 'pressArmKit':
+      return buildPressArmKit(m) as LazyStations[K];
   }
 }
 
@@ -2276,6 +2284,8 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
       lazyCache.cableCrossover.handleL.rotation.set(0, 0, 0);
       lazyCache.cableCrossover.handleR.position.set(0, 0, 0);
       lazyCache.cableCrossover.handleR.rotation.set(0, 0, 0);
+      lazyCache.cableCrossover.handleL.visible = true;
+      lazyCache.cableCrossover.handleR.visible = true;
       lazyCache.cableCrossover.strandL.visible = false;
       lazyCache.cableCrossover.strandR.visible = false;
     }

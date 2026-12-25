@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import type { EquipmentSet } from '@/reboot/workout/studio3d/equipment';
 import {
+  showPressArmKit,
+  type PressArmPart,
+} from '@/reboot/workout/studio3d/equipmentPressArmProps';
+import {
   alignHandToObjectAxis,
   keyframes,
   positionBarBetween,
@@ -264,4 +268,107 @@ export function holdCrossover(
       new THREE.Matrix4().makeBasis(along.clone().cross(out), along, out),
     );
   }
+}
+
+/** Runs one crossover cable to the right hand; the left handle stays parked on its pulley. */
+export function holdOneCrossover(
+  eq: EquipmentSet,
+  pose: RigPose,
+  pulleyY: number,
+  thumb: THREE.Vector3,
+) {
+  const keep = { hand: pose.handL.clone(), axis: pose.handGripAxisL };
+  pose.handL.set(1.0, pulleyY - 0.03, -0.02);
+  holdCrossover(eq, pose, pulleyY, thumb);
+  pose.handL.copy(keep.hand);
+  pose.handGripAxisL = keep.axis;
+}
+
+export type CuffOptions = {
+  sides?: readonly Side[];
+  /** Where the cuff sits, from the elbow (0) to the hand (1). */
+  at?: number;
+  /** Each arm is pulled by the pulley on the opposite side. */
+  crossed?: boolean;
+  /** How far in front of the origin the crossover stands. */
+  crossZ?: number;
+  /** More parts of the press and arm kit to show. */
+  parts?: readonly PressArmPart[];
+};
+
+/** Straps the crossover cables to the forearms and lets the hands hang open. */
+export function wearCrossoverCuffs(
+  eq: EquipmentSet,
+  pose: RigPose,
+  pulleyY: number,
+  { sides = SIDES, at = 0.74, crossed = false, crossZ = 0, parts = [] }: CuffOptions = {},
+) {
+  const cross = eq.use('cableCrossover');
+  cross.root.position.z = crossZ;
+  cross.root.updateMatrixWorld(true);
+  const kit = showPressArmKit(eq.use('pressArmKit'), ['cuffs', ...parts]);
+  const rings = { L: v(1.0, pulleyY - 0.03, -0.02), R: v(-1.0, pulleyY - 0.03, -0.02) };
+  for (const side of SIDES) {
+    const cuff = kit[`cuff${side}`];
+    cuff.visible = sides.includes(side);
+    const from: Side = crossed ? (side === 'L' ? 'R' : 'L') : side;
+    cross[`handle${from}`].visible = !cuff.visible;
+    if (!cuff.visible) continue;
+    const { elbow, hand, forearmDir } = solveArm(pose, side);
+    const centre = elbow.clone().lerp(hand, at);
+    const pulley = v(sideSign(from) * 1.04, pulleyY, -0.06 + crossZ);
+    const pull = pulley.sub(centre);
+    const out = pull.addScaledVector(forearmDir, -pull.dot(forearmDir)).normalize();
+    cuff.position.copy(centre);
+    cuff.quaternion.setFromRotationMatrix(
+      new THREE.Matrix4().makeBasis(forearmDir.clone().cross(out), forearmDir, out),
+    );
+    rings[from] = centre
+      .clone()
+      .addScaledVector(out, 0.07)
+      .setZ(centre.z + out.z * 0.07 - crossZ);
+    relaxHand(pose, side);
+  }
+  positionCrossoverCables(cross, pulleyY, rings.L, rings.R);
+}
+
+/** Opens a hand that has nothing to grip, in line with its forearm. */
+export function relaxHand(pose: RigPose, side: Side) {
+  const { forearmDir } = solveArm(pose, side);
+  const palm = on(side, v(1, 0, 0));
+  palm.addScaledVector(forearmDir, -palm.dot(forearmDir));
+  if (palm.lengthSq() < 0.02) palm.set(0, -1, 0);
+  pose[`handPosture${side}`] = 'flat';
+  pose[`handForward${side}`] = forearmDir.clone();
+  pose[`handPalmNormal${side}`] = palm.normalize();
+  pose[`handGripAxis${side}`] = undefined;
+}
+
+/** Stretches the elastic sleeve between the upper arms, over the chest when the elbows are low. */
+export function wearSling(eq: EquipmentSet, pose: RigPose) {
+  const kit = showPressArmKit(eq.use('pressArmKit'), ['sling']);
+  const at = { L: v(0, 0, 0), R: v(0, 0, 0) };
+  for (const side of SIDES) {
+    const { shoulder, elbow } = solveArm(pose, side);
+    const cuff = kit[`slingCuff${side}`];
+    at[side].copy(elbow).lerp(shoulder, 0.3);
+    cuff.position.copy(at[side]);
+    cuff.quaternion.setFromUnitVectors(v(0, 1, 0), shoulder.clone().sub(elbow).normalize());
+  }
+  const front = pose.torsoForward.clone().normalize();
+  const down = pose.pelvis.clone().sub(pose.ribcage).normalize();
+  const chest = pose.ribcage.clone().addScaledVector(front, 0.135).addScaledVector(down, 0.06);
+  // The web lies on the chest until the arms lift it clear
+  const middle = at.L.clone().lerp(at.R, 0.5);
+  const over = Math.max(0, chest.clone().sub(middle).dot(front));
+  const l = at.L.clone().lerp(at.R, 0.32).addScaledVector(front, over);
+  const r = at.R.clone().lerp(at.L, 0.32).addScaledVector(front, over);
+  // It leaves each cuff on the side that faces the other arm
+  const edge = at.L.clone().sub(at.R).normalize().multiplyScalar(0.06);
+  const rise = front.clone().multiplyScalar(0.035);
+  layStrands(kit.slingWeb, [
+    [at.L.clone().sub(edge).add(rise), l],
+    [l, r],
+    [r, at.R.clone().add(edge).add(rise)],
+  ]);
 }

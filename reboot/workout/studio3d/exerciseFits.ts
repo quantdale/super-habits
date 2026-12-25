@@ -2576,29 +2576,34 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   ring_staggered_chest_push_up: {
     elbowR: [0.23, 0, 0],
   },
+  slingshot_overload_bench_press: {
+    handL: [0, 0, 0.023],
+    handR: [0, 0, 0.023],
+    chest: [0, 0, 0.015],
+  },
   seesaw_decline_dumbbell_press: {
-    pelvis: [0, 0.023, 0.06],
-    chest: [0, -0.007, 0.06],
-    footL: [-0.001, 0.007, 0.03],
-    footR: [0, 0.007, 0.03],
-    kneeL: [-0.07, 0, 0],
-    kneeR: [0.07, 0, 0],
+    pelvis: [0, 0, 0.03],
+    chest: [0, 0, 0.015],
   },
   alternating_decline_dumbbell_press: {
-    pelvis: [0, 0.023, 0.06],
-    chest: [0, -0.007, 0.06],
-    footL: [-0.001, 0.007, 0.03],
-    footR: [0, 0.007, 0.03],
-    kneeL: [-0.07, 0, 0],
-    kneeR: [0.07, 0, 0],
+    pelvis: [0, 0, 0.03],
+    chest: [0, 0, 0.015],
   },
   single_arm_decline_dumbbell_press: {
-    pelvis: [0, 0.023, 0.06],
-    chest: [0, -0.007, 0.06],
-    footL: [-0.001, 0.007, 0.03],
-    footR: [0, 0.007, 0.03],
-    kneeL: [-0.07, 0, 0],
-    kneeR: [0.07, 0, 0],
+    pelvis: [0, 0, 0.03],
+    chest: [0, 0, 0.015],
+  },
+  sandbag_glute_bridge_chest_press: {
+    pelvis: [0, 0, 0.015],
+    chest: [0, 0, 0.03],
+  },
+  sandbag_flat_bench_chest_press: {
+    pelvis: [0, -0.015, 0],
+    chest: [0, -0.015, 0],
+  },
+  kettlebell_crush_squeeze_floor_press: {
+    handL: [0.015, 0, 0],
+    handR: [-0.015, 0, 0],
   },
   med_ball_kneeling_explosive_chest_pass: {
     chest: [0, 0.007, -0.06],
@@ -2628,12 +2633,8 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     chest: [0, 0, 0.031],
   },
   decline_bench_cable_chest_fly: {
-    pelvis: [0, -0.008, -0.046],
-    chest: [0, 0, -0.06],
-  },
-  flat_bench_dual_cable_chest_press: {
-    pelvis: [0, 0, 0.038],
-    chest: [0, 0, 0.053],
+    pelvis: [0, 0, 0.03],
+    chest: [0, 0, 0.015],
   },
   cross_body_single_arm_low_cable_adduction: {
     pelvis: [-0.015, -0.03, 0.06],
@@ -2798,6 +2799,13 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     pelvis: [0, 0, 0.015],
     footL: [0.023, 0, 0],
     footR: [-0.023, 0, 0],
+  },
+  flat_db_pjr_pullover_extension: {
+    chest: [0, 0.06, 0.03],
+    head: [0, 0, 0.06],
+    handL: [0.045, 0.06, 0],
+    handR: [-0.045, 0.06, 0],
+    pelvis: [0, 0, 0.008],
   },
   ez_bar_pjr_pullover_extension: {
     pelvis: [0, 0.015, 0.046],
@@ -3107,5 +3115,23 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   chair_seated_thread_needle_twist: {
     kneeL: [0.23, 0, 0],
     kneeR: [-0.23, 0, 0],
+  },
+  slingshot_incline_barbell_overload_press: {
+    handL: [0, 0, 0.03],
+    handR: [0, 0, 0.03],
+    footL: [0.03, 0, 0],
+    footR: [-0.03, 0, 0],
+    chest: [0, 0, 0.015],
+  },
+  slingshot_barbell_floor_overload_press: {
+    handL: [0.053, 0, 0],
+    handR: [-0.053, 0, 0],
+    chest: [0, 0.008, 0],
+  },
+  bench_braced_incline_lengthened_partial_cable_fly: {
+    footL: [0.03, 0, 0],
+    footR: [-0.03, 0, 0],
+    elbowL: [-0.46, 0, 0],
+    elbowR: [0.46, 0, 0],
   },
 };
