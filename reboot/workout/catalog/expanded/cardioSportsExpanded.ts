@@ -3886,8 +3886,8 @@ export const CARDIO_SPORTS_EXPANDED_SPECS = [
     breathingCue: 'Inhale into the hike and fire a sharp percussive exhale at hip lock.',
     commonMistake: 'Squatting the swing down and lifting the kettlebell with the front delts.',
     phaseLabels: ['Hike Back', 'Hip Snap', 'Float Apex', 'Catch Hinge'],
-    focusY: 0.9,
-    cameraRadius: 4.6,
+    focusY: 0.85,
+    cameraRadius: 3.0,
     motion: {
       family: 'lower',
       posture: 'kettlebell_swing',

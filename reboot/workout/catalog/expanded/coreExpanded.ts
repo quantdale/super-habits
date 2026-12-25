@@ -366,8 +366,8 @@ export const CORE_EXPANDED_SPECS = [
     breathingCue: 'Take deep chest-opening nasal breaths while holding hip height steady.',
     commonMistake: 'Letting the hips droop halfway down or shrugging shoulders into the neck.',
     phaseLabels: ['Plant Palms', 'Drive Hips Up', 'Hold Rigid Line', 'Lower Smoothly'],
-    focusY: 0.46,
-    cameraRadius: 3.2,
+    focusY: 0.45,
+    cameraRadius: 2.7,
     motion: { family: 'lower', posture: 'reverse_plank', isHold: true },
   },
   {
@@ -394,8 +394,8 @@ export const CORE_EXPANDED_SPECS = [
     breathingCue: 'Exhale as each leg lifts and inhale as the heel returns to the floor.',
     commonMistake: 'Allowing the unsupported hip to drop toward the ground on each march.',
     phaseLabels: ['Set Reverse Plank', 'Lift Heel', 'Hold Pelvis Level', 'Alternate Side'],
-    focusY: 0.46,
-    cameraRadius: 3.2,
+    focusY: 0.5,
+    cameraRadius: 2.9,
     motion: { family: 'lower', posture: 'reverse_plank', loopSec: 6 },
   },
   {
