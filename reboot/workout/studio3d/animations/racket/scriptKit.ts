@@ -1,7 +1,12 @@
 import * as THREE from 'three';
 import type { EquipmentSet } from '@/reboot/workout/studio3d/equipment';
 import { easeInOut, type ExerciseEvaluator } from '@/reboot/workout/studio3d/poseHelpers';
-import { solveArm, solveHip } from '@/reboot/workout/studio3d/rigSolver';
+import {
+  calmTurns,
+  turnAt,
+  type LimbTurns,
+} from '@/reboot/workout/studio3d/animations/racket/limbTurns';
+import { solveArm, solveHip, solveRig } from '@/reboot/workout/studio3d/rigSolver';
 import { RIG_DIMS, type RigPose, type Side } from '@/reboot/workout/studio3d/rigTypes';
 
 /**
@@ -139,6 +144,10 @@ export type Script = {
   hold?: boolean;
   /** Stretches or shortens the whole loop to this many seconds. */
   seconds?: number;
+  /** Smallest share of the loop a quick move gets, when the usual one is too short to follow. */
+  quickest?: number;
+  /** Metres an elbow or knee may swing round its limb per sample, when the usual is too many. */
+  swing?: number;
 };
 
 export const START: Key = {
@@ -580,12 +589,74 @@ type Player = {
   wrap: number[];
   slope: number[][];
   footSlope: Record<'R' | 'L', THREE.Vector3[]>;
+  /** How far each hand swings wide of its own shoulder after each key, in chest directions. */
+  detour: Record<'r' | 'l', Vec3[]>;
+  /** Bend directions that replace scripted ones where an elbow or knee would flip. */
+  turns?: Record<'armR' | 'armL' | 'legR' | 'legL', LimbTurns>;
 };
+
+/** Smallest share of the loop a hand, foot or the hips may take to cross a clear distance. */
+const QUICKEST = 0.056;
+const CLEAR_DISTANCE = 0.12;
+
+/** Gives very quick moves in a long loop enough time to be seen, taking it from the rest. */
+function paceKeys(keys: Resolved[], total: number, quickest = QUICKEST): Resolved[] {
+  const spots = (k: Resolved) => [
+    new THREE.Vector3(...k.c.slice(C.pelvis, C.pelvis + 3)),
+    k.r.room,
+    k.l.room,
+    k.R.at,
+    k.L.at,
+  ];
+  const share = keys.map((a, i) => {
+    const b = keys[(i + 1) % keys.length];
+    const own = ((i === keys.length - 1 ? total : b.time) - a.time) / total;
+    const to = spots(b);
+    const far = Math.max(...spots(a).map((v, n) => v.distanceTo(to[n])));
+    return { own, quick: far > CLEAR_DISTANCE && own < quickest };
+  });
+  const kept = share.reduce((sum, { own, quick }) => sum + (quick ? 0 : own), 0);
+  const spare = 1 - share.filter(({ quick }) => quick).length * quickest;
+  if (kept === 0 || spare >= kept || spare < 0.3) return keys;
+  let time = 0;
+  return keys.map((key, i) => {
+    const paced = { ...key, time };
+    time += total * (share[i].quick ? quickest : (share[i].own * spare) / kept);
+    return paced;
+  });
+}
+
+/** Closest a hand passes its own shoulder, with the ways round it that look natural. */
+const SHOULDER_ROOM = 0.18;
+const WAYS_ROUND: Vec3[] = [
+  [0, -0.6, 0.8],
+  [0, 0, 1],
+  [0.6, -0.5, 0.62],
+  [0.9, 0, 0.44],
+];
+
+/** A straight path from behind the hip to the guard would run through the shoulder joint. */
+function wayRoundShoulder(path: readonly Vec3[], side: 1 | -1): Vec3 {
+  const shoulder = [side * RIG_DIMS.shoulderHalfWidth, -RIG_DIMS.shoulderDrop, 0];
+  const last = path.length - 1;
+  const gap = (v: Vec3, k: number, way: Vec3) =>
+    Math.hypot(...v.map((n, axis) => n + way[axis] * k - shoulder[axis]));
+  const none: Vec3 = [0, 0, 0];
+  const room = Math.min(SHOULDER_ROOM, gap(path[0], 0, none), gap(path[last], 0, none)) - 0.002;
+  const clears = (k: number, way: Vec3) =>
+    path.every((v, i) => gap(v, (k * 4 * i * (last - i)) / (last * last), way) >= room);
+  for (let k = 0; k < 0.4; k += 0.02) {
+    for (const [x, y, z] of WAYS_ROUND) {
+      if (clears(k, [x * side, y, z])) return [x * side * k, y * k, z * k];
+    }
+  }
+  return none;
+}
 
 function prepare(script: Script): Player {
   const f = frameFor(!!script.mirror);
-  const keys = resolveKeys(f, script.keys);
   const total = keySeconds(script.keys);
+  const keys = paceKeys(resolveKeys(f, script.keys), total, script.quickest);
   const times = keys.map((k) => k.time);
   const last = keys[keys.length - 1];
   const wrap = Array.from({ length: CHANNELS }, (_, c) =>
@@ -611,6 +682,20 @@ function prepare(script: Script): Player {
       k[side].still ? new THREE.Vector3() : new THREE.Vector3(axes[0][i], axes[1][i], axes[2][i]),
     );
   };
+  const detour = (which: 'r' | 'l') =>
+    keys.map((a, i): Vec3 => {
+      const j = (i + 1) % keys.length;
+      const b = keys[j];
+      if (a[which].pin || b[which].pin || a[which].shaft || b[which].shaft) return [0, 0, 0];
+      const dt = (j === 0 ? total : b.time) - a.time;
+      const path = Array.from({ length: 25 }, (_, step) =>
+        [0, 1, 2].map((axis) => {
+          const n = C[which] + axis;
+          return hermite(a.c[n], b.c[n], slope[n][i], slope[n][j], dt, step / 24);
+        }),
+      );
+      return wayRoundShoulder(path as unknown as Vec3[], which === 'r' ? 1 : -1);
+    });
   return {
     f,
     script,
@@ -618,11 +703,12 @@ function prepare(script: Script): Player {
     total,
     wrap,
     slope,
+    detour: { r: detour('r'), l: detour('l') },
     footSlope: { R: footSlope('R'), L: footSlope('L') },
   };
 }
 
-type FootNow = Omit<FootState, 'still'> & { lift: number };
+type FootNow = Omit<FootState, 'still'> & { lift: number; planted: number };
 type Segment = { i: number; j: number; u: number; dt: number };
 
 function footNow(pl: Player, side: 'R' | 'L', { i, j, u, dt }: Segment, hip: number): FootNow {
@@ -643,7 +729,7 @@ function footNow(pl: Player, side: 'R' | 'L', { i, j, u, dt }: Segment, hip: num
       heel: mix(p.heel, q.heel),
       up: mix(p.up, q.up) + lift,
     };
-    return { ...plantFoot(pl.f, now, hip), plant: now, lift: now.up };
+    return { ...plantFoot(pl.f, now, hip), plant: now, lift: now.up, planted: 1 };
   }
   const [m0, m1] = [pl.footSlope[side][i], pl.footSlope[side][j]];
   const along = (axis: 'x' | 'y' | 'z') =>
@@ -653,6 +739,7 @@ function footNow(pl: Player, side: 'R' | 'L', { i, j, u, dt }: Segment, hip: num
     toe: a.toe.clone().lerp(b.toe, e).normalize(),
     knee: a.knee.clone().lerp(b.knee, e).normalize(),
     lift: 1,
+    planted: a.plant ? 1 - e : b.plant ? e : 0,
   };
 }
 
@@ -696,7 +783,7 @@ function clearTrunk(v: number[]): number[] {
 
 const NECK = 1.25;
 
-function frameOf(pl: Player, cycle01: number, eq: EquipmentSet) {
+function frameOf(pl: Player, cycle01: number, eq?: EquipmentSet) {
   const { f, script, keys } = pl;
   const t = ((cycle01 % 1) + 1) % 1;
   const now = script.hold ? 0 : t * pl.total;
@@ -740,10 +827,12 @@ function frameOf(pl: Player, cycle01: number, eq: EquipmentSet) {
     pose[`footForward${side}`] = foot.toe;
     pose[`kneePole${side}`].copy(foot.knee);
     // Sitting low, knees point up rather than ahead.
-    if (foot.plant) {
+    if (foot.planted > 0) {
       const low = 1 - THREE.MathUtils.smoothstep(pose.pelvis.y, 0.12, 0.5);
-      pose[`kneePole${side}`].addScaledVector(UP, low * 3).normalize();
+      pose[`kneePole${side}`].addScaledVector(UP, low * 3 * foot.planted).normalize();
     }
+    const calm = pl.turns && turnAt(pl.turns[`leg${side}`], t, pose[`kneePole${side}`]);
+    if (calm) pose[`kneePole${side}`].copy(calm);
   }
   if (script.hold) {
     const breath = 0.0035 * (1 - Math.cos(t * Math.PI * 2));
@@ -757,7 +846,9 @@ function frameOf(pl: Player, cycle01: number, eq: EquipmentSet) {
   const setHand = (which: 'r' | 'l', n: number, main?: THREE.Vector3, shaft?: THREE.Vector3) => {
     const side = which === 'r' ? f.R : f.L;
     const [ha, hb] = [a[which], b[which]];
-    const hand = toRoom(basis, clearTrunk([...three(n)]), true);
+    const wide = pl.detour[which][i];
+    const local = three(n).map((v, axis) => v + wide[axis] * 4 * u * (1 - u));
+    const hand = toRoom(basis, clearTrunk(local), true);
     const pin = THREE.MathUtils.lerp(ha.pin, hb.pin, e);
     if (pin > 0) hand.lerp(ha.room.clone().lerp(hb.room, e), pin);
     const grip = THREE.MathUtils.lerp(ha.shaft ? 1 : 0, hb.shaft ? 1 : 0, e);
@@ -766,7 +857,9 @@ function frameOf(pl: Player, cycle01: number, eq: EquipmentSet) {
       hand.lerp(main.clone().addScaledVector(shaft, along), grip);
     }
     pose[`hand${side}`].copy(hand);
-    pose[`elbowPole${side}`].copy(toRoom(basis, three(n + 3), false).normalize());
+    const bend = new THREE.Vector3(...three(n + 3)).normalize();
+    const calm = pl.turns && turnAt(pl.turns[`arm${side}`], t, bend);
+    pose[`elbowPole${side}`].copy(toRoom(basis, (calm ?? bend).toArray(), false).normalize());
     if ((u < 0.5 ? ha : hb).flat) {
       pose[`handPosture${side}`] = 'flat';
       pose[`handPalmNormal${side}`] = UP.clone();
@@ -811,6 +904,14 @@ function frameOf(pl: Player, cycle01: number, eq: EquipmentSet) {
   }
   pose.headForward = look;
 
+  const breathing = Math.min(3, Math.floor(t * 4)) as Phase;
+  const frame = {
+    pose,
+    phaseIndex: script.hold ? breathing : b.p,
+    contraction01: script.hold ? 0.8 : 0.6 + 0.4 * Math.sin(u * Math.PI),
+    cycle01: t,
+  };
+  if (!eq) return frame;
   const stage: Stage = {
     eq,
     pose,
@@ -829,18 +930,42 @@ function frameOf(pl: Player, cycle01: number, eq: EquipmentSet) {
     stage.ball.y += 0.2 * u * (1 - u);
   }
   for (const prop of script.props ?? []) prop(stage);
+  return frame;
+}
 
-  const breathing = Math.min(3, Math.floor(t * 4)) as Phase;
-  return {
-    pose,
-    phaseIndex: script.hold ? breathing : b.p,
-    contraction01: script.hold ? 0.8 : 0.6 + 0.4 * Math.sin(u * Math.PI),
-    cycle01: t,
-  };
+const TURN_SAMPLES = 240;
+
+/** Looks through the loop once for elbows and knees that would flip from one side to the other. */
+function findTurns(pl: Player): Player['turns'] {
+  const frames = Array.from({ length: TURN_SAMPLES }, (_, i) => {
+    const { pose } = frameOf(pl, i / TURN_SAMPLES);
+    const rig = solveRig(pose);
+    const basis = chestBasis(pl.f, pose);
+    const inChest = (v: THREE.Vector3) => new THREE.Vector3(...toChest(basis, v, true));
+    const arm = (s: Side) => {
+      const { shoulder, elbow, hand } = solveArm({ ...pose, [`knuckles${s}`]: undefined }, s);
+      return { root: inChest(shoulder), mid: inChest(elbow), end: inChest(hand) };
+    };
+    const leg = (s: Side) => ({ root: rig[s].hip, mid: rig[s].knee, end: rig[s].ankle });
+    return { armR: arm('R'), armL: arm('L'), legR: leg('R'), legL: leg('L') };
+  });
+  const calm = (limb: 'armR' | 'armL' | 'legR' | 'legL') =>
+    calmTurns(
+      frames.map((frame) => frame[limb]),
+      pl.total,
+      pl.script.swing,
+    );
+  return { armR: calm('armR'), armL: calm('armL'), legR: calm('legR'), legL: calm('legL') };
 }
 
 /** Plays a script. The keys are worked out the first time the exercise is shown. */
 export function playScript(make: () => Script): ExerciseEvaluator {
   let player: Player | undefined;
-  return ({ cycle01, eq }) => frameOf((player ??= prepare(make())), cycle01, eq);
+  return ({ cycle01, eq }) => {
+    if (!player) {
+      player = prepare(make());
+      if (!player.script.hold) player.turns = findTurns(player);
+    }
+    return frameOf(player, cycle01, eq);
+  };
 }

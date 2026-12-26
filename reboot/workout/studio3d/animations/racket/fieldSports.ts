@@ -607,8 +607,8 @@ const soccer = {
         y: 0.79,
         hip: -20,
         chest: 6,
-        L: plant(-0.14, 0.16, -20),
-        R: plant(0.1, 0.44, -70, 0, 0.06),
+        L: plant(-0.18, 0.22, -20),
+        R: plant(0.18, 0.44, -56, 0, 0.06),
         l: aim(-70, -10, 0.95),
         p: 0,
         d: 0.24,
@@ -620,8 +620,8 @@ const soccer = {
         y: 0.8,
         hip: -36,
         chest: -16,
-        L: plant(-0.14, 0.16, -40, 8),
-        R: plant(0.1, 0.06, -90, 6, 0.05),
+        L: plant(-0.18, 0.22, -40, 8),
+        R: plant(0.15, 0.0, -78, 6, 0.05),
         l: aim(-84, -14, 0.95),
         p: 1,
         d: 0.16,
@@ -634,8 +634,8 @@ const soccer = {
         hip: -50,
         chest: -40,
         lean: 14,
-        L: plant(-0.14, 0.16, -60, 14),
-        R: plant(-0.16, -0.12, -100, 10, 0.04),
+        L: plant(-0.18, 0.22, -60, 14),
+        R: plant(-0.16, -0.18, -100, 10, 0.04),
         l: aim(-100, -20, 0.95),
         r: aim(30, -30, 0.9),
         p: 1,
@@ -822,25 +822,25 @@ const soccer = {
         {
           ...prone,
           ...press,
-          y: 0.36,
+          y: 0.44,
           z: -0.12,
           lean: 72,
           arch: 0,
-          L: plant(-0.12, -0.86, 0, 56),
-          R: plant(0.12, -0.86, 0, 56),
+          L: plant(-0.14, -0.86, 0, 56),
+          R: plant(0.14, -0.86, 0, 56),
           p: 2,
           d: 0.18,
         },
         {
           ...prone,
           ...press,
-          y: 0.44,
+          y: 0.54,
           z: -0.08,
-          lean: 74,
+          lean: 68,
           arch: 0,
           hip: 14,
-          L: plant(-0.04, 0.0, 14, 20, 0.06),
-          R: plant(0.04, -0.6, 60, 40),
+          L: plant(-0.06, -0.02, 8, 20, 0.05),
+          R: plant(0.14, -0.62, 60, 40),
           p: 2,
           d: 0.26,
         },
@@ -980,8 +980,9 @@ const throwing = {
         R: leg([170, -44], [176, -30], 'pointed'),
       },
     ),
-  crowHop: () =>
-    roundTrip(
+  crowHop: () => ({
+    quickest: 0.069,
+    ...roundTrip(
       {
         x: 0,
         z: -0.84,
@@ -1016,6 +1017,7 @@ const throwing = {
       { ...followKey(-0.2), p: 3, d: 0.26 },
       { ...followKey(-0.2), p: 3, d: 0.3, y: 0.8, lean: 34 },
     ),
+  }),
   catcherPop: () => {
     const crouch: Patch = {
       x: 0,
@@ -1128,8 +1130,9 @@ const RUN_R: Pick<Patch, 'r' | 'l'> = { l: aim(4, -12, 0.74), r: aim(172, -42, 0
 const RUN_L: Pick<Patch, 'r' | 'l'> = { r: aim(-4, -12, 0.74), l: aim(-172, -42, 0.74) };
 const hurdling = {
   /** The right leg goes over the bar while the left walks beside it. */
-  leadLeg: () =>
-    withProps(
+  leadLeg: () => ({
+    swing: 0.022,
+    ...withProps(
       roundTrip(
         {
           z: -0.62,
@@ -1208,9 +1211,11 @@ const hurdling = {
       turf,
       hurdles([0.3, 0, 0]),
     ),
+  }),
   /** The left foot is already past the bar; the right thigh whips over it out to the side. */
-  trailLeg: () =>
-    withProps(
+  trailLeg: () => ({
+    swing: 0.022,
+    ...withProps(
       roundTrip(
         {
           x: -0.08,
@@ -1293,6 +1298,7 @@ const hurdling = {
       turf,
       hurdles([0.24, 0, 0]),
     ),
+  }),
 } satisfies Record<string, () => Script>;
 
 // ---------------------------------------------------------------------------

@@ -253,7 +253,7 @@ export class Drill {
         hip: 66 * s,
         chest: 34 * s,
         [near]: plant(from.x + s * 0.26, from.z - 0.02, 62 * s, 36),
-        [far]: spot(0.84, 0.17, 58 * s),
+        [far]: spot(0.84, 0.22, 58 * s),
       },
       {
         ...base,

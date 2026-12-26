@@ -2239,7 +2239,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     ],
     focusY: 0.92,
     cameraRadius: 4.2,
-    motion: { family: 'racket_athletic_pro', drill: 'coilHold' },
+    motion: { family: 'racket_athletic_pro', drill: 'forehandCoilHold' },
   },
   {
     id: 'racket_pro_tn_open_forehand_windshield_wiper_shadow',

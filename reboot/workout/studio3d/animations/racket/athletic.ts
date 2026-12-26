@@ -116,15 +116,15 @@ const cuts = {
           chest: -16,
           lean: 18,
           look: [-20, -28],
-          L: plant(-0.14, 0.2, -24, 8),
-          R: plant(0.12, 0.4, -72, 0, 0.05),
+          L: plant(-0.2, 0.18, -22, 8),
+          R: plant(0.16, 0.42, -56, 0, 0.05),
           l: aim(-90, -10, 0.9),
           r: aim(30, -30, 0.86),
         }),
       )
       .to({ x: -0.05, z: 0.1 })
-      .run(-0.7, 0.15, { p: 3, n: 3, d: 0.18, lead: 'R' })
-      .done([cones([0.15, 0.62])]),
+      .run(-0.7, 0.15, { p: 3, n: 3, d: 0.18, lead: 'L', width: 0.15 })
+      .done([cones([0.15, 0.62])], { quickest: 0.066 }),
   soccerOutside: () =>
     drill()
       .to({ z: -0.4 })
@@ -405,7 +405,7 @@ const turnaround = (p: readonly [Phase, Phase, Phase, Phase], o: TurnOptions = {
         d: 0.22 * by,
         y: 0.64,
         lean: 6,
-        L: plant(0.02, 0.22, -40),
+        L: plant(-0.08, 0.22, -32),
         R: plant(0.18, -0.26, 0, 42),
       }),
     )
@@ -700,8 +700,11 @@ const bounds = {
       ),
     };
   },
-  coneBound: () => boundRight([GATE(0.62)], { span: 0.62, high: 0.94, hold: 2 }),
-  boundStick: () => boundRight([], { hold: 3 }),
+  coneBound: () => ({
+    ...boundRight([GATE(0.62)], { span: 0.62, high: 0.94, hold: 2 }),
+    swing: 0.022,
+  }),
+  boundStick: () => ({ ...boundRight([], { hold: 3 }), swing: 0.022 }),
   wideBound: () =>
     boundRight([GATE(0.86)], { span: 1.06, high: 1.02, hold: 0.7, deep: 0.57, back: 0.24 }),
   landingHold: () => still([], catchOn(0, 0, 1, { x: -0.07, y: 0.6, side: -14 })),
@@ -749,10 +752,10 @@ const bounds = {
           d: 0.4,
           x: 0.14,
           y: 0.72,
-          hip: 40,
+          hip: 30,
           chest: 10,
-          R: plant(0.3, 0.08, 50, 16),
-          L: plant(0.02, 0.44, 40),
+          R: plant(0.3, 0.08, 42, 16),
+          L: plant(-0.04, 0.38, 28),
         }),
       )
       .done([cones([0.65, 0.35], [-0.65, 0.35])]),

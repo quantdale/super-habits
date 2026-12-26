@@ -2305,15 +2305,37 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     elbowL: [-0.53, 0, 0],
     elbowR: [0.53, 0, 0],
   },
+  cone_two_cone_crossover_shuttle: {
+    kneeL: [0.3, 0, 0],
+  },
+  cone_single_leg_plant_cut: {
+    kneeL: [0.6, 0, -0.15],
+    kneeR: [-0.6, 0, -0.6],
+    footL: [0.06, 0, 0],
+  },
+  cone_illinois_agility_weave: {
+    kneeR: [0, 0.15, 0],
+    footR: [0.038, 0, 0],
+  },
+  cone_crossover_to_sprint_break: {
+    footR: [0.031, 0, 0],
+  },
   med_ball_squat_to_press_throw: {
     chest: [0, 0, -0.09],
     head: [0, 0, -0.03],
     pelvis: [0, 0, -0.053],
   },
+  depth_jump_to_box_jump: {
+    kneeL: [0, 0, 0.08],
+    kneeR: [0, 0, 0.23],
+  },
   sandbag_clean_to_shoulder: {
     pelvis: [0, 0.015, -0.023],
     elbowL: [0, 0.45, 0.6],
     elbowR: [0, 0.45, 0.6],
+  },
+  bjj_reverse_shrimp_drill: {
+    chest: [0, -0.03, 0],
   },
   rowing_machine_500m_pace_drive: {
     pelvis: [0, 0.038, 0],
@@ -2947,11 +2969,8 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     kneeR: [-0.3, -0.3, 0],
   },
   wrestling_sit_out_hip_heist_turn: {
-    kneeL: [0, -0.45, 0],
-    kneeR: [0, -0.38, 0],
-  },
-  soccer_cruyff_turn_footwork: {
-    footR: [-0.03, 0, 0],
+    kneeL: [0, -0.38, 0],
+    footR: [-0.007, 0, -0.023],
   },
   baseball_med_ball_shotput_hip_fire: {
     chest: [0, 0.007, -0.068],
@@ -3053,9 +3072,6 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     kneeL: [0.23, 0, 0],
     kneeR: [-0.23, 0, 0],
   },
-  tennis_down_the_line_backhand_transfer: {
-    elbowL: [0, 0.6, -0.3],
-  },
   rugby_bronco_turn_shuttle_deceleration_cut: {
     kneeR: [0, 0, 0.23],
   },
@@ -3075,8 +3091,7 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     chest: [0, -0.002, 0],
   },
   racket_pro_tn_mogul_banded_corner_brake_pushoff: {
-    pelvis: [-0.03, 0, -0.007],
-    chest: [-0.03, 0.007, 0.015],
+    pelvis: [0, -0.008, 0],
   },
   racket_pro_tn_alley_505_hardcourt_brake_crossover: {
     kneeL: [0, 0, -0.3],
@@ -3092,27 +3107,5 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   ath_racket_rot_split_stance_cable_d_ground_to_hand_lift: {
     pelvis: [0, 0, 0.045],
     chest: [0, 0, 0.015],
-  },
-  cone_two_cone_crossover_shuttle: {
-    kneeL: [0.3, 0, 0],
-  },
-  cone_single_leg_plant_cut: {
-    kneeL: [0.6, 0, -0.15],
-    kneeR: [-0.6, 0, -0.6],
-    footL: [0.06, 0, 0],
-  },
-  cone_illinois_agility_weave: {
-    kneeR: [0, 0.15, 0],
-    footR: [0.038, 0, 0],
-  },
-  cone_crossover_to_sprint_break: {
-    footR: [0.031, 0, 0],
-  },
-  depth_jump_to_box_jump: {
-    kneeL: [0, 0, 0.08],
-    kneeR: [0, 0, 0.23],
-  },
-  bjj_reverse_shrimp_drill: {
-    chest: [0, -0.03, 0],
   },
 };

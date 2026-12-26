@@ -83,7 +83,7 @@ const forehands = {
       .play(...forehand({ p: [1, 2, 3], high: 30, hop: 0.12, finish: 'long' }))
       .ready({ d: 0.36 })
       .done(COURT),
-  coilHold: () => still(COURT, { ...forehand({ coil: 1.04 })[0], y: 0.64 }),
+  forehandCoilHold: () => still(COURT, { ...forehand({ coil: 1.04 })[0], y: 0.64 }),
   wiperShadow: () =>
     drill()
       .play(...rephase(forehand({ slow: 1.45 }), [0, 1, 2, 2, 2]))
@@ -122,7 +122,7 @@ const forehands = {
       .split(0)
       .play(f[0], { ...f[0], d: 0.34 }, ...f.slice(1), { ...f[4], d: 0.5 })
       .ready({ d: 0.36 })
-      .done(COURT);
+      .done(COURT, { quickest: 0.066 });
   },
   approachHop: () =>
     drill()
@@ -131,7 +131,7 @@ const forehands = {
       .play(...forehand({ stance: 'semi', hop: 0.1, p: [1, 2, 2] }))
       .run(0, 0.95, { p: 3, n: 1 })
       .split(3)
-      .done([RACKET, courtLines({ z: 0.35 })]),
+      .done([RACKET, courtLines({ z: 0.35 })], { quickest: 0.066 }),
   contactHold: () => still(COURT, forehand({ stance: 'semi' })[2]),
   stepIn: () =>
     drill()
@@ -149,7 +149,7 @@ const forehands = {
         ),
       )
       .crossover(0.2, 0, { p: 3 })
-      .done(COURT),
+      .done(COURT, { quickest: 0.069 }),
   insideInRip: () => {
     const f = rephase(forehand({ stance: 'closed', slow: 0.95 }), [0, 1, 2, 2, 2]);
     return drill()
@@ -205,7 +205,7 @@ const mogul = {
         ),
       )
       .crossover(-0.4, 0, { p: 3, d: 0.22 })
-      .done(COURT),
+      .done(COURT, { quickest: 0.066 }),
   coneBrake: () =>
     drill(EMPTY_READY)
       .ready({ d: 0.24 })
@@ -220,7 +220,7 @@ const mogul = {
       .run(0.45, 0, { p: 0, lead: 'R', n: 2 })
       .play(...rephase(forehand({ stance: 'wide', finish: 'lasso', slow: 1.1 }), [1, 2, 2, 2, 2]))
       .crossover(-0.35, 0, { p: 3, d: 0.34 })
-      .done([RACKET, postBand([1.75, 0.85, -0.35], 'waist')]),
+      .done([RACKET, postBand([1.75, 0.85, -0.35], 'waist')], { quickest: 0.07 }),
 } satisfies Record<string, () => Script>;
 
 const backhands = {
@@ -267,11 +267,22 @@ const backhands = {
       )
       .ready({ d: 0.4 })
       .done(COURT),
-  downTheLine: () =>
-    drill()
-      .play(...rephase(twoHandBackhand({ target: 14, slow: 1.1, high: 6 }), [0, 1, 2, 2, 2]))
+  downTheLine: () => {
+    const bh = rephase(twoHandBackhand({ target: 14, slow: 1.1, high: 6 }), [0, 1, 2, 2, 2]);
+    const finish = bh[bh.length - 1];
+    bh[bh.length - 1] = {
+      ...finish,
+      r: chest(0.12, 0.16, 0.33),
+      rk: [
+        [0.44, 0.56, -0.7],
+        [0.6, 0.2, 0.7],
+      ],
+    };
+    return drill()
+      .play(...bh)
       .ready({ d: 0.45 })
-      .done(COURT),
+      .done(COURT);
+  },
   braceHold: () => still(COURT, twoHandBackhand()[2]),
   splitStepIn: () =>
     drill()
@@ -385,7 +396,7 @@ const serves = {
           l: k.l!.kind === 'shaft' ? chest(-0.18, -0.12, 0.3) : k.l,
         })),
       )
-      .done([postBand([1.0, 0.16, -0.95], 'r')]);
+      .done([postBand([1.1, 0.16, -0.35], 'r')]);
   },
 } satisfies Record<string, () => Script>;
 
@@ -643,7 +654,7 @@ const footwork = {
       .play({ ...forehandVolley({ low: true })[1], p: 1, d: 0.28 })
       .run(-0.35, -0.4, { p: 2, n: 3, face: 0, d: 0.21 })
       .play({ ...twoHandBackhand({ stance: 'open', y: 0.6 })[0], p: 3, d: 0.3 })
-      .done([RACKET]),
+      .done([RACKET], { quickest: 0.05 }),
   compass: () =>
     drill(EMPTY_READY)
       .play(EMPTY(0, { R: plant(0.29, 0, 12, 10), L: plant(-0.29, 0, -12, 10), y: 0.7 }))

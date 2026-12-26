@@ -440,6 +440,7 @@ const cossacks = {
     return drill()
       .play(low(0, { d: 0.4 }))
       .play({ ...c[0], p: 1, d: 0.55 }, ...c.slice(1))
+      .play(low(3, { d: 0.36, x: 0.06, y: 0.7, L: plant(-0.34, 0, -10), R: plant(0.4, 0, 14, 16) }))
       .shuffle(-0.1, 0, { p: 3, n: 1, d: 0.26 })
       .done([PADDLE, courtLines({ z: 0.34 }, { x: 0.86, z: -0.75, yaw: 90 })]);
   },
@@ -606,7 +607,7 @@ const transition = {
       .play(low(1, { ...SHIELD, d: 0.2 }))
       .run(0, 0.05, { p: 2, n: 2, d: 0.22, more: SHIELD })
       .split(3, SHIELD)
-      .done(AT_NET),
+      .done(AT_NET, { quickest: 0.072 }),
   driveCrash: () =>
     drill()
       .to(START_BACK)
@@ -790,6 +791,7 @@ const lobs = {
       .run(0.45, 0.45, { p: 0, n: 3, d: 0.19 })
       .shuffle(-0.45, 0.45, { p: 1, n: 3, d: 0.18 })
       .run(-0.45, -0.45, { p: 2, n: 3, d: 0.21, face: 60, more: { look: [-50, 24] } })
+      .ready({ p: 2, d: 0.24 })
       .shuffle(0.3, -0.45, { p: 3, n: 3, d: 0.18 })
       .done([PADDLE, cones([0.95, 0.75], [-0.95, 0.75], [-0.95, -0.75], [0.95, -0.75])]),
 };

@@ -271,6 +271,7 @@ const rearFront = (up: number, style: Snap): Patch[] => [
     lean: -5,
     L: plant(-0.14, 0.24, -20),
     R: leg([2, 30], [0, -74], 'flexed'),
+    r: chest(0.26, -0.12, 0.26),
   }),
 ];
 const leadFront = (up: number): Patch[] => [
@@ -720,11 +721,11 @@ const MOVES = {
           chest: 196,
           L: plant(0.12, 0.24, 170, 30),
           R: plant(-0.14, 0, 170, 30),
-          r: joints(300, -14, 170, 20),
+          r: joints(300, -14, 140, 14),
           l: chest(-0.1, 0.09, 0.2),
         }),
         from({
-          d: 0.16,
+          d: 0.2,
           x: 0.02,
           z: 0.32,
           y: 0.82,
