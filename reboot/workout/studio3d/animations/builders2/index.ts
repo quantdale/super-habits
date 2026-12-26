@@ -7,12 +7,6 @@ import {
   type MotionBuilderSpec,
 } from '@/reboot/workout/studio3d/animations/builders';
 import {
-  buildOldMotionEvaluator,
-  oldArchetypeFor,
-  oldLoopSecondsFor,
-  type OldMotionSpec,
-} from '@/reboot/workout/studio3d/animations/buildersOld';
-import {
   createYogaPilatesEvaluator,
   type YogaPilatesSpec,
 } from '@/reboot/workout/studio3d/animations/builders2/yogaPilatesMotion';
@@ -31,11 +25,8 @@ import {
   type RehabPrimalSpec,
 } from '@/reboot/workout/studio3d/animations/builders2/rehabPrimalAccessibleMotion';
 
-const isOld = (spec: MotionBuilderSpec2): spec is OldMotionSpec => spec.family.startsWith('old_');
-
 export type MotionBuilderSpec2 =
   | MotionBuilderSpec
-  | OldMotionSpec
   | ({ family: 'yoga_pilates'; archetype?: TempoArchetype; loopSec?: number } & YogaPilatesSpec)
   | ({ family: 'combat_sports'; archetype?: TempoArchetype; loopSec?: number } & CombatSportsSpec)
   | ({
@@ -46,7 +37,6 @@ export type MotionBuilderSpec2 =
   | ({ family: 'rehab_primal'; archetype?: TempoArchetype; loopSec?: number } & RehabPrimalSpec);
 
 export function buildMotionEvaluator2(spec: MotionBuilderSpec2): ExerciseEvaluator {
-  if (isOld(spec)) return buildOldMotionEvaluator(spec);
   switch (spec.family) {
     case 'yoga_pilates':
       return createYogaPilatesEvaluator(spec);
@@ -62,7 +52,6 @@ export function buildMotionEvaluator2(spec: MotionBuilderSpec2): ExerciseEvaluat
 }
 
 export function defaultArchetypeFor2(spec: MotionBuilderSpec2): TempoArchetype {
-  if (isOld(spec)) return oldArchetypeFor(spec);
   if (spec.archetype) return spec.archetype;
   switch (spec.family) {
     case 'yoga_pilates':
@@ -79,7 +68,6 @@ export function defaultArchetypeFor2(spec: MotionBuilderSpec2): TempoArchetype {
 }
 
 export function defaultLoopSecondsFor2(spec: MotionBuilderSpec2): number | undefined {
-  if (isOld(spec)) return oldLoopSecondsFor(spec);
   if (spec.loopSec !== undefined) return spec.loopSec;
   switch (spec.family) {
     case 'yoga_pilates':
