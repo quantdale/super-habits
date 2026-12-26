@@ -1153,6 +1153,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'postpartum_knee_fallout',
+      style: 'reclined_butterfly',
       isHold: true,
       variant: 0,
       rom: 0.9,
@@ -1729,6 +1730,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'lsvt_big_floor_to_sky',
+      style: 'yin_squat_dangle',
       isHold: false,
       variant: 0,
       rom: 0.68,
@@ -2896,6 +2898,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'animal_crab_reach',
+      style: 'upward_plank',
       isHold: true,
       rom: 0.9,
     },
@@ -6190,7 +6193,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     isHold: true,
     tags: ['prop yoga', 'yoga strap', 'iyengar', 'ustrasana', 'sacral width'],
     description:
-      'Iyengar sacroiliac-saving Ustrasana buckling a hip-width yoga strap snugly around the mid-thighs so pressing outward against the belt prevents gluteal pinching of the sacrum.',
+      'Iyengar sacroiliac-saving Ustrasana buckling a hip-width yoga strap snugly around the mid-thighs so pressing outward against the belt keeps the pelvis broad and evenly aligned.',
     formCues: [
       'Buckle a yoga strap at exact hip-width around your mid-thighs and kneel tall with tucked or flat toes.',
       'Press your outer thighs lightly outward into the belt while rolling inner thighs subtly backward to keep the sacrum broad.',
@@ -6208,6 +6211,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'band_joint_distraction',
+      style: 'camel_thigh_strap',
       isHold: true,
       variant: 1,
       rom: 0.85,
@@ -6295,6 +6299,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'schroth_axial_wall_traction',
+      style: 'wall_puppy_melt',
       isHold: true,
       variant: 0,
       rom: 0.95,
@@ -6603,6 +6608,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'rehab_restorative',
+      style: 'wall_figure_four',
       isHold: true,
       rom: 0.9,
     },
@@ -7420,6 +7426,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'schroth_axial_wall_traction',
+      style: 'wall_pelvic_clock',
       isHold: false,
       variant: 0,
       rom: 0.55,
@@ -7461,6 +7468,8 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'rehab_ankle_foot',
+      style: 'ankle_pumps',
+      variant: 1,
       isHold: false,
       rom: 0.85,
     },
@@ -7894,6 +7903,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'postpartum_supine_heel_slide',
+      style: 'morning_yawn_hug',
       isHold: false,
       variant: 0,
       rom: 0.85,

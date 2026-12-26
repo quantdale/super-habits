@@ -2290,7 +2290,12 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Ginga Tilt', 'Palm Plant', 'Hip Float', 'Soft Land'],
     focusY: 0.72,
     cameraRadius: 4.6,
-    motion: { family: 'rehab_primal', kind: 'animal_side_kickthrough', loopSec: 2.3 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'animal_side_kickthrough',
+      style: 'capoeira_au',
+      loopSec: 2.3,
+    },
   },
 
   // =========================================================================
@@ -4481,7 +4486,12 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Reach Plant', 'Hip Drive', 'Knee Tuck', 'Palm Push'],
     focusY: 0.66,
     cameraRadius: 4.5,
-    motion: { family: 'rehab_primal', kind: 'animal_loaded_beast', loopSec: 2.0 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'animal_loaded_beast',
+      style: 'kong_prep',
+      loopSec: 2.0,
+    },
   },
   {
     id: 'parkour_soft_roll_landing_prep',
@@ -6660,7 +6670,13 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Drive Knee L', 'Soft Plant', 'Drive Knee R', 'Soft Plant'],
     focusY: 0.96,
     cameraRadius: 4.3,
-    motion: { family: 'rehab_primal', kind: 'accessible_standing', variant: 0, loopSec: 1.6 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'accessible_standing',
+      style: 'standing_march',
+      variant: 0,
+      loopSec: 1.6,
+    },
   },
   {
     id: 'low_impact_lateral_step_touch_reach',
@@ -6688,7 +6704,13 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Step Left', 'Reach Up', 'Step Right', 'Reach Up'],
     focusY: 0.96,
     cameraRadius: 4.5,
-    motion: { family: 'rehab_primal', kind: 'accessible_standing', variant: 1, loopSec: 1.9 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'accessible_standing',
+      style: 'lateral_step_reach',
+      variant: 1,
+      loopSec: 1.9,
+    },
   },
   {
     id: 'low_impact_shadow_boxing_in_place',
@@ -6758,6 +6780,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'accessible_standing',
+      style: 'lateral_step_reach',
       equip: 'dumbbells',
       variant: 1,
       loopSec: 2.0,
@@ -6789,7 +6812,13 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Tall Seat', 'Punch L', 'Retract', 'Punch R'],
     focusY: 0.72,
     cameraRadius: 4.2,
-    motion: { family: 'rehab_primal', kind: 'chair_upper', variant: 1, loopSec: 1.4 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'chair_upper',
+      style: 'speed_punch',
+      variant: 1,
+      loopSec: 1.4,
+    },
   },
   {
     id: 'chair_cardio_seated_high_knee_march',
@@ -6817,7 +6846,13 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Lift Knee L', 'Touch Down', 'Lift Knee R', 'Touch Down'],
     focusY: 0.72,
     cameraRadius: 4.2,
-    motion: { family: 'rehab_primal', kind: 'chair_lower', variant: 0, loopSec: 1.5 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'chair_lower',
+      style: 'seated_march',
+      variant: 0,
+      loopSec: 1.5,
+    },
   },
   {
     id: 'chair_cardio_seated_rotational_cross_punch',
@@ -6845,7 +6880,13 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Guard', 'Cross Punch L', 'Center', 'Cross Punch R'],
     focusY: 0.72,
     cameraRadius: 4.2,
-    motion: { family: 'rehab_primal', kind: 'chair_upper', variant: 2, loopSec: 1.6 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'chair_upper',
+      style: 'cross_punch',
+      variant: 2,
+      loopSec: 1.6,
+    },
   },
   {
     id: 'chair_cardio_banded_speed_rows',
@@ -6876,6 +6917,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'chair_upper',
+      style: 'band_row',
       equip: 'band_mid',
       variant: 1,
       loopSec: 1.6,

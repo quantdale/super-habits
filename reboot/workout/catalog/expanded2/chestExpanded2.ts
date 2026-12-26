@@ -3796,6 +3796,7 @@ export const CHEST_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'rehab_scapular',
+      style: 'wall_pushup_plus',
       equip: 'none',
       rom: 0.85,
       archetype: 'mobility_flow',
@@ -3974,7 +3975,7 @@ export const CHEST_EXPANDED2_SPECS = [
     formCues: [
       'Place both outer forearms vertically on the wall at shoulder width with slight forward lean',
       'Press gently into the wall to engage the serratus and keep the lower back neutral',
-      'Slide forearms smoothly upward into a pain-free Y without letting ribs flare outward',
+      'Slide forearms smoothly upward into a comfortable Y without letting ribs flare outward',
     ],
     breathingCue:
       'Exhale steadily while sliding upward; inhale slowly as forearms glide back down.',
@@ -3983,6 +3984,7 @@ export const CHEST_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'rehab_scapular',
+      style: 'wall_forearm_slide',
       equip: 'none',
       rom: 0.96,
       archetype: 'mobility_flow',
@@ -4074,6 +4076,7 @@ export const CHEST_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'rehab_scapular',
+      style: 'wall_pushup_plus',
       equip: 'none',
       rom: 0.85,
       archetype: 'mobility_flow',
@@ -4105,6 +4108,7 @@ export const CHEST_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'chair_upper',
+      style: 'chest_press',
       equip: 'band_mid',
       variant: 1,
       rom: 0.9,
@@ -4136,6 +4140,7 @@ export const CHEST_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'chair_upper',
+      style: 'chest_fly',
       equip: 'band_mid',
       variant: 0,
       rom: 0.9,
@@ -4167,6 +4172,7 @@ export const CHEST_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'chair_upper',
+      style: 'svend_press',
       equip: 'band_hands',
       variant: 1,
       rom: 0.86,
@@ -4199,6 +4205,7 @@ export const CHEST_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'chair_upper',
+      style: 'svend_press',
       equip: 'none',
       isHold: true,
       variant: 1,
@@ -4231,6 +4238,7 @@ export const CHEST_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'chair_upper',
+      style: 'chest_press',
       equip: 'dumbbells',
       variant: 1,
       rom: 0.85,
@@ -4263,6 +4271,7 @@ export const CHEST_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'chair_upper',
+      style: 'chest_press',
       equip: 'medicine_ball',
       variant: 1,
       rom: 0.88,

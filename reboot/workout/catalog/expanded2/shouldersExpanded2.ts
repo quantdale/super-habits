@@ -3155,7 +3155,7 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     tempo: '2-1-3-0',
     tags: ['supraspinatus', 'full-can', 'seated-rehab', 'impingement-safe'],
     description:
-      'Seated full-can scaption eliminating lower-body momentum for strict supraspinatus and anterior-medial deltoid rehabilitation.',
+      'Seated full-can scaption eliminating lower-body momentum for strict supraspinatus and anterior-medial deltoid strength work.',
     formCues: [
       'Sit upright near the front edge of a bench or chair with feet flat and ribcage stacked.',
       'Hold light weights thumbs-up and raise along a 30-degree forward V-angle to shoulder level.',
@@ -3169,6 +3169,7 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'chair_upper',
+      style: 'scaption_y_raise',
       equip: 'dumbbells',
       variant: 1,
       rom: 0.85,
@@ -3423,6 +3424,7 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'rehab_scapular',
+      style: 'wall_clock',
       equip: 'none',
       rom: 0.82,
     },
@@ -3459,6 +3461,7 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'rehab_scapular',
+      style: 'wall_clock',
       equip: 'band_hands',
       rom: 0.88,
     },
@@ -3521,7 +3524,7 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     tempo: '3-1-3-0',
     tags: ['floor-angel', 'overhead-mobility', 'posture-rehab', 'gentle'],
     description:
-      'Gravity-assisted supine shoulder angel sliding forearms smoothly along the floor to open tight pecs and restore pain-free overhead tracking.',
+      'Gravity-assisted supine shoulder angel sliding forearms smoothly along the floor to open tight pecs and restore comfortable overhead tracking.',
     formCues: [
       'Lie with knees bent, lower back resting gently neutral, and backs of hands touching the floor.',
       'Glide your arms smoothly overhead into a wide Y only as far as ribs and wrists stay calm.',
@@ -3536,6 +3539,7 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'rehab_scapular',
+      style: 'floor_back_angel',
       equip: 'none',
       rom: 0.9,
     },
@@ -3685,7 +3689,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'rehab_scapular',
+      style: 'wall_ball_wash',
       equip: 'medicine_ball',
+      variant: 1,
       rom: 0.72,
     },
   },
@@ -3724,7 +3730,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'rehab_scapular',
+      style: 'wall_ball_wash',
       equip: 'medicine_ball',
+      variant: 1,
       isHold: true,
       rom: 0.65,
     },
@@ -5004,6 +5012,7 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'chair_upper',
+      style: 'scaption_y_raise',
       equip: 'crossover',
       variant: 1,
       rom: 0.96,
@@ -5393,7 +5402,7 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     formCues: [
       'Sit tall near the front half of a sturdy chair with both feet planted flat and hips relaxed.',
       'Sweep both arms smoothly forward and overhead as high as comfortable with palms facing inward.',
-      'Pause softly at your tallest pain-free reach, then glide both arms slowly down to your sides.',
+      'Pause softly at your tallest comfortable reach, then glide both arms slowly down to your sides.',
     ],
     breathingCue:
       'Inhale gently lifting both arms overhead; exhale floating arms smoothly back down.',
@@ -5405,6 +5414,7 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'chair_upper',
+      style: 'overhead_press',
       equip: 'none',
       variant: 0,
       rom: 0.94,
@@ -5484,6 +5494,7 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'chair_upper',
+      style: 'overhead_press',
       equip: 'band_floor',
       variant: 0,
       rom: 0.94,
@@ -5522,6 +5533,7 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'chair_upper',
+      style: 'pull_apart',
       equip: 'band_hands',
       variant: 0,
       rom: 0.85,
@@ -5559,6 +5571,7 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'chair_upper',
+      style: 'diagonal_reach',
       equip: 'band_floor',
       variant: 2,
       rom: 0.88,
@@ -5582,7 +5595,7 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     tempo: '3-2-3-0',
     tags: ['chair-workout', 'accessible', 'dowel-mobility', 'overhead-flexion'],
     description:
-      'Symmetrical chair-seated dowel overhead lift using a light stick or broom handle to gently expand pain-free overhead shoulder flexion.',
+      'Symmetrical chair-seated dowel overhead lift using a light stick or broom handle to gently expand comfortable overhead shoulder flexion.',
     formCues: [
       'Sit upright holding a light dowel slightly wider than shoulder-width resting across your thighs.',
       'Keep elbows gently straight and raise the dowel smoothly overhead to your comfortable top range.',
@@ -5596,6 +5609,7 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'chair_upper',
+      style: 'overhead_press',
       equip: 'dowel',
       variant: 0,
       rom: 0.94,
@@ -5633,6 +5647,7 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'chair_upper',
+      style: 'overhead_press',
       equip: 'dumbbells',
       variant: 0,
       rom: 0.9,
@@ -5672,6 +5687,7 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'chair_upper',
+      style: 'torso_twist',
       equip: 'none',
       variant: 2,
       rom: 0.88,

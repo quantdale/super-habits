@@ -4230,6 +4230,7 @@ export const BACK_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'chair_upper',
+      style: 'band_row',
       equip: 'band_floor',
       variant: 0,
     },
@@ -4262,6 +4263,7 @@ export const BACK_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'chair_upper',
+      style: 'band_row',
       equip: 'band_mid',
       variant: 1,
     },
@@ -4294,6 +4296,7 @@ export const BACK_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'chair_upper',
+      style: 'band_row_high',
       equip: 'band_high',
       variant: 0,
     },
@@ -4392,6 +4395,7 @@ export const BACK_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'chair_upper',
+      style: 'band_row',
       equip: 'band_mid',
       variant: 1,
     },
@@ -4410,7 +4414,7 @@ export const BACK_EXPANDED2_SPECS = [
     tempo: '2-1-2-3',
     tags: ['chair', 'desk-break', 'scapular', 'posture', 'rehab'],
     description:
-      'Zero-equipment chair-seated postural reset drawing shoulder blades smoothly down and together to relieve upper-back stiffness from prolonged sitting.',
+      'Zero-equipment chair-seated postural reset drawing shoulder blades smoothly down and together to counter upper-back tightness from prolonged sitting.',
     formCues: [
       'Sit tall with feet grounded flat, arms relaxed at your sides, and thumbs rotated gently outward.',
       'Glide shoulder blades down and back as if tucking them softly into your back pockets.',
@@ -4424,6 +4428,7 @@ export const BACK_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'chair_upper',
+      style: 'scap_retraction',
       equip: 'none',
       variant: 0,
       rom: 0.55,
@@ -4458,6 +4463,7 @@ export const BACK_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'chair_upper',
+      style: 'scap_depression',
       equip: 'none',
       variant: 0,
       rom: 0.4,
@@ -4492,6 +4498,7 @@ export const BACK_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'chair_upper',
+      style: 'pull_apart',
       equip: 'band_hands',
       variant: 1,
     },
@@ -4524,6 +4531,7 @@ export const BACK_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'chair_upper',
+      style: 'overhead_lat_pull',
       equip: 'band_hands',
       variant: 0,
     },
@@ -4542,7 +4550,7 @@ export const BACK_EXPANDED2_SPECS = [
     tempo: '2-1-2-2',
     tags: ['chair', 'rehab', 'rotator-cuff', 'bands', 'posture'],
     description:
-      'Clinical chair-seated banded W-pull pairing external shoulder rotation with gentle elbow retraction to relieve desk-related shoulder rounding.',
+      'Clinical chair-seated banded W-pull pairing external shoulder rotation with gentle elbow retraction to counter desk-related shoulder rounding.',
     formCues: [
       'Hold a light band palms-up with bent elbows positioned comfortably beside your ribs.',
       'Rotate wrists outward while drawing elbows softly back to form a crisp seated W.',
@@ -4556,6 +4564,7 @@ export const BACK_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'chair_upper',
+      style: 'w_retraction',
       equip: 'band_hands',
       variant: 1,
       rom: 0.72,
@@ -4590,6 +4599,7 @@ export const BACK_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'chair_upper',
+      style: 'pull_apart',
       equip: 'dowel',
       variant: 1,
       rom: 0.45,
@@ -4625,6 +4635,7 @@ export const BACK_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'chair_upper',
+      style: 'rotational_row',
       equip: 'band_mid',
       variant: 2,
     },
@@ -4658,6 +4669,7 @@ export const BACK_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'rehab_scapular',
+      style: 'wall_back_slide',
       equip: 'none',
       rom: 0.9,
     },
@@ -4690,6 +4702,7 @@ export const BACK_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'rehab_scapular',
+      style: 'wall_back_slide',
       equip: 'band_hands',
       rom: 0.9,
     },
@@ -4722,6 +4735,7 @@ export const BACK_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'rehab_scapular',
+      style: 'wall_back_slide',
       equip: 'none',
       rom: 1.0,
     },
@@ -4754,6 +4768,7 @@ export const BACK_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'rehab_scapular',
+      style: 'wall_forearm_slide',
       equip: 'none',
       rom: 0.92,
     },

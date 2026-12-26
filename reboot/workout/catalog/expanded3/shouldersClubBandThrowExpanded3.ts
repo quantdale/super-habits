@@ -710,6 +710,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'chair_upper',
+      style: 'diagonal_reach',
       equip: 'band_floor',
       variant: 0,
       rom: 0.9,
@@ -892,7 +893,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     unilateral: true,
     tags: ['codman-pendulum', 'sagittal-glide', 'frozen-shoulder', 'post-op', 'rehab'],
     description:
-      'Linear front-to-back Codman pendulum driven by forward-and-back weight shifts between staggered feet to encourage pain-free sagittal capsular oscillation.',
+      'Linear front-to-back Codman pendulum driven by forward-and-back weight shifts between staggered feet to encourage comfortable sagittal capsular oscillation.',
     formCues: [
       'Take a long front-to-back split stance and hinge forward ninety degrees braced on your front knee.',
       'Shift weight rhythmically from rear foot to front foot while the suspended arm hangs completely limp.',
@@ -912,6 +913,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'frozen_shoulder_pendulum',
+      style: 'pendulum_sagittal',
       variant: 0,
       equip: 'none',
       rom: 0.85,
@@ -1477,6 +1479,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'chair_upper',
+      style: 'knee_propped_er',
       equip: 'dumbbells',
       variant: 1,
       rom: 0.85,
@@ -1567,7 +1570,9 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'rehab_scapular',
+      style: 'wall_ball_wash',
       equip: 'medicine_ball',
+      variant: 0,
       rom: 0.85,
       isHold: true,
     },
@@ -1820,7 +1825,9 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'rehab_scapular',
+      style: 'wall_forearm_slide',
       equip: 'band_hands',
+      variant: 1,
       rom: 0.95,
     },
   },
@@ -2204,6 +2211,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'chair_upper',
+      style: 'cable_lateral',
       equip: 'crossover',
       variant: 0,
       rom: 0.92,
@@ -2797,6 +2805,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'chair_upper',
+      style: 'rear_delt_x_pull',
       equip: 'crossover',
       variant: 0,
       rom: 0.9,
@@ -4468,6 +4477,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'rehab_scapular',
+      style: 'tennis_90_90_catch',
       equip: 'medicine_ball',
       rom: 0.85,
     },

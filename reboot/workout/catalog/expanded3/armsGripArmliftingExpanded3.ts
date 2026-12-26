@@ -280,6 +280,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'armlifting_hub_pinch_lift',
+      style: 'hub_paused_knee',
       equip: 'plate',
       variant: 0,
       rom: 1.0,
@@ -359,6 +360,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'armlifting_hub_pinch_lift',
+      style: 'kb_dome_claw',
       equip: 'kettlebell_single',
       variant: 0,
       rom: 1.0,
@@ -399,6 +401,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'armlifting_hub_pinch_lift',
+      style: 'kb_dome_claw',
       equip: 'kettlebell_single',
       variant: 1,
       isHold: true,
@@ -478,6 +481,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'armlifting_thick_bar_hold',
+      style: 'euro_pinch',
       equip: 'barbell',
       variant: 1,
       isHold: false,
@@ -559,7 +563,8 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'armlifting_hub_pinch_lift',
-      equip: 'plate',
+      style: 'pinch_block_lift',
+      equip: 'pinch_block',
       variant: 1,
       rom: 1.0,
       archetype: 'strength_controlled',
@@ -600,7 +605,8 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'armlifting_hub_pinch_lift',
-      equip: 'plate',
+      style: 'pinch_block_lift',
+      equip: 'pinch_block',
       variant: 1,
       isHold: true,
       archetype: 'isometric_breathe',
@@ -711,6 +717,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'armlifting_hub_pinch_lift',
+      style: 'plate_flip_catch',
       equip: 'plate',
       variant: 1,
       rom: 0.85,
@@ -820,7 +827,8 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'armlifting_thick_bar_hold',
-      equip: 'barbell',
+      style: 'axle_hold',
+      equip: 'axle',
       variant: 0,
       isHold: true,
       archetype: 'isometric_breathe',
@@ -859,7 +867,8 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'armlifting_thick_bar_hold',
-      equip: 'barbell',
+      style: 'axle_hold',
+      equip: 'axle',
       variant: 1,
       isHold: false,
       rom: 1.0,
@@ -900,7 +909,8 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'armlifting_thick_bar_hold',
-      equip: 'barbell',
+      style: 'axle_hold',
+      equip: 'axle',
       variant: 0,
       isHold: true,
       archetype: 'isometric_breathe',
@@ -940,7 +950,8 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'armlifting_thick_bar_hold',
-      equip: 'barbell',
+      style: 'axle_hold',
+      equip: 'axle',
       variant: 0,
       isHold: true,
       archetype: 'isometric_breathe',
@@ -1462,6 +1473,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'armlifting_thick_bar_hold',
+      style: 'dowel_torque_wring',
       equip: 'dowel',
       variant: 0,
       isHold: true,
@@ -3790,7 +3802,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     formCues: [
       'Loop a very light mini-band across the outer edges of both hands at desk height.',
       'Maintain gentle outward hand tension while rotating and gliding wrists through controlled arcs.',
-      'Keep movements small, smooth, and 100 percent pain-free.',
+      'Keep movements small, smooth, and smooth and comfortable.',
     ],
     breathingCue: 'Breathe slowly into your lower ribs while keeping neck tension zero.',
     commonMistake:
@@ -3998,6 +4010,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'rehab_elbow_wrist',
+      style: 'dowel_figure_eight',
       equip: 'dowel',
       variant: 0,
       rom: 0.9,
@@ -4075,6 +4088,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'rehab_elbow_wrist',
+      style: 'band_finger_spread',
       equip: 'band_hands',
       variant: 1,
       rom: 0.85,
@@ -4154,6 +4168,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'rehab_elbow_wrist',
+      style: 'band_finger_spread',
       equip: 'band_hands',
       variant: 1,
       isHold: true,
@@ -4583,6 +4598,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'rehab_elbow_wrist',
+      style: 'band_finger_spread',
       equip: 'band_hands',
       variant: 1,
       isHold: true,

@@ -35,7 +35,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
     formCues: [
       'Hinge forward with the right hand braced on a thigh or support so the left arm hangs dead-weight heavy.',
       'Initiate tiny clockwise circles purely by rocking the hips and trunk rather than firing the deltoid.',
-      'Keep the circle diameter pain-free and the neck relaxed looking softly toward the floor.',
+      'Keep the circle diameter comfortable and the neck relaxed looking softly toward the floor.',
     ],
     breathingCue:
       'Exhale slowly through the mouth to let protective upper-trap guarding melt away.',
@@ -89,6 +89,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'frozen_shoulder_pendulum',
+      style: 'pendulum_ccw',
       rom: 0.85,
       variant: 1,
     },
@@ -127,6 +128,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'ergo_desk_wrist_tendon_glide',
+      style: 'table_flexion_slide',
       rom: 0.85,
       variant: 0,
     },
@@ -248,7 +250,12 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Hold Low Scapula',
       'Walk Fingers Down',
     ],
-    motion: { family: 'rehab_primal', kind: 'rehab_scapular', rom: 0.72 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'rehab_scapular',
+      style: 'wall_finger_walk_front',
+      rom: 0.72,
+    },
   },
   {
     id: 'clin_capsulitis_s3_wall_finger_walk_abduction_slide',
@@ -276,14 +283,19 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
     ],
     breathingCue: 'Take one full 4-second nasal breath at peak height before walking down.',
     commonMistake:
-      'Turning the palm backward (internal rotation), causing subacromial impingement.',
+      'Turning the palm backward (internal rotation), crowding the front of the shoulder.',
     phaseLabels: [
       'Stand Side-On Thumb-Up',
       'Climb High Overhead',
       'Step Gently Closer',
       'Walk Smoothly Down',
     ],
-    motion: { family: 'rehab_primal', kind: 'rehab_scapular', rom: 0.98 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'rehab_scapular',
+      style: 'wall_finger_walk_side',
+      rom: 0.98,
+    },
   },
   {
     id: 'clin_capsulitis_s3_dowel_behind_back_ir_towel_glide',
@@ -558,7 +570,14 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Reverse Direction',
       'Keep Neck Relaxed',
     ],
-    motion: { family: 'rehab_primal', kind: 'rehab_scapular', equip: 'medicine_ball', rom: 0.9 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'rehab_scapular',
+      style: 'wall_ball_wash',
+      equip: 'medicine_ball',
+      variant: 0,
+      rom: 0.9,
+    },
   },
   {
     id: 'clin_postop_rc_early_passive_table_bow_glide',
@@ -577,7 +596,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
     tempo: '5-2-5-1',
     tags: ['post-op', 'rotator cuff', 'phase 1', 'passive rom', 'tendon protection'],
     description:
-      'Protects a healing rotator-cuff repair by keeping the operated hand stationary on a surface while bowing the trunk backward and down to open passive flexion angles.',
+      'Keeps shoulder musculature unloaded while keeping the operated hand stationary on a surface while bowing the trunk backward and down to open passive flexion angles.',
     formCues: [
       'Rest the operated hand lightly on a table edge with zero downward pushing or lifting.',
       'Sit hips slowly back and bow the chest gently downward so the shoulder angle opens purely passively.',
@@ -585,14 +604,20 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
     ],
     breathingCue: 'Exhale calmly across the 5-second trunk bow to keep cuff muscles silent.',
     commonMistake:
-      'Lifting the hand off the table at the end of the rep, firing the healing tendon.',
+      'Lifting the hand off the table at the end of the rep, loading the shoulder early.',
     phaseLabels: [
       'Park Hand Passively',
       'Bow Trunk Slowly Back',
       'Pause Within Limit',
       'Rise Via Trunk Only',
     ],
-    motion: { family: 'rehab_primal', kind: 'rehab_elbow_wrist', rom: 0.65, variant: 1 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'rehab_elbow_wrist',
+      style: 'table_bow_flexion',
+      rom: 0.65,
+      variant: 1,
+    },
   },
   {
     id: 'clin_postop_rc_active_assisted_scapular_plane_arc',
@@ -654,7 +679,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Foundational Rocabado TMJ neuromuscular drill keeping the tongue tip anchored behind the upper incisors while opening and closing purely in condylar hinge rotation without clicking.',
     formCues: [
       'Stack head tall in gentle cervical retraction and rest the tongue tip on the palate behind upper front teeth.',
-      'Open the jaw slowly only as wide as the tongue stays glued to the palate—preventing excessive anterior condyle translation.',
+      'Open the jaw slowly only as wide as the tongue stays glued to the palate—keeping jaw motion in pure hinge rotation.',
       'Close smoothly along the exact vertical midline without clenching the molars together.',
     ],
     breathingCue: 'Breathe quietly through the nose throughout all 6 controlled repetitions.',
@@ -666,7 +691,13 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Check Midline Track',
       'Close Softly Unclenched',
     ],
-    motion: { family: 'rehab_primal', kind: 'rehab_cervical', rom: 0.55, variant: 0 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'rehab_cervical',
+      style: 'tmj_nod',
+      rom: 0.55,
+      variant: 0,
+    },
   },
   {
     id: 'clin_tmj_chin_tuck_mandibular_resting_posture',
@@ -701,7 +732,14 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Part Molars 2mm',
       'Hold 30s Jaw Soft',
     ],
-    motion: { family: 'rehab_primal', kind: 'rehab_cervical', isHold: true, rom: 0.65, variant: 0 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'rehab_cervical',
+      style: 'tmj_nod',
+      isHold: true,
+      rom: 0.65,
+      variant: 0,
+    },
   },
   {
     id: 'clin_tmj_lateral_pterygoid_midline_tracking_drill',
@@ -717,10 +755,10 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
     tempo: '4-1-4-1',
     tags: ['tmj', 'pterygoid', 'neuromuscular', 'jaw tracking', 'clinical'],
     description:
-      'Retrains symmetrical bilateral pterygoid timing to eliminate C- or S-shaped lateral jaw deviation during slow controlled mouth opening.',
+      'Retrains symmetrical bilateral pterygoid timing to practice smooth, centered jaw tracking during slow controlled mouth opening.',
     formCues: [
       'Align upper and lower central incisors visually while maintaining tall neutral neck alignment.',
-      'Open slowly over 4 seconds across a partial pain-free range while keeping incisors vertically stacked.',
+      'Open slowly over 4 seconds across a partial comfortable range while keeping incisors vertically stacked.',
       'Pause before any lateral click or C-shift occurs and return smoothly to resting freeway space.',
     ],
     breathingCue: 'Exhale quietly through the nose during the closing phase.',
@@ -732,7 +770,13 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Stop Before Deviation',
       'Return to Freeway Space',
     ],
-    motion: { family: 'rehab_primal', kind: 'rehab_cervical', rom: 0.5, variant: 1 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'rehab_cervical',
+      style: 'tmj_nod',
+      rom: 0.5,
+      variant: 1,
+    },
   },
   {
     id: 'clin_suboccipital_craniovertebral_nod_flexion',
@@ -763,7 +807,13 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Feel Skull-Base Length',
       'Float Back Level',
     ],
-    motion: { family: 'rehab_primal', kind: 'rehab_cervical', rom: 0.75, variant: 0 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'rehab_cervical',
+      style: 'tmj_nod',
+      rom: 0.75,
+      variant: 0,
+    },
   },
   {
     id: 'clin_suboccipital_c1_c2_axial_rotation_micro_glide',
@@ -786,7 +836,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
     formCues: [
       'Set a soft 1-centimeter craniocervical nod first and maintain that gentle length.',
       'Rotate the nose smoothly left and right along a strictly horizontal plane without side-tilting.',
-      'Pause 2 seconds at clean pain-free barrier on each side.',
+      'Pause 2 seconds at clean comfortable barrier on each side.',
     ],
     breathingCue: 'Exhale smoothly into each lateral rotation; inhale returning through center.',
     commonMistake: 'Losing the gentle chin nod and extending the skull backward as you turn.',
@@ -796,7 +846,13 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Return Center Tall',
       'Rotate Right Horizontally',
     ],
-    motion: { family: 'rehab_primal', kind: 'rehab_cervical', rom: 0.65, variant: 1 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'rehab_cervical',
+      style: 'c1_c2_rotation',
+      rom: 0.65,
+      variant: 1,
+    },
   },
   {
     id: 'clin_suboccipital_snag_assisted_rotation_glide',
@@ -914,7 +970,13 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Exhale First Rib Down',
       'Low Inhale Hold Space',
     ],
-    motion: { family: 'rehab_primal', kind: 'rehab_cervical', rom: 0.85, variant: 0 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'rehab_cervical',
+      style: 'first_rib_depress',
+      rom: 0.85,
+      variant: 0,
+    },
   },
   {
     id: 'clin_tos_median_nerve_brachial_plexus_slider',
@@ -1069,6 +1131,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'ergo_desk_thoracic_extension',
+      style: 'c7_t1_glide',
       rom: 0.75,
       variant: 0,
     },
@@ -1149,7 +1212,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Hold 3s Flat Imprint',
       'Release Smoothly',
     ],
-    motion: { family: 'rehab_primal', kind: 'rehab_mcgill', rom: 0.65 },
+    motion: { family: 'rehab_primal', kind: 'rehab_mcgill', style: 'posterior_tilt', rom: 0.65 },
   },
   {
     id: 'clin_stenosis_quadruped_lumbar_flexion_prayer_rock',
@@ -1467,6 +1530,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'ergo_standing_hip_shift',
+      style: 'mdt_overpressure',
       rom: 0.85,
       variant: 1,
     },
@@ -1503,7 +1567,12 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Stop Before Butt-Wink',
       'Glide Forward Smoothly',
     ],
-    motion: { family: 'rehab_primal', kind: 'animal_loaded_beast', rom: 0.55 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'animal_loaded_beast',
+      style: 'quad_rockback',
+      rom: 0.55,
+    },
   },
 
   // --- 1D. FAI Hip Posterior-Capsule Quadruped Rockbacks & Post-Arthroscopy ROM ---
@@ -1539,7 +1608,12 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Pause Pinch-Free Depth',
       'Glide Back Over Hands',
     ],
-    motion: { family: 'rehab_primal', kind: 'animal_loaded_beast', rom: 0.65 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'animal_loaded_beast',
+      style: 'quad_rockback',
+      rom: 0.65,
+    },
   },
   {
     id: 'clin_fai_quadruped_posterior_capsule_weight_shift',
@@ -1994,6 +2068,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'postpartum_supine_heel_slide',
+      style: 'heel_prop_extension',
       isHold: true,
       rom: 0.95,
       variant: 0,
@@ -2070,7 +2145,13 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Hold 5s Heel Grounded',
       'Scoot Back To Unload',
     ],
-    motion: { family: 'rehab_primal', kind: 'chair_lower', rom: 0.85, variant: 0 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'chair_lower',
+      style: 'seated_heel_slide',
+      rom: 0.85,
+      variant: 0,
+    },
   },
   {
     id: 'clin_tka_seated_opposite_leg_assisted_extension_lift',
@@ -2090,7 +2171,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
     unilateral: true,
     tags: ['tka', 'acl', 'extensor lag', 'active assisted', 'quad awakening'],
     description:
-      'Eliminates early post-op extensor lag by sliding the sound forefoot beneath the surgical Achilles to assist terminal lifting before transitioning to controlled eccentric lowering.',
+      'Trains full terminal knee extension control by sliding the sound forefoot beneath the surgical Achilles to assist terminal lifting before transitioning to controlled eccentric lowering.',
     formCues: [
       'Hook the top of your sound foot beneath the surgical ankle while seated tall.',
       'Assist the surgical leg smoothly up to full horizontal 0° extension while firing the surgical quad alongside it.',
@@ -2105,7 +2186,13 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Co-Contract Quad 2s',
       'Lower 4s Controlled',
     ],
-    motion: { family: 'rehab_primal', kind: 'chair_lower', rom: 0.9, variant: 0 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'chair_lower',
+      style: 'seated_knee_ext_assisted',
+      rom: 0.9,
+      variant: 0,
+    },
   },
   {
     id: 'clin_acl_phase1_quad_set_superior_patellar_pull',
@@ -2144,6 +2231,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'postpartum_supine_heel_slide',
+      style: 'acl_quad_set',
       isHold: true,
       rom: 0.95,
       variant: 1,
@@ -2168,7 +2256,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
     unilateral: true,
     tags: ['acl', 'tka', 'patellar mobilization', 'arthrofibrosis prevention', 'post-op'],
     description:
-      'Critical early post-ACL/TKA manual self-care gliding a completely relaxed patella gently cephalad (for extension) and caudad (for flexion) to prevent suprapatellar pouch adhesions.',
+      'Critical early post-ACL/TKA manual self-care gliding a completely relaxed patella gently cephalad (for extension) and caudad (for flexion) to maintain smooth patellar glide.',
     formCues: [
       'Sit long-legged with the knee completely straight and quadriceps 100% turned off (patella must feel mobile).',
       'Use the web space of your thumbs gently along the top or bottom pole to glide the kneecap parallel to the femur—never press straight down.',
@@ -2186,6 +2274,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'chair_lower',
+      style: 'patellar_glide',
       isHold: true,
       rom: 0.5,
       variant: 0,
@@ -2223,7 +2312,12 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Gravity Slide To Bend',
       'Assist Back To Straight',
     ],
-    motion: { family: 'rehab_primal', kind: 'rehab_restorative', rom: 0.85 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'rehab_restorative',
+      style: 'wall_heel_slide',
+      rom: 0.85,
+    },
   },
   {
     id: 'clin_acl_prone_hang_passive_knee_extension_hold',
@@ -2298,7 +2392,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Lock Clean 0° Quad',
       'Unlock Smoothly',
     ],
-    motion: { family: 'rehab_primal', kind: 'rehab_knee_tke', rom: 0.75 },
+    motion: { family: 'rehab_primal', kind: 'rehab_knee_tke', style: 'tke_split', rom: 0.75 },
   },
   {
     id: 'clin_tka_stair_step_gentle_tibiofemoral_flexion_rock',
@@ -2369,7 +2463,13 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Roll Through Big Toe',
       'Swing Cleanly Through',
     ],
-    motion: { family: 'clinical_tactical', kind: 'otago_heel_toe_walk', rom: 0.75, variant: 1 },
+    motion: {
+      family: 'clinical_tactical',
+      kind: 'otago_heel_toe_walk',
+      style: 'acl_heel_roll_gait',
+      rom: 0.75,
+      variant: 1,
+    },
   },
 
   // =========================================================================
@@ -2482,7 +2582,13 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Sweep Big Overhead',
       'Count 4s Tall Star',
     ],
-    motion: { family: 'rehab_primal', kind: 'chair_upper', rom: 1.1, variant: 0 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'chair_upper',
+      style: 'seated_floor_to_sky',
+      rom: 1.1,
+      variant: 0,
+    },
   },
   {
     id: 'neuro_lsvt_dowel_guided_floor_to_sky_amplitude',
@@ -2557,7 +2663,13 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Pause Tall Balanced',
       'Ground Heels Smoothly',
     ],
-    motion: { family: 'clinical_tactical', kind: 'osteogenic_heel_drop', rom: 1, variant: 0 },
+    motion: {
+      family: 'clinical_tactical',
+      kind: 'osteogenic_heel_drop',
+      style: 'lsvt_heel_rise_star',
+      rom: 1,
+      variant: 0,
+    },
   },
   {
     id: 'neuro_lsvt_bilateral_chest_gather_to_horizon_burst',
@@ -2923,7 +3035,13 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Spread Horizon Arms',
       'Push Cleanly Home',
     ],
-    motion: { family: 'clinical_tactical', kind: 'otago_side_step_turn', rom: 1.08, variant: 0 },
+    motion: {
+      family: 'clinical_tactical',
+      kind: 'otago_side_step_turn',
+      style: 'side_step_horizon_reach',
+      rom: 1.08,
+      variant: 0,
+    },
   },
   {
     id: 'neuro_lsvt_big_sideways_step_rotational_turn_open',
@@ -2958,7 +3076,13 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Hold Balanced Frame',
       'Return Without Crossing',
     ],
-    motion: { family: 'clinical_tactical', kind: 'otago_side_step_turn', rom: 1.05, variant: 1 },
+    motion: {
+      family: 'clinical_tactical',
+      kind: 'otago_side_step_turn',
+      style: 'side_step_chest_turn',
+      rom: 1.05,
+      variant: 1,
+    },
   },
   {
     id: 'neuro_lsvt_big_backward_step_and_overhead_reach',
@@ -2993,7 +3117,13 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Keep Chest Centered',
       'One-Push Step Forward',
     ],
-    motion: { family: 'clinical_tactical', kind: 'lsvt_big_step_and_reach', rom: 0.92, variant: 0 },
+    motion: {
+      family: 'clinical_tactical',
+      kind: 'lsvt_big_step_and_reach',
+      style: 'step_reach_back',
+      rom: 0.92,
+      variant: 0,
+    },
   },
   {
     id: 'neuro_lsvt_clock_face_12_3_6_9_big_step_matrix',
@@ -3127,7 +3257,13 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
     breathingCue: 'Keep calm, rhythmic breathing across 45-second continuous sets.',
     commonMistake: 'Clicking heels tightly together in a narrow unstable stance between steps.',
     phaseLabels: ['Step Wide Right', 'Absorb Soft Knee', 'Step Wide Left', 'Maintain Tall Trunk'],
-    motion: { family: 'rehab_primal', kind: 'accessible_standing', rom: 1, variant: 1 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'accessible_standing',
+      style: 'lateral_step_touch',
+      rom: 1,
+      variant: 1,
+    },
   },
 
   // --- 2D. Large-Amplitude Finger-Spread, Hand-Opening & Arm-Swing Gait Calibration ---
@@ -3166,6 +3302,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'ergo_desk_wrist_tendon_glide',
+      style: 'lsvt_starburst_spread',
       rom: 1,
       variant: 0,
     },
@@ -3201,7 +3338,13 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Match Rep-1 Amplitude',
       'Keep Shoulders Relaxed',
     ],
-    motion: { family: 'rehab_primal', kind: 'rehab_elbow_wrist', rom: 1, variant: 0 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'rehab_elbow_wrist',
+      style: 'tendon_glide',
+      rom: 1,
+      variant: 0,
+    },
   },
   {
     id: 'neuro_lsvt_exaggerated_reciprocal_arm_swing_march',
@@ -3331,7 +3474,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
     spatialMotion: 'linear',
     tags: ['neuro', 'dorsiflexion', 'foot clearance', 'tibialis anterior', 'trip prevention'],
     description:
-      'Fortifies tibialis anterior endurance to prevent swing-phase toe-catch tripping on rugs and thresholds by marching forward strictly on the heels with maximal toe lift.',
+      'Fortifies tibialis anterior endurance to train consistent swing-phase toe clearance on rugs and thresholds by marching forward strictly on the heels with maximal toe lift.',
     formCues: [
       'Pull all ten toes maximally up toward your shins and keep them lifted the entire lane.',
       'Keep your chest upright rather than sticking your buttocks far backward to counterbalance.',
@@ -3413,7 +3556,13 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Drive Tall Full Hip',
       'Lower Controlled Back',
     ],
-    motion: { family: 'rehab_primal', kind: 'chair_lower', rom: 1, variant: 0 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'chair_lower',
+      style: 'sit_to_stand',
+      rom: 1,
+      variant: 0,
+    },
   },
   {
     id: 'neuro_lsvt_dowel_reciprocal_kayak_gait_torso_swing',
@@ -3605,7 +3754,13 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Turn Nose To Align',
       'Switch To Opposite Side',
     ],
-    motion: { family: 'rehab_primal', kind: 'rehab_cervical', rom: 0.8, variant: 1 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'rehab_cervical',
+      style: 'vestibular_narrow_scan',
+      rom: 0.8,
+      variant: 1,
+    },
   },
   {
     id: 'neuro_vestibular_foam_pad_horizontal_head_scan',
@@ -4253,7 +4408,12 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Breathe Posterior Ribs',
       'Return Preserving Length',
     ],
-    motion: { family: 'rehab_primal', kind: 'animal_loaded_beast', rom: 0.6 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'animal_loaded_beast',
+      style: 'quad_concave_reach',
+      rom: 0.6,
+    },
   },
 
   // --- 3B. Doorway / Stall-Bar Symmetrical & Asymmetrical Hanging / Semi-Hanging Traction ---
@@ -5349,7 +5509,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
     tempo: '3-1-3-1',
     tags: ['osteoporosis-safe', 'adl transfer', 'sit to stand', 'spine sparing', 'zero flexion'],
     description:
-      'Eliminates rounded-back chair slumping and plopping—two frequent daily triggers of silent vertebral compression fractures—by drilling proud-sternum hip-hinged chair rises and descents.',
+      'Replaces rounded-back chair slumping and plopping by drilling proud-sternum hip-hinged chair rises and descents.',
     formCues: [
       'Sit tall near the front half of the seat with chest lifted and feet tucked slightly back.',
       'Hinge forward strictly from the hip creases—keeping back flat—and press evenly through heels to stand.',
@@ -5363,7 +5523,13 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Press Heels Stand Tall',
       'Lower 3s Feather-Soft',
     ],
-    motion: { family: 'rehab_primal', kind: 'chair_lower', rom: 0.8, variant: 0 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'chair_lower',
+      style: 'sit_to_stand',
+      rom: 0.8,
+      variant: 0,
+    },
   },
   {
     id: 'posture_osteo_half_kneeling_floor_to_stand_neutral_spine',

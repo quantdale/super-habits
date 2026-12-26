@@ -3809,7 +3809,7 @@ export const CORE_EXPANDED2_SPECS = [
     description:
       'Dr. Stuart McGill’s signature spine-sparing curl-up placing hands beneath the natural lumbar curve with one knee bent and lifting head and shoulders barely an inch as one rigid unit.',
     formCues: [
-      'Slide both hands palms-down beneath the natural arch of the lower back to prevent lumbar flattening.',
+      'Slide both hands palms-down beneath the natural arch of the lower back to cue steady neutral lumbar posture.',
       'Keep one leg extended straight and one knee bent, then stiffen the abs before lifting head and shoulders just 1-2 inches.',
       'Pivot cleanly from the upper thoracic spine without nodding the chin forward into the chest.',
     ],
@@ -3820,7 +3820,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Hands Under Arch', 'Brace Cylinder', 'Lift 1 Inch', 'Switch Knee'],
     focusY: 0.32,
     cameraRadius: 3.0,
-    motion: { family: 'rehab_primal', kind: 'rehab_mcgill' },
+    motion: { family: 'rehab_primal', kind: 'rehab_mcgill', style: 'mcgill_single_knee' },
   },
   {
     id: 'mcgill_curl_up_elbows_lifted',
@@ -3853,7 +3853,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Set Lumbar Arch', 'Hover Elbows', 'Hold 8-10s', 'Soft Reset'],
     focusY: 0.32,
     cameraRadius: 3.0,
-    motion: { family: 'rehab_primal', kind: 'rehab_mcgill' },
+    motion: { family: 'rehab_primal', kind: 'rehab_mcgill', style: 'mcgill_elbows_lifted' },
   },
   {
     id: 'mcgill_curl_up_iso_hold',
@@ -3887,7 +3887,12 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Pre-Brace Abs', 'Lift Rigid Block', 'Hold 10s', 'Full Rest'],
     focusY: 0.32,
     cameraRadius: 3.0,
-    motion: { family: 'rehab_primal', kind: 'rehab_mcgill', isHold: true },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'rehab_mcgill',
+      style: 'mcgill_iso_hold',
+      isHold: true,
+    },
   },
   {
     id: 'mcgill_side_bridge_knees',
@@ -5042,7 +5047,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Coiled Beast', 'Ripple Forward', 'Brace Plank', 'Wave Back'],
     focusY: 0.48,
     cameraRadius: 3.3,
-    motion: { family: 'rehab_primal', kind: 'animal_loaded_beast' },
+    motion: { family: 'rehab_primal', kind: 'animal_loaded_beast', style: 'beast_wave' },
   },
   {
     id: 'animal_alternating_kickthrough_tempo',
@@ -5072,7 +5077,11 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Beast Hover', 'Pivot & Snap', 'Switch Center', 'Opposite Kick'],
     focusY: 0.56,
     cameraRadius: 3.3,
-    motion: { family: 'rehab_primal', kind: 'animal_side_kickthrough' },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'animal_side_kickthrough',
+      style: 'side_kickthrough_alt',
+    },
   },
   {
     id: 'animal_crab_alternating_toe_touch',
@@ -5101,7 +5110,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Crab Bridge', 'Kick & Reach', 'Tap Toes', 'Switch Sides'],
     focusY: 0.62,
     cameraRadius: 3.3,
-    motion: { family: 'rehab_primal', kind: 'animal_crab_reach' },
+    motion: { family: 'rehab_primal', kind: 'animal_crab_reach', style: 'crab_toe_touch' },
   },
   {
     id: 'cable_split_stance_high_chop',
@@ -5442,7 +5451,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Sit Tall', 'Stack Ribs', '360° Brace', 'Smooth Breathe'],
     focusY: 0.84,
     cameraRadius: 3.1,
-    motion: { family: 'rehab_primal', kind: 'chair_upper', isHold: true },
+    motion: { family: 'rehab_primal', kind: 'chair_upper', style: 'core_brace', isHold: true },
   },
   {
     id: 'chair_seated_alternating_knee_lift',
@@ -5471,7 +5480,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Sit Upright', 'Lift Knee', 'Pause Tall', 'Switch Foot'],
     focusY: 0.78,
     cameraRadius: 3.1,
-    motion: { family: 'rehab_primal', kind: 'chair_lower' },
+    motion: { family: 'rehab_primal', kind: 'chair_lower', style: 'seated_march' },
   },
   {
     id: 'chair_seated_torso_twist',
@@ -5500,7 +5509,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Anchor Feet', 'Twist Right', 'Hold Tall', 'Twist Left'],
     focusY: 0.84,
     cameraRadius: 3.1,
-    motion: { family: 'rehab_primal', kind: 'chair_upper', variant: 2 },
+    motion: { family: 'rehab_primal', kind: 'chair_upper', style: 'torso_twist', variant: 2 },
   },
   {
     id: 'chair_seated_med_ball_twist',
@@ -5533,7 +5542,13 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Hold Ball Tall', 'Rotate Side', 'Brake Obliques', 'Switch Side'],
     focusY: 0.84,
     cameraRadius: 3.1,
-    motion: { family: 'rehab_primal', kind: 'chair_upper', variant: 2, equip: 'medicine_ball' },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'chair_upper',
+      style: 'torso_twist',
+      variant: 2,
+      equip: 'medicine_ball',
+    },
   },
   {
     id: 'chair_seated_band_pallof_press',
@@ -5563,7 +5578,13 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Sit Sideways', 'Press Straight', 'Hold 2s', 'Return Chest'],
     focusY: 0.84,
     cameraRadius: 3.1,
-    motion: { family: 'rehab_primal', kind: 'chair_upper', variant: 1, equip: 'band_mid' },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'chair_upper',
+      style: 'pallof_press',
+      variant: 1,
+      equip: 'band_mid',
+    },
   },
   {
     id: 'chair_seated_overhead_core_reach',
@@ -5634,7 +5655,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Anchor Hips', 'Glide Down', 'Stretch Ribs', 'Pull Tall'],
     focusY: 0.84,
     cameraRadius: 3.1,
-    motion: { family: 'rehab_primal', kind: 'chair_upper', variant: 2 },
+    motion: { family: 'rehab_primal', kind: 'chair_upper', style: 'side_bend', variant: 2 },
   },
   {
     id: 'chair_sit_to_stand_brace',
@@ -5664,7 +5685,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Brace Seated', 'Hinge & Stand', 'Lock Tall', 'Silent Sit'],
     focusY: 0.84,
     cameraRadius: 3.2,
-    motion: { family: 'rehab_primal', kind: 'chair_lower', variant: 1 },
+    motion: { family: 'rehab_primal', kind: 'chair_lower', style: 'sit_to_stand', variant: 1 },
   },
 ] as const satisfies readonly ExpandedExerciseSpec2[];
 

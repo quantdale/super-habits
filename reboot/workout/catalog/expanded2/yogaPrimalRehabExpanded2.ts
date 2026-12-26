@@ -31,7 +31,13 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
     breathingCue: 'Inhale to lengthen upward through the crown; exhale to soften the shoulders.',
     commonMistake: 'Locking the knees backward and flaring the lower ribs forward.',
     phaseLabels: ['Root Feet', 'Stack Pelvis', 'Lengthen Crown', 'Hold Active Stillness'],
-    motion: { family: 'rehab_primal', kind: 'rehab_cervical', isHold: true, rom: 0.6 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'rehab_cervical',
+      style: 'tadasana',
+      isHold: true,
+      rom: 0.6,
+    },
   },
   {
     id: 'yoga_upward_salute_urdhva_hastasana',
@@ -2953,7 +2959,14 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
     breathingCue: 'Breathe slowly into the lower abdomen and allow the inner legs to grow heavy.',
     commonMistake: 'Sliding so wide that the groin muscles tense up defensively.',
     phaseLabels: ['Set Legs on Wall', 'Slide Heels Wide', 'Soften Groins', 'Gather Legs Gently'],
-    motion: { family: 'rehab_primal', kind: 'rehab_restorative', isHold: true, rom: 1, variant: 1 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'rehab_restorative',
+      style: 'legs_up_straddle',
+      isHold: true,
+      rom: 1,
+      variant: 1,
+    },
   },
   {
     id: 'yoga_reclined_bound_angle_supported',
@@ -3251,7 +3264,12 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       'Press Into Protraction',
       'Hold Strong Push',
     ],
-    motion: { family: 'rehab_primal', kind: 'animal_loaded_beast', rom: 0.55 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'animal_loaded_beast',
+      style: 'beast_scap_push',
+      rom: 0.55,
+    },
   },
   {
     id: 'af_quadruped_finger_splay_shifts',
@@ -3323,7 +3341,12 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       'Grip With Fingertips',
       'Press Back Centered',
     ],
-    motion: { family: 'rehab_primal', kind: 'animal_loaded_beast', rom: 0.72 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'animal_loaded_beast',
+      style: 'beast_wrist_rock',
+      rom: 0.72,
+    },
   },
   {
     id: 'af_crab_wrist_extension_load',
@@ -3348,7 +3371,12 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
     breathingCue: 'Inhale to expand across the collarbones; exhale as you settle into the palms.',
     commonMistake: 'Slumping the chest inward and shrugging the shoulders toward the ears.',
     phaseLabels: ['Plant Rear Hands', 'Open Collarbones', 'Shift Into Palms', 'Release Smoothly'],
-    motion: { family: 'rehab_primal', kind: 'animal_crab_reach', rom: 0.45 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'animal_crab_reach',
+      style: 'crab_wrist_load',
+      rom: 0.45,
+    },
   },
 
   // --- Static Activations & Beast Family ---
@@ -3376,7 +3404,13 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
     breathingCue: 'Take steady, pressurized nasal breaths behind a braced midsection.',
     commonMistake: 'Lifting knees four or five inches high and arching the lower back.',
     phaseLabels: ['Align Wrists & Knees', 'Hover One Inch', 'Irradiate Core', 'Hold Still Beast'],
-    motion: { family: 'rehab_primal', kind: 'animal_loaded_beast', isHold: true, rom: 0.4 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'animal_loaded_beast',
+      style: 'static_beast',
+      isHold: true,
+      rom: 0.4,
+    },
   },
   {
     id: 'af_static_beast_limb_lift',
@@ -3406,7 +3440,12 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       'Hover Opposite Limbs',
       'Switch Cleanly',
     ],
-    motion: { family: 'rehab_primal', kind: 'animal_loaded_beast', rom: 0.65 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'animal_loaded_beast',
+      style: 'beast_limb_lift',
+      rom: 0.65,
+    },
   },
   {
     id: 'af_static_crab_activation',
@@ -3432,7 +3471,13 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
     breathingCue: 'Inhale across the wide chest; exhale to keep the ribs stacked and calm.',
     commonMistake: 'Sinking the shoulders forward and letting the elbows flare out.',
     phaseLabels: ['Set Crab Hands', 'Pack Shoulders Back', 'Hover Hips Low', 'Hold Open Chest'],
-    motion: { family: 'rehab_primal', kind: 'animal_crab_reach', isHold: true, rom: 0.35 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'animal_crab_reach',
+      style: 'static_crab',
+      isHold: true,
+      rom: 0.35,
+    },
   },
   {
     id: 'af_static_crab_limb_lift',
@@ -3462,7 +3507,12 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       'Hover Opposite Pair',
       'Alternate Smoothly',
     ],
-    motion: { family: 'rehab_primal', kind: 'animal_crab_reach', rom: 0.5 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'animal_crab_reach',
+      style: 'crab_limb_lift',
+      rom: 0.5,
+    },
   },
   {
     id: 'af_loaded_beast_compression',
@@ -3488,7 +3538,7 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
     commonMistake:
       'Dropping the knees to the floor like Child’s Pose instead of staying spring-loaded.',
     phaseLabels: ['Start Static Beast', 'Coil Hips to Heels', 'Lengthen Lats', 'Surge Forward'],
-    motion: { family: 'rehab_primal', kind: 'animal_loaded_beast', rom: 1 },
+    motion: { family: 'rehab_primal', kind: 'animal_loaded_beast', style: 'loaded_beast', rom: 1 },
   },
   {
     id: 'af_loaded_beast_to_plank_unload',
@@ -3513,7 +3563,13 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
     breathingCue: 'Exhale crisply as you unload into high plank; inhale as you coil back.',
     commonMistake: 'Letting the hips sag below neutral plank alignment at the top of the launch.',
     phaseLabels: ['Coil Loaded Beast', 'Drive Feet Forward', 'Lock Crisp Plank', 'Recoil to Heels'],
-    motion: { family: 'rehab_primal', kind: 'animal_loaded_beast', rom: 1, variant: 1 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'animal_loaded_beast',
+      style: 'loaded_beast',
+      rom: 1,
+      variant: 1,
+    },
   },
   {
     id: 'af_beast_wave_unload',
@@ -3544,7 +3600,13 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       'Open Chest at Plank',
       'Reverse Wave Back',
     ],
-    motion: { family: 'rehab_primal', kind: 'animal_loaded_beast', rom: 1, variant: 2 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'animal_loaded_beast',
+      style: 'beast_wave',
+      rom: 1,
+      variant: 2,
+    },
   },
   {
     id: 'af_loaded_beast_to_deep_ape_hop',
@@ -3570,7 +3632,7 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
     commonMistake:
       'Slamming the feet loudly onto the floor instead of absorbing softly through the core.',
     phaseLabels: ['Coil Loaded Beast', 'Float Feet Wide', 'Settle Deep Ape', 'Step Back Smoothly'],
-    motion: { family: 'rehab_primal', kind: 'animal_front_step', rom: 1 },
+    motion: { family: 'rehab_primal', kind: 'animal_front_step', style: 'ape_hop', rom: 1 },
   },
   {
     id: 'af_beast_reach_three_legged_ext',
@@ -3601,7 +3663,12 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       'Hold Long Line',
       'Coil Back Down',
     ],
-    motion: { family: 'rehab_primal', kind: 'animal_scorpion', rom: 0.85 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'animal_scorpion',
+      style: 'three_legged_ext',
+      rom: 0.85,
+    },
   },
   {
     id: 'af_traveling_forward_beast_crawl',
@@ -3628,7 +3695,12 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       'Maintain smooth nasal breathing synchronized with every two contralateral steps.',
     commonMistake: 'Hiking the hips high and letting the lower back sway side to side.',
     phaseLabels: ['Set Low Beast', 'Step Opposite Pair', 'Land Silently', 'Glide Forward'],
-    motion: { family: 'rehab_primal', kind: 'animal_loaded_beast', rom: 0.78 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'animal_loaded_beast',
+      style: 'beast_crawl',
+      rom: 0.78,
+    },
   },
   {
     id: 'af_beast_to_downward_dog_wave',
@@ -3686,7 +3758,12 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       'Thread Leg Under',
       'Settle Open Crab',
     ],
-    motion: { family: 'rehab_primal', kind: 'animal_underswitch', rom: 0.9 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'animal_underswitch',
+      style: 'beast_to_crab',
+      rom: 0.9,
+    },
   },
 
   // --- Crab & Ape Family ---
@@ -3716,7 +3793,7 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
     commonMistake:
       'Pushing hips up without packing the base shoulder or throwing the head wildly back.',
     phaseLabels: ['Set Low Crab', 'Lift Hand to Face', 'Bridge & Arc Over', 'Return to Base'],
-    motion: { family: 'rehab_primal', kind: 'animal_crab_reach', rom: 1 },
+    motion: { family: 'rehab_primal', kind: 'animal_crab_reach', style: 'crab_reach', rom: 1 },
   },
   {
     id: 'af_alternating_crab_reach_flow',
@@ -3750,7 +3827,13 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       'Reach Left Bridge',
       'Flow Rhythmically',
     ],
-    motion: { family: 'rehab_primal', kind: 'animal_crab_reach', rom: 1, variant: 1 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'animal_crab_reach',
+      style: 'crab_reach_alt',
+      rom: 1,
+      variant: 1,
+    },
   },
   {
     id: 'af_traveling_forward_crab_walk',
@@ -3782,7 +3865,7 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       'Keep Chest Broad',
       'Step Smoothly',
     ],
-    motion: { family: 'rehab_primal', kind: 'animal_crab_reach', rom: 0.6 },
+    motion: { family: 'rehab_primal', kind: 'animal_crab_reach', style: 'crab_walk', rom: 0.6 },
   },
   {
     id: 'af_deep_ape_static_squat',
@@ -3874,7 +3957,12 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       'Float Hips & Feet',
       'Land Softly in Ape',
     ],
-    motion: { family: 'rehab_primal', kind: 'animal_side_kickthrough', rom: 0.85 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'animal_side_kickthrough',
+      style: 'lateral_ape_hop',
+      rom: 0.85,
+    },
   },
   {
     id: 'af_forward_traveling_ape_bound',
@@ -3900,7 +3988,7 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
     breathingCue: 'Exhale crisply during the forward float; inhale cleanly in Deep Ape.',
     commonMistake: 'Landing with stiff knees and loud heavy foot impacts.',
     phaseLabels: ['Coil Deep Ape', 'Plant Hands Ahead', 'Float Feet Outside', 'Absorb Into Ape'],
-    motion: { family: 'rehab_primal', kind: 'animal_front_step', rom: 0.95 },
+    motion: { family: 'rehab_primal', kind: 'animal_front_step', style: 'ape_bound', rom: 0.95 },
   },
   {
     id: 'af_reaching_ape_to_loaded_beast',
@@ -3925,7 +4013,13 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
     breathingCue: 'Inhale to open Ape Reach; exhale to glide back into Loaded Beast.',
     commonMistake: 'Rushing the hand placement and losing control of the hips.',
     phaseLabels: ['Open Ape Reach', 'Plant Palms Forward', 'Coil Loaded Beast', 'Step Back to Ape'],
-    motion: { family: 'rehab_primal', kind: 'animal_loaded_beast', rom: 1, variant: 1 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'animal_loaded_beast',
+      style: 'ape_to_beast',
+      rom: 1,
+      variant: 1,
+    },
   },
 
   // --- Kickthroughs, Front Steps & Scorpions ---
@@ -3959,7 +4053,13 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       'Shoot Leg Sideways',
       'Return to Beast',
     ],
-    motion: { family: 'rehab_primal', kind: 'animal_side_kickthrough', rom: 1, variant: 0 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'animal_side_kickthrough',
+      style: 'side_kickthrough_uni',
+      rom: 1,
+      variant: 0,
+    },
   },
   {
     id: 'af_jumping_side_kickthrough',
@@ -3990,7 +4090,13 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       'Stick Opposite Kick',
       'Rebound Smoothly',
     ],
-    motion: { family: 'rehab_primal', kind: 'animal_side_kickthrough', rom: 1, variant: 2 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'animal_side_kickthrough',
+      style: 'side_kickthrough_jump',
+      rom: 1,
+      variant: 2,
+    },
   },
   {
     id: 'af_front_step_from_loaded_beast',
@@ -4016,7 +4122,13 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
     breathingCue: 'Exhale crisply as you land the Front Step; inhale as you coil back.',
     commonMistake: 'Letting the back knee collapse onto the mat or rounding the upper back.',
     phaseLabels: ['Coil Loaded Beast', 'Step Foot to Hand', 'Lift Proud Chest', 'Recoil Smoothly'],
-    motion: { family: 'rehab_primal', kind: 'animal_front_step', rom: 1, variant: 0 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'animal_front_step',
+      style: 'front_step',
+      rom: 1,
+      variant: 0,
+    },
   },
   {
     id: 'af_front_step_overhead_reach',
@@ -4051,7 +4163,13 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       'Open Anterior Line',
       'Coil Back to Beast',
     ],
-    motion: { family: 'rehab_primal', kind: 'animal_front_step', rom: 1, variant: 1 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'animal_front_step',
+      style: 'front_step_reach',
+      rom: 1,
+      variant: 1,
+    },
   },
   {
     id: 'af_front_kickthrough',
@@ -4087,7 +4205,13 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       'Shoot Leg Straight Ahead',
       'Return to Coil',
     ],
-    motion: { family: 'rehab_primal', kind: 'animal_front_step', rom: 1, variant: 2 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'animal_front_step',
+      style: 'front_kickthrough',
+      rom: 1,
+      variant: 2,
+    },
   },
   {
     id: 'af_scorpion_reach_bent_knee',
@@ -4118,7 +4242,13 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       'Hold Stacked Hip',
       'Return to Loaded Beast',
     ],
-    motion: { family: 'rehab_primal', kind: 'animal_scorpion', rom: 1, variant: 0 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'animal_scorpion',
+      style: 'scorpion_bent',
+      rom: 1,
+      variant: 0,
+    },
   },
   {
     id: 'af_full_scorpion_flip_over',
@@ -4150,7 +4280,13 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       'Arch & Reach Skyward',
       'Flip Back Cleanly',
     ],
-    motion: { family: 'rehab_primal', kind: 'animal_scorpion', rom: 1, variant: 1 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'animal_scorpion',
+      style: 'scorpion_flip',
+      rom: 1,
+      variant: 1,
+    },
   },
   {
     id: 'af_scorpion_switch_to_crab',
@@ -4182,7 +4318,13 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       'Lower Into Crab',
       'Stabilize Open Base',
     ],
-    motion: { family: 'rehab_primal', kind: 'animal_scorpion', rom: 1, variant: 2 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'animal_scorpion',
+      style: 'scorpion_to_crab',
+      rom: 1,
+      variant: 2,
+    },
   },
 
   // --- Underswitches & Primal Combo Flows ---
@@ -4216,7 +4358,13 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
     commonMistake:
       'Swinging the leg wide around the outside instead of threading tightly underneath.',
     phaseLabels: ['Hover Static Crab', 'Lift Opposite Pair', 'Thread Leg Under', 'Land Low Beast'],
-    motion: { family: 'rehab_primal', kind: 'animal_underswitch', rom: 1, variant: 0 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'animal_underswitch',
+      style: 'crab_to_beast',
+      rom: 1,
+      variant: 0,
+    },
   },
   {
     id: 'af_beast_to_crab_underswitch',
@@ -4252,7 +4400,13 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       'Pivot & Thread Under',
       'Catch Hovering Crab',
     ],
-    motion: { family: 'rehab_primal', kind: 'animal_underswitch', rom: 1, variant: 1 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'animal_underswitch',
+      style: 'beast_to_crab',
+      rom: 1,
+      variant: 1,
+    },
   },
   {
     id: 'af_full_360_underswitch_spin',
@@ -4287,7 +4441,13 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       'Crab to Beast 360',
       'Hold Crisp Alignment',
     ],
-    motion: { family: 'rehab_primal', kind: 'animal_underswitch', rom: 1, variant: 0 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'animal_underswitch',
+      style: 'underswitch_360',
+      rom: 1,
+      variant: 0,
+    },
   },
   {
     id: 'af_underswitch_to_side_kickthrough',
@@ -4322,7 +4482,13 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       'Shoot Side Kickthrough',
       'Reset Smoothly',
     ],
-    motion: { family: 'rehab_primal', kind: 'animal_side_kickthrough', rom: 1, variant: 1 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'animal_side_kickthrough',
+      style: 'side_kickthrough_alt',
+      rom: 1,
+      variant: 1,
+    },
   },
   {
     id: 'af_underswitch_to_crab_reach_combo',
@@ -4352,7 +4518,13 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
     breathingCue: 'Exhale through the Underswitch; inhale expansively into the Crab Reach.',
     commonMistake: 'Bridging up before the grounded hand and shoulder are securely packed.',
     phaseLabels: ['Underswitch to Crab', 'Plant Base Palm', 'Drive Crab Reach', 'Return to Beast'],
-    motion: { family: 'rehab_primal', kind: 'animal_crab_reach', rom: 1, variant: 1 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'animal_crab_reach',
+      style: 'underswitch_to_crab_reach',
+      rom: 1,
+      variant: 1,
+    },
   },
   {
     id: 'af_continuous_primal_free_flow',
@@ -4378,7 +4550,13 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
     breathingCue: 'Keep nasal breathing rhythmic and unbroken across the entire flow window.',
     commonMistake: 'Rushing from move to move without clearly hitting each clean end posture.',
     phaseLabels: ['Coil & Launch', 'Kickthrough & Pivot', 'Bridge & Open', 'Link Continuously'],
-    motion: { family: 'rehab_primal', kind: 'animal_side_kickthrough', rom: 1, variant: 2 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'animal_side_kickthrough',
+      style: 'side_kickthrough_alt',
+      rom: 1,
+      variant: 2,
+    },
   },
 
   // =========================================================================
@@ -5016,7 +5194,13 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       'RAILs Pull Arms Off',
       'Hold Active Overhead',
     ],
-    motion: { family: 'rehab_primal', kind: 'rehab_scapular', isHold: true, rom: 1 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'rehab_scapular',
+      style: 'wall_overhead_pails',
+      isHold: true,
+      rom: 1,
+    },
   },
   {
     id: 'frc_seated_behind_back_shoulder_ext_pails',
@@ -5044,14 +5228,20 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       'Squeeze the rear delts and rhomboids to lighten or hover the hands backward for RAILs.',
     ],
     breathingCue: 'Keep the chest expanded with steady, controlled breaths throughout.',
-    commonMistake: 'Letting the shoulder heads dump forward into anterior-capsule impingement.',
+    commonMistake: 'Letting the shoulder heads dump forward into anterior shoulder crowding.',
     phaseLabels: [
       'Plant Rear Palms',
       'PAILs Drag Hands Forward',
       'RAILs Pull Arms Back',
       'Scoot Hips Slightly',
     ],
-    motion: { family: 'rehab_primal', kind: 'animal_crab_reach', isHold: true, rom: 0.4 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'animal_crab_reach',
+      style: 'seated_behind_back_ext',
+      isHold: true,
+      rom: 0.4,
+    },
   },
   {
     id: 'frc_side_lying_sleeper_ir_pails_rails',
@@ -5593,7 +5783,14 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       'RAILs Lift Toe High',
       'Hold Active Push-Off',
     ],
-    motion: { family: 'rehab_primal', kind: 'rehab_ankle_foot', isHold: true, rom: 0.85 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'rehab_ankle_foot',
+      style: 'toe_focus',
+      variant: 1,
+      isHold: true,
+      rom: 0.85,
+    },
   },
   {
     id: 'frc_seated_tibial_ir_pails_rails',
@@ -5632,6 +5829,7 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'rehab_ankle_foot',
+      style: 'tibial_rot_pails',
       isHold: true,
       rom: 0.9,
       variant: 0,
@@ -5675,6 +5873,7 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'rehab_ankle_foot',
+      style: 'tibial_rot_pails',
       isHold: true,
       rom: 0.9,
       variant: 1,
@@ -6372,7 +6571,7 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       'Maintain Neutral Nod',
       'Lower Skull Softly',
     ],
-    motion: { family: 'rehab_primal', kind: 'rehab_mcgill', rom: 0.55 },
+    motion: { family: 'rehab_primal', kind: 'rehab_mcgill', style: 'supine_chin_hover', rom: 0.55 },
   },
   {
     id: 'clin_standing_wall_cervical_retraction',
@@ -6402,7 +6601,13 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       'Hold Upper-Neck Length',
       'Release Gently',
     ],
-    motion: { family: 'rehab_primal', kind: 'rehab_cervical', rom: 1, variant: 0 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'rehab_cervical',
+      style: 'wall_chin_tuck',
+      rom: 1,
+      variant: 0,
+    },
   },
   {
     id: 'clin_quadruped_cervical_retraction_hold',
@@ -6475,7 +6680,14 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       'Press Gently 25%',
       'Release Smoothly',
     ],
-    motion: { family: 'rehab_primal', kind: 'rehab_cervical', isHold: true, rom: 0.5, variant: 0 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'rehab_cervical',
+      style: 'seated_iso_flexion',
+      isHold: true,
+      rom: 0.5,
+      variant: 0,
+    },
   },
   {
     id: 'clin_seated_isometric_cervical_extension',
@@ -6510,7 +6722,14 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       'Press Gently Back',
       'Release Smoothly',
     ],
-    motion: { family: 'rehab_primal', kind: 'rehab_cervical', isHold: true, rom: 0.6, variant: 0 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'rehab_cervical',
+      style: 'seated_iso_extension',
+      isHold: true,
+      rom: 0.6,
+      variant: 0,
+    },
   },
   {
     id: 'clin_scalene_clavicle_anchor_stretch',
@@ -6604,7 +6823,7 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
     tempo: '3-2-3-1',
     tags: ['clinical rehab', 'thoracic', 'desk relief', 'posture', 'chair'],
     description:
-      'Uses the top rim of a supportive mid-back chair as a clean fulcrum to extend stiff thoracic segments and relieve cervical overload.',
+      'Uses the top rim of a supportive mid-back chair as a clean fulcrum to extend stiff thoracic segments and reduce upper-neck tension.',
     formCues: [
       'Sit tall against a mid-back chair and interlace fingers behind the base of your skull to cradle the neck.',
       'Keep elbows angled forward and draw the lower ribs lightly inward so the lower back stays quiet.',
@@ -6613,7 +6832,13 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
     breathingCue: 'Inhale cleanly as you extend over the backrest; exhale as you return tall.',
     commonMistake: 'Letting the head flop backward without hand support or hinging the lower back.',
     phaseLabels: ['Cradle Base of Skull', 'Brace Lower Ribs', 'Arc Over Backrest', 'Return Tall'],
-    motion: { family: 'rehab_primal', kind: 'chair_upper', rom: 0.72, variant: 0 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'chair_upper',
+      style: 'thoracic_chair_arch',
+      rom: 0.72,
+      variant: 0,
+    },
   },
   {
     id: 'clin_wall_serratus_foam_roller_slide',
@@ -6863,7 +7088,7 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       'Exhale cleanly on the 12-o’clock flatten; inhale gently on the 6-o’clock release.',
     commonMistake: 'Pushing hard through the feet and lifting the hips off the mat.',
     phaseLabels: ['Tilt to 12 O-Clock', 'Glide to 6 O-Clock', 'Rock 3 to 9', 'Trace Smooth Circle'],
-    motion: { family: 'rehab_primal', kind: 'rehab_mcgill', rom: 0.45 },
+    motion: { family: 'rehab_primal', kind: 'rehab_mcgill', style: 'pelvic_clock', rom: 0.45 },
   },
   {
     id: 'clin_supine_posterior_pelvic_tilt',
@@ -6888,7 +7113,7 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
     breathingCue: 'Exhale through pursed lips as you imprint; breathe calmly during the hold.',
     commonMistake: 'Jamming the heels down to bridge the glutes off the mat.',
     phaseLabels: ['Set Hook-Lying', 'Exhale & Imprint', 'Hold Deep Core', 'Release to Neutral'],
-    motion: { family: 'rehab_primal', kind: 'rehab_mcgill', rom: 0.5 },
+    motion: { family: 'rehab_primal', kind: 'rehab_mcgill', style: 'posterior_tilt', rom: 0.5 },
   },
   {
     id: 'clin_supine_single_knee_si_reset',
@@ -7064,7 +7289,13 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
     commonMistake:
       'Flexing the neck down while straightening the leg, which tensions instead of sliding the nerve.',
     phaseLabels: ['Extend Leg & Look Up', 'Glide Smoothly', 'Bend Leg & Nod Down', 'Repeat Gently'],
-    motion: { family: 'rehab_primal', kind: 'chair_lower', rom: 0.85, variant: 0 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'chair_lower',
+      style: 'seated_sciatic_slider',
+      rom: 0.85,
+      variant: 0,
+    },
   },
   {
     id: 'clin_supine_sciatic_ankle_pump_glide',
@@ -7303,7 +7534,12 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       'Bend & Relax Foot',
       'Nod Gently Down',
     ],
-    motion: { family: 'rehab_primal', kind: 'rehab_ankle_foot', rom: 0.85 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'rehab_ankle_foot',
+      style: 'tibial_nerve_slider',
+      rom: 0.85,
+    },
   },
   {
     id: 'clin_brachial_plexus_ear_tilt_slider',
@@ -7334,7 +7570,13 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       'Bend Elbow & Tilt Away',
       'Keep Glide Soft',
     ],
-    motion: { family: 'rehab_primal', kind: 'rehab_cervical', rom: 0.8, variant: 1 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'rehab_cervical',
+      style: 'brachial_slider',
+      rom: 0.8,
+      variant: 1,
+    },
   },
   {
     id: 'clin_supine_bilateral_hamstring_floss',
@@ -7368,7 +7610,13 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       'Keep Pelvis Heavy',
       'Finish Calmly',
     ],
-    motion: { family: 'rehab_primal', kind: 'rehab_restorative', rom: 0.85, variant: 0 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'rehab_restorative',
+      style: 'wall_hamstring_floss',
+      rom: 0.85,
+      variant: 0,
+    },
   },
 
   // --- Vestibular, Gaze-Stabilization & Proprioceptive Rehab ---
@@ -7400,7 +7648,13 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       'Keep calm, steady breaths and relax the shoulders throughout the 30-second bout.',
     commonMistake: 'Letting the thumb drift along with the head or squinting tightly.',
     phaseLabels: ['Fix Gaze on Thumb', 'Turn Head Right', 'Pass Crisp Center', 'Turn Head Left'],
-    motion: { family: 'rehab_primal', kind: 'rehab_cervical', rom: 0.9, variant: 1 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'rehab_cervical',
+      style: 'seated_vor',
+      rom: 0.9,
+      variant: 1,
+    },
   },
   {
     id: 'clin_standing_vor_x1_horizontal',
@@ -7720,7 +7974,13 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
     commonMistake:
       'Forcing extreme neck extension instead of initiating the wave from the pelvis and mid-back.',
     phaseLabels: ['Sit Tall on Edge', 'Inhale Chest Open', 'Exhale Round Spine', 'Flow Gently'],
-    motion: { family: 'rehab_primal', kind: 'chair_upper', rom: 0.72, variant: 0 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'chair_upper',
+      style: 'seated_cat_cow',
+      rom: 0.72,
+      variant: 0,
+    },
   },
   {
     id: 'chair_seated_overhead_side_bend',
@@ -7752,7 +8012,14 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       'Arc Sideways Cleanly',
       'Hold Open Ribs',
     ],
-    motion: { family: 'rehab_primal', kind: 'chair_upper', isHold: true, rom: 0.9, variant: 0 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'chair_upper',
+      style: 'overhead_side_bend',
+      isHold: true,
+      rom: 0.9,
+      variant: 0,
+    },
   },
   {
     id: 'chair_seated_spinal_twist_backrest',
@@ -7784,7 +8051,14 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       'Spiral Chest Gently',
       'Hold Calm Twist',
     ],
-    motion: { family: 'rehab_primal', kind: 'chair_upper', isHold: true, rom: 1, variant: 2 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'chair_upper',
+      style: 'torso_twist',
+      isHold: true,
+      rom: 1,
+      variant: 2,
+    },
   },
   {
     id: 'desk_wrist_prayer_reverse_stretch',
@@ -7814,7 +8088,13 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       'Flip Backs Together',
       'Lift Gently',
     ],
-    motion: { family: 'rehab_primal', kind: 'rehab_elbow_wrist', rom: 0.8, variant: 0 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'rehab_elbow_wrist',
+      style: 'prayer_reverse',
+      rom: 0.8,
+      variant: 0,
+    },
   },
   {
     id: 'chair_seated_thread_needle_twist',
@@ -7844,7 +8124,13 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
     breathingCue: 'Inhale tall into the open top reach; exhale smoothly back down to center.',
     commonMistake: 'Letting the knees cave inward or bouncing into the twist.',
     phaseLabels: ['Hinge Wide Seated', 'Anchor Bottom Hand', 'Sweep Top Wing Up', 'Return Center'],
-    motion: { family: 'rehab_primal', kind: 'chair_upper', rom: 1, variant: 2 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'chair_upper',
+      style: 'thread_needle',
+      rom: 1,
+      variant: 2,
+    },
   },
   {
     id: 'chair_seated_banded_posture_pull_apart',
@@ -7876,6 +8162,7 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'chair_upper',
+      style: 'pull_apart',
       equip: 'band_hands',
       rom: 0.9,
       variant: 1,
@@ -7956,7 +8243,14 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       'Hinge Tall Spine',
       'Hold Clean Stretch',
     ],
-    motion: { family: 'rehab_primal', kind: 'chair_lower', isHold: true, rom: 0.85, variant: 0 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'chair_lower',
+      style: 'seated_hamstring_reach',
+      isHold: true,
+      rom: 0.85,
+      variant: 0,
+    },
   },
   {
     id: 'chair_seated_ankle_alphabet',
@@ -7987,7 +8281,13 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       'Isolate Ankle Joint',
       'Switch Feet Evenly',
     ],
-    motion: { family: 'rehab_primal', kind: 'rehab_ankle_foot', rom: 1, variant: 0 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'rehab_ankle_foot',
+      style: 'ankle_alphabet',
+      rom: 1,
+      variant: 0,
+    },
   },
   {
     id: 'chair_seated_marching_hip_mobilization',
@@ -8012,7 +8312,13 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
     breathingCue: 'Exhale softly on each knee lift while drawing the lower belly gently in.',
     commonMistake: 'Rocking the torso backward every time a knee lifts.',
     phaseLabels: ['Set Tall Core', 'Lift Right Knee', 'Set Foot Quietly', 'Lift Left Knee'],
-    motion: { family: 'rehab_primal', kind: 'chair_lower', rom: 1, variant: 0 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'chair_lower',
+      style: 'seated_march',
+      rom: 1,
+      variant: 0,
+    },
   },
   {
     id: 'chair_assisted_sit_to_stand_mobility',
@@ -8042,7 +8348,13 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       'Stand Fully Tall',
       'Lower 3s Silently',
     ],
-    motion: { family: 'rehab_primal', kind: 'chair_lower', rom: 1, variant: 1 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'chair_lower',
+      style: 'sit_to_stand',
+      rom: 1,
+      variant: 1,
+    },
   },
   {
     id: 'chair_backrest_supported_calf_raise',
@@ -8077,7 +8389,13 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       'Pause 2s Balanced',
       'Lower 3s Smoothly',
     ],
-    motion: { family: 'rehab_primal', kind: 'accessible_standing', rom: 0.72, variant: 0 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'accessible_standing',
+      style: 'chair_calf_raise',
+      rom: 0.72,
+      variant: 0,
+    },
   },
   {
     id: 'chair_backrest_standing_hip_abduction',
@@ -8113,7 +8431,13 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       'Pause Outer Glute',
       'Lower With Control',
     ],
-    motion: { family: 'rehab_primal', kind: 'accessible_standing', rom: 0.85, variant: 1 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'accessible_standing',
+      style: 'chair_hip_abduction',
+      rom: 0.85,
+      variant: 1,
+    },
   },
   {
     id: 'accessible_low_impact_side_step_reach',
@@ -8148,7 +8472,13 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       'Step Smoothly Left',
       'Flow Rhythmically',
     ],
-    motion: { family: 'rehab_primal', kind: 'accessible_standing', rom: 1, variant: 1 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'accessible_standing',
+      style: 'lateral_step_reach',
+      rom: 1,
+      variant: 1,
+    },
   },
 
   // --- Structured Somatic Breathwork & Parasympathetic Downregulation ---

@@ -3007,6 +3007,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'otago_tandem_walk',
+      style: 'tandem_supported_hold',
       isHold: true,
       variant: 0,
       rom: 0.8,
@@ -3236,7 +3237,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     spatialMotion: 'linear',
     tags: ['otago', 'fall-prevention', 'dual-task', 'cognitive-gait', 'tandem-walk'],
     description:
-      'Real-world fall-prevention Otago progression pairing forward heel-to-toe tandem walking with aloud serial counting or word naming so automatic postural control persists under divided attention.',
+      'Real-world fall-prevention Otago progression pairing forward heel-to-toe tandem walking with aloud serial counting or word naming training upright balance under divided attention under divided attention.',
     formCues: [
       'Count backward aloud by threes or name categories steadily without stopping your footsteps',
       'Prioritize clean inline foot clearance and upright posture even while thinking',
@@ -3338,6 +3339,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'otago_heel_toe_walk',
+      style: 'backward_heel_walk',
       variant: 1,
       rom: 0.9,
       loopSec: 3.8,
@@ -3448,7 +3450,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'Static Otago forefoot toe-stance balance hold training safe overhead-cabinet reaching stability and sustained plantarflexor ankle stiffness in older adults.',
     formCues: [
       'Stand hip-width and press smoothly up onto both forefeet without leaning against the counter',
-      'Anchor pressure firmly under the big-toe knuckles to prevent lateral ankle rolling',
+      'Anchor pressure firmly under the big-toe knuckles to keep the ankle stacked neutrally',
       'Hold steady for ten to twenty seconds before lowering heels across two controlled counts',
     ],
     breathingCue: 'Inhale to lengthen upward; exhale calmly without dropping heel height.',
@@ -3505,6 +3507,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'osteogenic_heel_drop',
+      style: 'heel_to_toe_rocker',
       variant: 0,
       rom: 0.72,
       loopSec: 4.0,
@@ -3765,6 +3768,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'otago_side_step_turn',
+      style: 'four_square',
       variant: 0,
       rom: 1.0,
     },
@@ -4154,6 +4158,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'chair_lower',
+      style: 'sit_to_stand',
       variant: 1,
       rom: 0.85,
     },
@@ -4360,6 +4365,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'chair_lower',
+      style: 'seated_knee_ext_uni',
       variant: 0,
       rom: 0.9,
     },
@@ -4675,6 +4681,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'osteogenic_heel_drop',
+      style: 'heel_drop_split',
       variant: 1,
       rom: 0.9,
     },
@@ -5926,7 +5933,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     tempo: '1-0-1-0',
     tags: ['clinical-pt', 'achilles', 'stage-3', 'return-to-run', 'ssc', 'energy-storage'],
     description:
-      'Silbernagel Stage-3 energy-storage-and-release bridge drill introducing brisk, non-flight forefoot rebound pulses so the healing Achilles adapts safely to stretch-shortening-cycle spring speeds prior to pogo hopping.',
+      'Silbernagel Stage-3 energy-storage-and-release bridge drill introducing brisk, non-flight forefoot rebound pulses building progressive Achilles tolerance for stretch-shortening-cycle spring speeds prior to pogo hopping.',
     formCues: [
       'Keep balls of both feet continuously on the floor while rebounding heels briskly just clear of contact',
       'Maintain stiff ankle-spring tension so the heel reverses elastically one centimeter above the ground',
@@ -5946,6 +5953,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       family: 'clinical_tactical',
       archetype: 'plyo_rhythmic',
       kind: 'osteogenic_heel_drop',
+      style: 'elastic_rebound_pulse',
       variant: 0,
       rom: 0.85,
       loopSec: 1.8,
@@ -6378,6 +6386,8 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'rehab_ankle_foot',
+      style: 'toe_focus',
+      variant: 1,
       rom: 0.8,
     },
   },
@@ -6517,6 +6527,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'travel_seated_dvt_pump',
+      style: 'toe_yoga',
       variant: 1,
       rom: 0.75,
     },
@@ -6725,7 +6736,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     breathingCue:
       'Inhale upright; exhale smoothly as the tibia glides forward over the stabilized talus.',
     commonMistake:
-      'Placing the band too high on the shin where it pulls the tibia backward and worsens impingement.',
+      'Placing the band too high on the shin where it pulls the tibia backward and reduces anterior ankle clearance.',
     phaseLabels: [
       'Low Talus Band Set',
       'Heel-Pinned Knee Glide',
@@ -6771,12 +6782,12 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     formCues: [
       'Keep the sliding heel in constant friction-free contact with the mat—never lift a straight leg off the floor in Phase 1',
       'Draw the heel inward gently using hamstring pull rather than anterior hip-flexor pinching, stopping at or before 90 degrees',
-      'Keep pelvis neutral and completely pain-free across every slow glide out and in',
+      'Keep pelvis neutral and smooth and comfortable across every slow glide out and in',
     ],
     breathingCue:
       'Exhale softly while drawing the heel smoothly inward; inhale gliding long back to straight.',
     commonMistake:
-      'Lifting the heel off the mat during extension, triggering acute post-op iliopsoas tendinitis.',
+      'Lifting the heel off the mat during extension, overloading the front hip flexors.',
     phaseLabels: [
       'Constant Heel Contact',
       'Hamstring-Led Slide In',
@@ -7037,7 +7048,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     tempo: '3-2-3-0',
     tags: ['clinical-pt', 'hip-arthroscopy', 'crutch-weaning', 'phase-2', 'weight-shift', 'gait'],
     description:
-      'Crucial Phase-2 crutch-weaning drill smoothly shifting body mass laterally across parallel feet onto the surgical hip while keeping the iliac crests dead-level to eliminate postoperative antalgic limp.',
+      'Crucial Phase-2 crutch-weaning drill smoothly shifting body mass laterally across parallel feet onto the surgical hip while keeping the iliac crests dead-level to practice symmetrical single-leg weight loading.',
     formCues: [
       'Stand hip-width with hands on iliac crests and knees softly unlocked',
       'Glide the pelvis horizontally over the surgical midfoot without letting the lateral hip jut past the ankle',
@@ -7079,11 +7090,11 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     unilateral: true,
     tags: ['clinical-pt', 'hip-arthroscopy', 'capsule-clearance', 'bands', 'joint-centering'],
     description:
-      'Clinician-cleared late-Phase-2/Phase-3 lateral band hip-centering mobilization applying gentle lateral traction high in the proximal thigh crease during small, flexion-capped rocks to alleviate anterior pinch.',
+      'Clinician-cleared late-Phase-2/Phase-3 lateral band hip-centering mobilization applying gentle lateral traction high in the proximal thigh crease during small, flexion-capped rocks for smooth anterior-hip clearance.',
     formCues: [
       'Use only once cleared past early capsular-protection weeks with moderate lateral band traction—never forceful yank',
       'Set the padded band high in the proximal thigh crease pulling purely laterally',
-      'Rock gently within a pain-free seventy-to-eighty-degree flexion window with neutral lumbar spine',
+      'Rock gently within a comfortable seventy-to-eighty-degree flexion window with neutral lumbar spine',
     ],
     breathingCue:
       'Inhale to relax hip guarding; exhale softly across the gentle two-second centered rock.',

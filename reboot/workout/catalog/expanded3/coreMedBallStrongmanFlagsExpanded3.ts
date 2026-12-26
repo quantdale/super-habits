@@ -187,6 +187,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'highland_sheaf_fork_toss',
+      style: 'dead_stop_scoop',
       equip: 'medicine_ball',
       variant: 1,
       rom: 0.95,
@@ -574,6 +575,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'highland_sheaf_fork_toss',
+      style: 'pivot_180_throw',
       equip: 'medicine_ball',
       variant: 0,
       rom: 1.0,
@@ -1095,6 +1097,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'tactical_overhead_yeet_throw',
+      style: 'rainbow_slam',
       equip: 'medicine_ball',
       variant: 0,
     },
@@ -1215,6 +1218,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'tactical_overhead_yeet_throw',
+      style: 'overhead_slam',
       equip: 'medicine_ball',
       variant: 1,
     },
@@ -1821,6 +1825,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'tactical_overhead_yeet_throw',
+      style: 'fake_slam_brake',
       equip: 'medicine_ball',
       variant: 0,
       isHold: true,
@@ -2468,6 +2473,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'otago_tandem_walk',
+      style: 'tandem_kb_rack_suitcase',
       equip: 'kettlebell_dual',
       variant: 0,
     },

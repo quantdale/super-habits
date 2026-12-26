@@ -2845,6 +2845,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'tactical_ruck_step_march',
+      style: 'trekking_pole_hike',
       variant: 1,
       equip: 'dowel',
       loopSec: 1.9,
@@ -3221,6 +3222,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'lsvt_big_step_and_reach',
+      style: 'mambo_cha_cha',
       variant: 0,
       loopSec: 2.0,
     },

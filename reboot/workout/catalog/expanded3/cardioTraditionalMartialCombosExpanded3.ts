@@ -3300,6 +3300,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'animal_underswitch',
+      style: 'capoeira_role',
       loopSec: 2.4,
     },
   },
