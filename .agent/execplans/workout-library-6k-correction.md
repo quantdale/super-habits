@@ -33,15 +33,15 @@ Complete the biomechanical, clipping, limb-positioning, equipment, and coaching-
 
 ## Current Checkpoint
 
-- **Current milestone:** Phase 1 — Finishing and verifying the 4 nearly-done worktrees (`legscore`, `pressarm`, `pullkb`, `racket`) in parallel.
-- **Completed work:** Audited all git worktrees, branches, catalog motion families, and uncommitted diffs; confirmed `audit-6k/mobility` is merged at `de32613e` and all worktrees have `node_modules`.
-- **In progress:** Delegated 4 parallel subagents to finish, test, and commit `audit-6k/legscore`, `audit-6k/pressarm`, `audit-6k/pullkb`, and `audit-6k/racket`.
-- **Important modified files:** `.agent/execplans/workout-library-6k-correction.md`.
-- **Last successful validation:** None yet (initial plan creation; `agent:plan:validate` running now).
+- **Current milestone:** Phase 2 — Rebuilding and verifying the 4 remaining slices (`track`, `clinical`, `tendon`, `yoga`) in parallel on top of the unified Phase 1 hub (`e54d7bc6`).
+- **Completed work:** Finished, verified (`exercises:check` = 0/5984 clipping, `typecheck` = 0 errors), and merged `audit-6k/legscore`, `audit-6k/pressarm`, `audit-6k/racket`, and `audit-6k/pullkb` into `feat/workout-library-corrected` (`e54d7bc6`); synced all 4 Phase 2 worktrees to `e54d7bc6`. Only `old_spatial_athletic` (179 entries) remains in `buildersOld`.
+- **In progress:** Running full `npm test` on `feat/workout-library-corrected` (`e54d7bc6`) while 4 parallel subagents rebuild, test, and commit `audit-6k/track`, `audit-6k/clinical`, `audit-6k/tendon`, and `audit-6k/yoga`.
+- **Important modified files:** `.agent/execplans/workout-library-6k-correction.md`, `reboot/workout/studio3d/equipment.ts`, `reboot/workout/studio3d/exerciseFits.ts`, `tests/unit/exercise-library-quality.test.ts`, plus all merged Phase 1 catalog & animation modules.
+- **Last successful validation:** `npm run typecheck` (0 errors) and `npm run exercises:check` (0 of 5984 clipping) on `feat/workout-library-corrected` (`e54d7bc6`).
 - **Current failures:** None.
 - **Relevant quarantines:** None.
 - **Blockers:** None.
-- **Exact next action:** Wait for the 4 Phase 1 subagents to report completion, then merge `legscore`, `pressarm`, `pullkb`, and `racket` sequentially into `feat/workout-library-corrected` and run `exercises:check` + `npm test`.
+- **Exact next action:** Verify `npm test` passes on `e54d7bc6`, then receive and merge `track`, `clinical`, `tendon`, and `yoga` into `feat/workout-library-corrected` as each finishes.
 - **Remaining definition of done:**
   - All 8 remaining `audit-6k/*` slices merged into `feat/workout-library-corrected` with zero `old_*` families remaining.
   - Retired `buildersOld` files removed cleanly.
@@ -52,10 +52,10 @@ Complete the biomechanical, clipping, limb-positioning, equipment, and coaching-
 ## Progress
 
 - [x] 2026-12-26: Audit repository worktrees, branches, and remaining motion families
-- [ ] Finish, test, commit, and merge `audit-6k/legscore`
-- [ ] Finish, test, commit, and merge `audit-6k/pressarm`
-- [ ] Finish, test, commit, and merge `audit-6k/pullkb`
-- [ ] Finish, test, commit, and merge `audit-6k/racket`
+- [x] 2026-12-26: Finish, test, commit, and merge `audit-6k/legscore` (`6fd47fb6` -> `d126dc7d`)
+- [x] 2026-12-26: Finish, test, commit, and merge `audit-6k/pressarm` (`61b562f5` -> `992b6320` + `0b2525cd`)
+- [x] 2026-12-26: Finish, test, commit, and merge `audit-6k/pullkb` (`daabb3d1` -> `e54d7bc6`)
+- [x] 2026-12-26: Finish, test, commit, and merge `audit-6k/racket` (`17673723` -> `7a8eb1ae`)
 - [ ] Sync, rebuild, test, commit, and merge `audit-6k/track`
 - [ ] Sync, rebuild, test, commit, and merge `audit-6k/clinical`
 - [ ] Sync, rebuild, test, commit, and merge `audit-6k/tendon`
