@@ -29,8 +29,23 @@ export type ExerciseFit = Partial<
 
 /** Free weights that travel with the hands, each with the hands currently holding it. */
 export function heldWeights(eq: EquipmentSet, pose: RigPose) {
-  const { ezBar, trapBar, kettlebellR, medicineBall, weightPlate } = eq.built;
-  const bars = [eq.barbell, ezBar?.root, trapBar?.root];
+  const {
+    ezBar,
+    trapBar,
+    kettlebellR,
+    medicineBall,
+    weightPlate,
+    weightPlateR,
+    mobilityDowel,
+    sandbag,
+    steelMace,
+    steelMaceR,
+    heavyClub,
+    indianClubL,
+    indianClubR,
+    axleBar,
+  } = eq.built;
+  const bars = [eq.barbell, ezBar?.root, trapBar?.root, mobilityDowel?.root, axleBar?.root];
   const compact = [
     eq.dumbbellL,
     eq.dumbbellR,
@@ -38,6 +53,8 @@ export function heldWeights(eq: EquipmentSet, pose: RigPose) {
     kettlebellR?.root,
     medicineBall?.root,
     weightPlate?.root,
+    weightPlateR?.root,
+    sandbag?.root,
   ];
   const held: { object: THREE.Object3D; hands: Hand[] }[] = [];
   const add = (object: THREE.Object3D | undefined, reach: number) => {
@@ -48,6 +65,9 @@ export function heldWeights(eq: EquipmentSet, pose: RigPose) {
     if (hands.length > 0) held.push({ object, hands });
   };
   bars.forEach((bar) => add(bar, 0.6));
+  // Clubs and maces start at the end of the handle.
+  [steelMace, steelMaceR, heavyClub].forEach((lever) => add(lever?.root, 0.9));
+  [indianClubL, indianClubR].forEach((club) => add(club?.root, 0.12));
   compact.forEach((weight) => add(weight, 0.24));
   return held;
 }

@@ -3,6 +3,10 @@ import {
   getTempoArchetype,
   type TempoArchetype,
 } from '@/reboot/workout/studio3d/biomechanicsSolver';
+import { EXPANDED_ANIM_TIMING } from '@/reboot/workout/studio3d/animations/expanded';
+import { EXPANDED_ANIM_TIMING_2 } from '@/reboot/workout/studio3d/animations/expanded2';
+import { EXPANDED_ANIM_TIMING_3 } from '@/reboot/workout/studio3d/animations/expanded3';
+import { ATHLETIC_RACKET_ANIM_TIMING } from '@/reboot/workout/studio3d/animations/athleticRacket';
 
 type TimedExercise = Pick<ExerciseDemoEntry, 'animId' | 'tempo'>;
 
@@ -135,9 +139,19 @@ export function parseTempo(tempo: string): [number, number, number, number] | nu
   return [seconds[0], seconds[1], seconds[2], seconds[3]];
 }
 
+function getLoopOverride(animId: MovementAnimId): number | undefined {
+  return (
+    LOOP_SECONDS[animId] ??
+    EXPANDED_ANIM_TIMING[animId]?.loopSec ??
+    EXPANDED_ANIM_TIMING_2[animId]?.loopSec ??
+    EXPANDED_ANIM_TIMING_3[animId]?.loopSec ??
+    ATHLETIC_RACKET_ANIM_TIMING[animId]?.loopSec
+  );
+}
+
 /** Label seconds, when this movement is a plain rep that can follow its label. */
 function labelPhases({ animId, tempo }: TimedExercise) {
-  if (LOOP_SECONDS[animId] !== undefined) return null;
+  if (getLoopOverride(animId) !== undefined) return null;
   const ends = PHASE_ENDS[getTempoArchetype(animId)];
   const seconds = parseTempo(tempo);
   return ends && seconds ? { ends, seconds } : null;
@@ -146,7 +160,9 @@ function labelPhases({ animId, tempo }: TimedExercise) {
 export function getLoopSeconds(exercise: TimedExercise): number {
   const phases = labelPhases(exercise);
   if (phases) return phases.seconds.reduce((sum, s) => sum + s, 0);
-  return LOOP_SECONDS[exercise.animId] ?? DEFAULT_LOOP_SECONDS[getTempoArchetype(exercise.animId)];
+  return (
+    getLoopOverride(exercise.animId) ?? DEFAULT_LOOP_SECONDS[getTempoArchetype(exercise.animId)]
+  );
 }
 
 /**

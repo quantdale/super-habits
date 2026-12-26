@@ -48,6 +48,37 @@ export type TowelProp = {
 };
 export type StudioWallProp = { root: THREE.Group };
 export type NordicAnchorProp = { root: THREE.Group };
+export type TurfTrackProp = {
+  root: THREE.Group;
+  lane: THREE.Group;
+  stripes: THREE.Mesh[];
+  grid: THREE.Group;
+};
+export type AgilityLadderProp = {
+  root: THREE.Group;
+  rungs: THREE.Mesh[];
+};
+export type AgilityConesProp = {
+  root: THREE.Group;
+  cones: THREE.Group[];
+};
+export type MiniHurdlesProp = {
+  root: THREE.Group;
+  hurdles: THREE.Group[];
+};
+export type DotMatProp = {
+  root: THREE.Group;
+  dots: THREE.Mesh[];
+};
+export type SlantBoardProp = { root: THREE.Group };
+export type ParallettesProp = { root: THREE.Group };
+export type BalancePadProp = { root: THREE.Group };
+export type MobilityDowelProp = { root: THREE.Group };
+export type LacrosseBallProp = { root: THREE.Group };
+export type YogaBlockProp = { root: THREE.Group };
+export type SandbagProp = { root: THREE.Group };
+/** `blocks` are unit cubes; the animation scales each to its size and rests it on the floor. */
+export type WoodBlocksProp = { root: THREE.Group; blocks: readonly [THREE.Mesh, THREE.Mesh] };
 
 /** 1. Authentic Cambered EZ-Curl Bar (W-shaped shaft along local X + compact plates) */
 export function buildEzBar(m: EquipmentMaterials): EzBarProp {
@@ -659,4 +690,524 @@ export function buildTowel(m: EquipmentMaterials): TowelProp {
   };
   scrunch(0);
   return { root, scrunch };
+}
+
+/**
+ * 17. Calibrated Athletic Turf Track & Spatial Floor Grid
+ * Provides scrolling distance hashes/stripes (for continuous forward/lateral locomotion)
+ * and a toggleable 0.5m spatial floor grid with sidelines & center crosshairs.
+ */
+export function buildTurfTrack(m: EquipmentMaterials): TurfTrackProp {
+  const root = new THREE.Group();
+  const lane = new THREE.Group();
+  // Flat athletic turf strip cleanly above studio floor disk (polygon-offset, zero z-fighting)
+  addPart(
+    lane,
+    new THREE.PlaneGeometry(2.3, 3.6),
+    m.turfMat,
+    0,
+    0.011,
+    0,
+    -Math.PI / 2,
+    0,
+    0,
+    false,
+    true,
+  );
+  // Crisp outer sidelines
+  for (const sx of [-1.06, 1.06]) {
+    addPart(
+      lane,
+      new THREE.PlaneGeometry(0.036, 3.52),
+      m.turfLineMat,
+      sx,
+      0.012,
+      0,
+      -Math.PI / 2,
+      0,
+      0,
+      false,
+      true,
+    );
+  }
+  // 8 movable distance stripes (spaced 0.45m along Z so animations can scroll continuously)
+  const stripes: THREE.Mesh[] = [];
+  for (let i = 0; i < 8; i++) {
+    const stripe = addPart(
+      lane,
+      new THREE.PlaneGeometry(2.04, 0.03),
+      i % 2 === 0 ? m.turfLineMat : m.matTrimMat,
+      0,
+      0.0125,
+      -1.575 + i * 0.45,
+      -Math.PI / 2,
+      0,
+      0,
+      false,
+      true,
+    );
+    stripes.push(stripe);
+  }
+  root.add(lane);
+
+  // Calibrated 0.5m spatial grid overlay (for multi-directional cuts, bounds, jumps & balance)
+  const grid = new THREE.Group();
+  for (const x of [-1.0, -0.5, 0, 0.5, 1.0]) {
+    addPart(
+      grid,
+      new THREE.PlaneGeometry(x === 0 ? 0.024 : 0.016, 2.8),
+      x === 0 ? m.stitchMat : m.turfLineMat,
+      x,
+      0.013,
+      0,
+      -Math.PI / 2,
+      0,
+      0,
+      false,
+      true,
+    );
+  }
+  for (const z of [-1.0, -0.5, 0, 0.5, 1.0]) {
+    addPart(
+      grid,
+      new THREE.PlaneGeometry(2.2, z === 0 ? 0.024 : 0.016),
+      z === 0 ? m.stitchMat : m.turfLineMat,
+      0,
+      0.013,
+      z,
+      -Math.PI / 2,
+      0,
+      0,
+      false,
+      true,
+    );
+  }
+  grid.visible = false;
+  root.add(grid);
+
+  return { root, lane, stripes, grid };
+}
+
+/** 18. Flat Speed & Footwork Agility Ladder: 7 raised rungs spaced 0.42m along Z between two straps */
+export function buildAgilityLadder(m: EquipmentMaterials): AgilityLadderProp {
+  const root = new THREE.Group();
+  for (const sx of [-0.24, 0.24]) {
+    addPart(root, new THREE.BoxGeometry(0.034, 0.01, 2.94), m.ladderMat, sx, 0.019, 0);
+  }
+  const rungs: THREE.Mesh[] = [];
+  for (let i = 0; i < 7; i++) {
+    rungs.push(
+      addPart(
+        root,
+        createSmoothRoundedBox(0.5, 0.014, 0.042, 0.005, 1),
+        m.ladderMat,
+        0,
+        0.022,
+        -1.26 + i * 0.42,
+      ),
+    );
+  }
+  return { root, rungs };
+}
+
+/** 19. Five Independently Positionable High-Vis Agility Marker Cones */
+export function buildAgilityCones(m: EquipmentMaterials): AgilityConesProp {
+  const root = new THREE.Group();
+  const cones: THREE.Group[] = [];
+  for (let i = 0; i < 5; i++) {
+    const cone = new THREE.Group();
+    addPart(cone, createSmoothRoundedBox(0.16, 0.016, 0.16, 0.005, 1), m.coneMat, 0, 0.008, 0);
+    addPart(cone, new THREE.CylinderGeometry(0.018, 0.062, 0.165, 14), m.coneMat, 0, 0.095, 0);
+    addPart(
+      cone,
+      new THREE.CylinderGeometry(0.034, 0.044, 0.032, 14),
+      m.turfLineMat,
+      0,
+      0.115,
+      0,
+      0,
+      0,
+      0,
+      false,
+      true,
+    );
+    cone.visible = false;
+    root.add(cone);
+    cones.push(cone);
+  }
+  return { root, cones };
+}
+
+/** 20. Three Independently Positionable Plyometric Speed Mini-Hurdles (height 0.22m) */
+export function buildMiniHurdles(m: EquipmentMaterials): MiniHurdlesProp {
+  const root = new THREE.Group();
+  const hurdles: THREE.Group[] = [];
+  for (let i = 0; i < 3; i++) {
+    const h = new THREE.Group();
+    const bar = new THREE.CylinderGeometry(0.011, 0.011, 0.46, 12);
+    bar.rotateZ(Math.PI / 2);
+    addPart(h, bar, m.hurdleMat, 0, 0.21, 0);
+    for (const sx of [-0.22, 0.22]) {
+      addPart(h, new THREE.CylinderGeometry(0.01, 0.01, 0.21, 10), m.hurdleMat, sx, 0.105, 0);
+      addPart(h, createSmoothRoundedBox(0.024, 0.018, 0.16, 0.005, 1), m.rubberMat, sx, 0.009, 0);
+    }
+    h.visible = false;
+    root.add(h);
+    hurdles.push(h);
+  }
+  return { root, hurdles };
+}
+
+/** 21. 5-Dot Agility & 8-Point Star Excursion / Compass Target Floor Markers */
+export function buildDotMat(m: EquipmentMaterials): DotMatProp {
+  const root = new THREE.Group();
+  addPart(
+    root,
+    new THREE.CircleGeometry(0.88, 36),
+    m.turfMat,
+    0,
+    0.011,
+    0,
+    -Math.PI / 2,
+    0,
+    0,
+    false,
+    true,
+  );
+  const coords: [number, number][] = [
+    [0, 0],
+    [0.36, 0.36],
+    [-0.36, 0.36],
+    [0.36, -0.36],
+    [-0.36, -0.36],
+    [0, 0.62],
+    [0, -0.62],
+    [0.62, 0],
+    [-0.62, 0],
+  ];
+  const dots: THREE.Mesh[] = coords.map(([x, z], idx) =>
+    addPart(
+      root,
+      new THREE.CircleGeometry(idx === 0 ? 0.072 : 0.058, 20),
+      idx === 0 ? m.stitchMat : m.turfLineMat,
+      x,
+      0.0125,
+      z,
+      -Math.PI / 2,
+      0,
+      0,
+      false,
+      true,
+    ),
+  );
+  return { root, dots };
+}
+
+/** 22. Commercial 20-Degree Hardwood & Rubber ATG / Tendon Slant Board */
+export function buildSlantBoard(m: EquipmentMaterials): SlantBoardProp {
+  const root = new THREE.Group();
+  addPart(
+    root,
+    createSmoothRoundedBox(0.46, 0.028, 0.36, 0.006, 2),
+    m.woodMat,
+    0,
+    0.072,
+    0,
+    0.34,
+    0,
+    0,
+  );
+  addPart(
+    root,
+    createSmoothRoundedBox(0.42, 0.008, 0.33, 0.003, 1),
+    m.matFloorMat,
+    0,
+    0.088,
+    0.004,
+    0.34,
+    0,
+    0,
+    false,
+    true,
+  );
+  addPart(root, createSmoothRoundedBox(0.46, 0.018, 0.34, 0.005, 1), m.steelDarkMat, 0, 0.009, 0);
+  for (const sx of [-0.21, 0.21]) {
+    addPart(root, createSmoothRoundedBox(0.026, 0.11, 0.05, 0.005, 1), m.woodMat, sx, 0.065, -0.14);
+  }
+  return { root };
+}
+
+/** 23. Twin Low Calisthenics Parallettes (grip height 0.18m, spacing x = ±0.24m) */
+export function buildParallettes(m: EquipmentMaterials): ParallettesProp {
+  const root = new THREE.Group();
+  for (const sx of [-0.24, 0.24]) {
+    const rail = new THREE.CylinderGeometry(0.019, 0.019, 0.44, 16);
+    rail.rotateX(Math.PI / 2);
+    addPart(root, rail, m.woodMat, sx, 0.18, 0);
+    for (const sz of [-0.18, 0.18]) {
+      addPart(
+        root,
+        createSmoothRoundedBox(0.032, 0.16, 0.032, 0.006, 1),
+        m.steelDarkMat,
+        sx,
+        0.09,
+        sz,
+      );
+      addPart(root, createSmoothRoundedBox(0.14, 0.02, 0.044, 0.005, 1), m.rubberMat, sx, 0.01, sz);
+    }
+  }
+  return { root };
+}
+
+/** 24. High-Density Foam Proprioceptive Balance Pad (top surface y = 0.056m, soft foam) */
+export function buildBalancePad(m: EquipmentMaterials): BalancePadProp {
+  const root = new THREE.Group();
+  addPart(
+    root,
+    createSmoothRoundedBox(0.46, 0.056, 0.38, 0.016, 2),
+    m.swissBallMat,
+    0,
+    0.028,
+    0,
+    0,
+    0,
+    0,
+    true,
+    true,
+  );
+  return { root };
+}
+
+/** 25. Lightweight 1.36m Mobility Dowel / PVC Training Stick (shaft along local X) */
+export function buildMobilityDowel(m: EquipmentMaterials): MobilityDowelProp {
+  const root = new THREE.Group();
+  const shaft = new THREE.CylinderGeometry(0.014, 0.014, 1.36, 14);
+  shaft.rotateZ(Math.PI / 2);
+  addPart(root, shaft, m.woodMat);
+  for (const sx of [-0.67, 0.67]) {
+    const cap = new THREE.CylinderGeometry(0.016, 0.016, 0.024, 12);
+    cap.rotateZ(Math.PI / 2);
+    addPart(root, cap, m.stitchMat, sx, 0, 0);
+  }
+  return { root };
+}
+
+/** 26. Textured Trigger-Point Lacrosse / Myofascial Release Ball (radius 0.033m, soft) */
+export function buildLacrosseBall(m: EquipmentMaterials): LacrosseBallProp {
+  const root = new THREE.Group();
+  addPart(root, new THREE.SphereGeometry(0.033, 18, 14), m.stitchMat, 0, 0.033, 0);
+  return { root };
+}
+
+/** 27. Cork Yoga / Mobility Support Block (soft cork) */
+export function buildYogaBlock(m: EquipmentMaterials): YogaBlockProp {
+  const root = new THREE.Group();
+  addPart(root, createSmoothRoundedBox(0.23, 0.14, 0.15, 0.012, 2), m.corkMat, 0, 0.07, 0);
+  return { root };
+}
+
+/** 28. Heavy Functional Conditioning Sandbag (soft canvas shell + side neutral grip straps) */
+export function buildSandbag(m: EquipmentMaterials): SandbagProp {
+  const root = new THREE.Group();
+  const body = new THREE.CylinderGeometry(0.115, 0.115, 0.44, 18);
+  body.rotateZ(Math.PI / 2);
+  addPart(root, body, m.sandbagMat);
+  for (const sx of [-0.22, 0.22]) {
+    addPart(root, new THREE.SphereGeometry(0.114, 14, 12), m.sandbagMat, sx, 0, 0);
+  }
+  for (const sx of [-0.14, 0.14]) {
+    addPart(root, createSmoothRoundedBox(0.032, 0.02, 0.245, 0.005, 1), m.stitchMat, sx, 0.116, 0);
+  }
+  return { root };
+}
+
+/** 29. Two loose wood blocks that an animation sizes and places: low platforms, pull blocks, wedges. */
+export function buildWoodBlocks(m: EquipmentMaterials): WoodBlocksProp {
+  const root = new THREE.Group();
+  const makeBlock = () => {
+    const block = addPart(root, new THREE.BoxGeometry(1, 1, 1), m.woodMat, 0, 0.5, 0);
+    addPart(block, new THREE.BoxGeometry(0.94, 0.06, 0.94), m.rubberMat, 0, 0.475, 0);
+    return block;
+  };
+  return { root, blocks: [makeBlock(), makeBlock()] };
+}
+
+/**
+ * Accessories for press and dip variations. Everything starts hidden: call `showPressKit` with the
+ * parts a movement needs, then place them.
+ */
+export type PressKitProp = {
+  root: THREE.Group;
+  /** Power rack; move `rack` as a whole and set the height of `pins`. */
+  rack: THREE.Group;
+  pins: THREE.Group;
+  /** Fixed horizontal bar on two posts; set the height of `lowBar` inside it. */
+  barStand: THREE.Group;
+  lowBar: THREE.Group;
+  /** Two-board press block. Its underside is at local y = 0. */
+  board: THREE.Group;
+  /** Low blocks for hands or feet, 0.24 wide, 0.12 tall, tops at local y = 0.12. */
+  blockL: THREE.Group;
+  blockR: THREE.Group;
+  /** Single links: hang them with `hangChain`. */
+  chainL: THREE.Mesh[];
+  chainR: THREE.Mesh[];
+  /** Bar whose middle bows up over the chest, so the hands can sink below it. Origin at the grips. */
+  camberBar: THREE.Group;
+  /** Webbing belt with its front ring at local (0, 0, 0.15). */
+  belt: THREE.Group;
+  /** Strap lying flat across the upper back. */
+  backBand: THREE.Group;
+};
+
+export type PressKitPart =
+  'rack' | 'barStand' | 'board' | 'blocks' | 'chains' | 'camberBar' | 'belt' | 'backBand';
+
+export function buildPressKit(m: EquipmentMaterials): PressKitProp {
+  const root = new THREE.Group();
+  const rack = new THREE.Group();
+  const pins = new THREE.Group();
+  for (const sx of [-0.57, 0.57]) {
+    addPart(rack, createSmoothRoundedBox(0.07, 0.05, 0.92, 0.008, 2), m.steelDarkMat, sx, 0.025, 0);
+    for (const sz of [-0.42, 0.42]) {
+      addPart(rack, createSmoothRoundedBox(0.06, 2.1, 0.06, 0.008, 2), m.steelMat, sx, 1.05, sz);
+    }
+    addPart(rack, createSmoothRoundedBox(0.06, 0.06, 0.9, 0.008, 2), m.steelDarkMat, sx, 2.1, 0);
+    const pin = new THREE.CylinderGeometry(0.018, 0.018, 0.98, 14);
+    pin.rotateX(Math.PI / 2);
+    addPart(pins, pin, m.stitchMat, sx, 0, 0);
+  }
+  addPart(rack, createSmoothRoundedBox(1.2, 0.06, 0.05, 0.008, 2), m.steelDarkMat, 0, 2.1, -0.42);
+  rack.add(pins);
+
+  const barStand = new THREE.Group();
+  for (const sx of [-0.62, 0.62]) {
+    addPart(
+      barStand,
+      createSmoothRoundedBox(0.07, 0.05, 0.66, 0.008, 2),
+      m.steelDarkMat,
+      sx,
+      0.025,
+      0,
+    );
+    addPart(barStand, createSmoothRoundedBox(0.06, 1.3, 0.06, 0.008, 2), m.steelMat, sx, 0.66, 0);
+  }
+  const lowBar = new THREE.Group();
+  const railShaft = new THREE.CylinderGeometry(0.018, 0.018, 1.24, 16);
+  railShaft.rotateZ(Math.PI / 2);
+  addPart(lowBar, railShaft, m.chromeMat);
+  for (const sx of [-0.62, 0.62]) {
+    addPart(lowBar, createSmoothRoundedBox(0.075, 0.08, 0.075, 0.008, 2), m.steelDarkMat, sx, 0, 0);
+  }
+  barStand.add(lowBar);
+
+  const board = new THREE.Group();
+  addPart(board, createSmoothRoundedBox(0.14, 0.038, 0.32, 0.005, 1), m.woodMat, 0, 0.019, 0);
+  addPart(board, createSmoothRoundedBox(0.14, 0.038, 0.32, 0.005, 1), m.woodMat, 0, 0.059, 0);
+
+  const makeBlock = () => {
+    const block = new THREE.Group();
+    addPart(block, createSmoothRoundedBox(0.24, 0.12, 0.3, 0.012, 2), m.corkMat, 0, 0.06, 0);
+    return block;
+  };
+  const blockL = makeBlock();
+  const blockR = makeBlock();
+
+  const makeChain = () => {
+    const links: THREE.Mesh[] = [];
+    for (let i = 0; i < 26; i++) {
+      const link = new THREE.Mesh(new THREE.TorusGeometry(0.019, 0.0065, 6, 12), m.steelMat);
+      link.scale.y = 1.35;
+      link.castShadow = true;
+      links.push(link);
+      root.add(link);
+    }
+    return links;
+  };
+  const chainL = makeChain();
+  const chainR = makeChain();
+
+  const camberBar = new THREE.Group();
+  const bow: THREE.Vector3[] = [];
+  for (let i = 0; i <= 40; i++) {
+    const x = -0.72 + (1.44 * i) / 40;
+    const rise = THREE.MathUtils.smoothstep(0.27 - Math.abs(x), 0, 0.08);
+    bow.push(new THREE.Vector3(x, 0.1 * rise, 0));
+  }
+  addPart(
+    camberBar,
+    new THREE.TubeGeometry(new THREE.CatmullRomCurve3(bow), 80, 0.016, 12),
+    m.chromeMat,
+  );
+  for (const sx of [-0.675, 0.675]) {
+    const plate = buildBumperPlate(0.205, 0.05, m.plateCoralMat, m.chromeMat);
+    plate.position.x = sx;
+    camberBar.add(plate);
+  }
+
+  const belt = new THREE.Group();
+  const strap = new THREE.CylinderGeometry(0.148, 0.148, 0.075, 28, 1, true);
+  addPart(belt, strap, m.rubberMat).scale.set(1, 1, 0.82);
+
+  const backBand = new THREE.Group();
+  addPart(backBand, createSmoothRoundedBox(0.35, 0.05, 0.014, 0.005, 2), m.bandMat);
+
+  root.add(rack, barStand, board, blockL, blockR, camberBar, belt, backBand);
+  return {
+    root,
+    rack,
+    pins,
+    barStand,
+    lowBar,
+    board,
+    blockL,
+    blockR,
+    chainL,
+    chainR,
+    camberBar,
+    belt,
+    backBand,
+  };
+}
+
+/** Shows only the named parts of the press kit. */
+export function showPressKit(kit: PressKitProp, parts: readonly PressKitPart[]): PressKitProp {
+  kit.rack.visible = parts.includes('rack');
+  kit.barStand.visible = parts.includes('barStand');
+  kit.board.visible = parts.includes('board');
+  kit.camberBar.visible = parts.includes('camberBar');
+  kit.belt.visible = parts.includes('belt');
+  kit.backBand.visible = parts.includes('backBand');
+  kit.blockL.visible = parts.includes('blocks');
+  kit.blockR.visible = parts.includes('blocks');
+  for (const link of [...kit.chainL, ...kit.chainR]) link.visible = false;
+  return kit;
+}
+
+/**
+ * Hangs chain links from `top`. Links that would pass `bottomY` lie heaped on the floor instead,
+ * so a chain unloads as the bar comes down.
+ */
+export function hangChain(links: THREE.Mesh[], top: THREE.Vector3, bottomY: number, count = 26) {
+  const pitch = 0.042;
+  let onFloor = 0;
+  for (let i = 0; i < links.length; i++) {
+    const link = links[i];
+    link.visible = i < count;
+    const y = top.y - pitch * (i + 0.5);
+    if (y > bottomY + 0.02) {
+      link.position.set(top.x, y, top.z);
+      link.rotation.set(0, i % 2 === 0 ? 0 : Math.PI / 2, 0);
+    } else {
+      const turn = onFloor * 1.9;
+      const radius = 0.02 + 0.006 * Math.min(onFloor, 8);
+      link.position.set(
+        top.x + Math.cos(turn) * radius,
+        bottomY + 0.008 + 0.004 * onFloor,
+        top.z + Math.sin(turn) * radius,
+      );
+      link.rotation.set(Math.PI / 2, 0, turn);
+      onFloor++;
+    }
+  }
 }

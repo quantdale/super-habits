@@ -252,7 +252,7 @@ export const BACK_EXERCISES: readonly ExerciseDemoEntry[] = [
   {
     id: 'archer_pull_up',
     name: 'Archer Pull-Up',
-    aliases: ['typewriter pull-up', 'one-arm pull-up progression'],
+    aliases: ['one-arm pull-up progression'],
     bodyPart: 'back',
     equipment: 'pull-up bar',
     trainingStyle: 'Calisthenics',
@@ -1059,12 +1059,7 @@ export const BACK_EXERCISES: readonly ExerciseDemoEntry[] = [
   {
     id: 'single_arm_machine_pulldown',
     name: 'Single-Arm Machine Pulldown',
-    aliases: [
-      'iso-lateral pulldown',
-      'single arm machine high row',
-      'single-arm machine row',
-      'unilateral machine pulldown',
-    ],
+    aliases: ['iso-lateral pulldown', 'single arm machine high row', 'unilateral machine pulldown'],
     bodyPart: 'back',
     equipment: 'machine',
     trainingStyle: 'Hypertrophy',

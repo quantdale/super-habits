@@ -24,6 +24,13 @@ export type EquipmentMaterials = {
   wallMat: THREE.MeshStandardMaterial;
   towelMat: THREE.MeshStandardMaterial;
   foamRollerMat: THREE.MeshStandardMaterial;
+  turfMat: THREE.MeshStandardMaterial;
+  turfLineMat: THREE.MeshStandardMaterial;
+  coneMat: THREE.MeshStandardMaterial;
+  hurdleMat: THREE.MeshStandardMaterial;
+  ladderMat: THREE.MeshStandardMaterial;
+  corkMat: THREE.MeshStandardMaterial;
+  sandbagMat: THREE.MeshStandardMaterial;
 };
 
 const SOFT_MATERIALS = [
@@ -35,6 +42,11 @@ const SOFT_MATERIALS = [
   'bandMat',
   'swissBallMat',
   'foamRollerMat',
+  'turfMat',
+  'turfLineMat',
+  'ladderMat',
+  'corkMat',
+  'sandbagMat',
 ] as const;
 
 export function createEquipmentMaterials(isDarkTheme: boolean): EquipmentMaterials {
@@ -61,9 +73,25 @@ export function createEquipmentMaterials(isDarkTheme: boolean): EquipmentMateria
     wallMat: smoothMat(isDarkTheme ? '#262E46' : '#343D5A', 0.88, 0.04),
     towelMat: smoothMat(isDarkTheme ? '#A9C6D6' : '#7FAEC4', 0.95, 0),
     foamRollerMat: smoothMat('#267668', 0.82, 0.04),
+    turfMat: smoothMat(isDarkTheme ? '#1D3B32' : '#265242', 0.92, 0.02),
+    turfLineMat: smoothMat(isDarkTheme ? '#DCE6E2' : '#F3EFE6', 0.78, 0.04),
+    coneMat: smoothMat('#F26B2E', 0.48, 0.08),
+    hurdleMat: smoothMat('#F0B429', 0.44, 0.12),
+    ladderMat: smoothMat('#F4C531', 0.6, 0.04),
+    corkMat: smoothMat('#B8895A', 0.86, 0.02),
+    sandbagMat: smoothMat('#3A3F4B', 0.9, 0.04),
   };
   // Padding gives a little under the body; the clipping check allows it more overlap than steel.
   for (const name of SOFT_MATERIALS) materials[name].userData.soft = true;
+  // Pull floor-level athletic turf & line overlays cleanly in front of the studio plinth
+  materials.turfMat.polygonOffset = true;
+  materials.turfMat.polygonOffsetFactor = -2;
+  materials.turfMat.polygonOffsetUnits = -2;
+  for (const material of [materials.turfLineMat, materials.ladderMat]) {
+    material.polygonOffset = true;
+    material.polygonOffsetFactor = -4;
+    material.polygonOffsetUnits = -4;
+  }
   return materials;
 }
 

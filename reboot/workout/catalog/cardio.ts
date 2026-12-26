@@ -135,7 +135,7 @@ export const CARDIO_EXERCISES: readonly ExerciseDemoEntry[] = [
   {
     id: 'jump_rope',
     name: 'Jump Rope',
-    aliases: ['skipping', 'skip rope', 'double unders'],
+    aliases: ['skipping', 'skip rope'],
     bodyPart: 'cardio',
     equipment: 'cardio',
     trainingStyle: 'Conditioning',

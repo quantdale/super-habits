@@ -21,6 +21,10 @@ import { LEG_ANIMS } from '@/reboot/workout/studio3d/animations/legAnims';
 import { CORE_ANIMS } from '@/reboot/workout/studio3d/animations/coreAnims';
 import { CARDIO_ANIMATIONS } from '@/reboot/workout/studio3d/animations/cardioAnims';
 import { MOBILITY_ANIMATIONS } from '@/reboot/workout/studio3d/animations/mobilityAnims';
+import { EXPANDED_ANIMATIONS } from '@/reboot/workout/studio3d/animations/expanded';
+import { EXPANDED_ANIMATIONS_2 } from '@/reboot/workout/studio3d/animations/expanded2';
+import { EXPANDED_ANIMATIONS_3 } from '@/reboot/workout/studio3d/animations/expanded3';
+import { ATHLETIC_RACKET_ANIMATIONS } from '@/reboot/workout/studio3d/animations/athleticRacket';
 
 /**
  * The motion of every exercise. An evaluator only describes a pose and its equipment; the figure
@@ -35,6 +39,10 @@ export const EXERCISE_ANIMATION_REGISTRY: Record<MovementAnimId, ExerciseEvaluat
   ...CORE_ANIMS,
   ...CARDIO_ANIMATIONS,
   ...MOBILITY_ANIMATIONS,
+  ...EXPANDED_ANIMATIONS,
+  ...EXPANDED_ANIMATIONS_2,
+  ...EXPANDED_ANIMATIONS_3,
+  ...ATHLETIC_RACKET_ANIMATIONS,
 } as Record<MovementAnimId, ExerciseEvaluator>;
 
 /**
