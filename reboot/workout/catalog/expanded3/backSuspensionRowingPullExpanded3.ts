@@ -3643,10 +3643,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     cameraRadius: 3.35,
     motion: {
       family: 'track_court_martial',
-      kind: 'swim_stroke_catch_pull',
-      variant: 0,
-      equip: 'band_mid',
-      rom: 1,
+      kind: 'dryland_evf_high_elbow_alternating_band_lat_pull',
     },
   },
   {
@@ -3682,10 +3679,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     cameraRadius: 3.35,
     motion: {
       family: 'track_court_martial',
-      kind: 'swim_stroke_catch_pull',
-      variant: 1,
-      equip: 'band_mid',
-      rom: 1,
+      kind: 'dryland_evf_high_elbow_bilateral_band_lat_pull',
     },
   },
   {
@@ -3715,17 +3709,11 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
       'Drive each stroke all the way back to thigh alignment with crisp core anti-wobble.',
     ],
     breathingCue: 'Rhythmic bilateral breathing pattern synced with alternating lat pulls.',
-    commonMistake: 'Shrugging the catching shoulder up into impingement at entry.',
+    commonMistake: 'Shrugging the catching shoulder up toward the ear at entry.',
     phaseLabels: ['HIGH ENTRY', 'FRONT-QUAD CATCH', 'ALTERNATING PULL', 'HIP EXTENSION'],
     focusY: 0.9,
     cameraRadius: 3.35,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'swim_stroke_catch_pull',
-      variant: 0,
-      equip: 'band_high',
-      rom: 1,
-    },
+    motion: { family: 'track_court_martial', kind: 'dryland_evf_high_anchor_freestyle_lat_sweep' },
   },
   {
     id: 'dryland_evf_high_anchor_butterfly_lat_sweep',
@@ -3756,13 +3744,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     phaseLabels: ['OVERHEAD REACH', 'HIGH-ELBOW SET', 'KEYHOLE LAT DRIVE', 'CONTROLLED RETURN'],
     focusY: 0.9,
     cameraRadius: 3.35,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'swim_stroke_catch_pull',
-      variant: 1,
-      equip: 'band_high',
-      rom: 1.05,
-    },
+    motion: { family: 'track_court_martial', kind: 'dryland_evf_high_anchor_butterfly_lat_sweep' },
   },
   {
     id: 'dryland_evf_catch_phase_isometric_lat_hold',
@@ -3795,13 +3777,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     phaseLabels: ['HINGE & SET', 'HIGH-ELBOW LOCK', 'STATIC EVF HOLD', 'LAT ANCHOR'],
     focusY: 0.88,
     cameraRadius: 3.35,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'swim_stroke_catch_pull',
-      variant: 0,
-      equip: 'band_mid',
-      isHold: true,
-    },
+    motion: { family: 'track_court_martial', kind: 'dryland_evf_catch_phase_isometric_lat_hold' },
   },
   {
     id: 'dryland_evf_body_roll_rotational_band_lat_pull',
@@ -3836,10 +3812,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     cameraRadius: 3.35,
     motion: {
       family: 'track_court_martial',
-      kind: 'swim_stroke_catch_pull',
-      variant: 0,
-      equip: 'band_mid',
-      loopSec: 3.2,
+      kind: 'dryland_evf_body_roll_rotational_band_lat_pull',
     },
   },
   {
@@ -3945,13 +3918,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     phaseLabels: ['CONTROLLED LET-DOWN', 'BOW-ARM SET', 'RIGHT SCAP DRAW', 'CHEEK ANCHOR'],
     focusY: 1.06,
     cameraRadius: 3.35,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'archery_draw_anchor',
-      variant: 0,
-      equip: 'band_hands',
-      rom: 1,
-    },
+    motion: { family: 'track_court_martial', kind: 'archery_band_right_rhomboid_bow_draw_pull' },
   },
   {
     id: 'archery_full_anchor_right_lower_trap_hold',
@@ -3984,13 +3951,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     phaseLabels: ['DRAW TO ANCHOR', 'T-FRAME ALIGN', 'BACK-TENSION HOLD', 'CLEAN LET-DOWN'],
     focusY: 1.06,
     cameraRadius: 3.35,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'archery_draw_anchor',
-      variant: 0,
-      equip: 'band_hands',
-      isHold: true,
-    },
+    motion: { family: 'track_court_martial', kind: 'archery_full_anchor_right_lower_trap_hold' },
   },
   {
     id: 'archery_anchored_wall_band_right_scapular_draw',
@@ -4024,10 +3985,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     cameraRadius: 3.35,
     motion: {
       family: 'track_court_martial',
-      kind: 'archery_draw_anchor',
-      variant: 0,
-      equip: 'band_mid',
-      rom: 1,
+      kind: 'archery_anchored_wall_band_right_scapular_draw',
     },
   },
   {
@@ -4063,10 +4021,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     cameraRadius: 3.35,
     motion: {
       family: 'track_court_martial',
-      kind: 'archery_draw_anchor',
-      variant: 0,
-      equip: 'band_high',
-      rom: 1,
+      kind: 'archery_high_anchor_band_right_lower_trap_draw',
     },
   },
   {

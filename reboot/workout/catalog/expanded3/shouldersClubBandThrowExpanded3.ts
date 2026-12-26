@@ -4549,10 +4549,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     cameraRadius: 3.45,
     motion: {
       family: 'track_court_martial',
-      kind: 'archery_draw_anchor',
-      variant: 0,
-      equip: 'band_mid',
-      rom: 0.9,
+      kind: 'volleyball_bow_and_arrow_draw_scapular_cuff_decel',
     },
   },
   {

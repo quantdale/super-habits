@@ -34,12 +34,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Root Stance', 'Hikite Draw', 'Chudan Snap', 'Chamber Reset'],
     focusY: 0.9,
     cameraRadius: 4.3,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'martial_horse_stance_punch',
-      variant: 0,
-      loopSec: 2.1,
-    },
+    motion: { family: 'track_court_martial', kind: 'karate_kiba_dachi_chudan_tsuki_single' },
   },
   {
     id: 'karate_kiba_dachi_sanbon_tsuki_triple',
@@ -71,12 +66,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Jodan Count 1', 'Chudan Count 2', 'Chudan Kime 3', 'Stance Check'],
     focusY: 0.92,
     cameraRadius: 4.3,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'martial_horse_stance_punch',
-      variant: 1,
-      loopSec: 1.65,
-    },
+    motion: { family: 'track_court_martial', kind: 'karate_kiba_dachi_sanbon_tsuki_triple' },
   },
   {
     id: 'kungfu_mabu_horse_stance_hold_iso',
@@ -109,12 +99,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Sink Base', 'Knees Out', 'Spine Tall', 'Rooted Breath'],
     focusY: 0.88,
     cameraRadius: 4.3,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'martial_horse_stance_punch',
-      variant: 0,
-      isHold: true,
-    },
+    motion: { family: 'track_court_martial', kind: 'kungfu_mabu_horse_stance_hold_iso' },
   },
   {
     id: 'kungfu_mabu_chong_quan_chain_punch',
@@ -146,13 +131,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Deep Ma-Bu', 'Left Thrust', 'Right Thrust', 'Sprint Cadence'],
     focusY: 0.9,
     cameraRadius: 4.3,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'martial_horse_stance_punch',
-      variant: 0,
-      rom: 1.05,
-      loopSec: 1.45,
-    },
+    motion: { family: 'track_court_martial', kind: 'kungfu_mabu_chong_quan_chain_punch' },
   },
   {
     id: 'karate_kiba_dachi_shuto_uke_knifehand',
@@ -184,13 +163,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Ear Prep', 'Blade Slice', 'Solar Guard', 'Alternate Side'],
     focusY: 0.92,
     cameraRadius: 4.3,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'martial_horse_stance_punch',
-      variant: 1,
-      rom: 0.92,
-      loopSec: 1.9,
-    },
+    motion: { family: 'track_court_martial', kind: 'karate_kiba_dachi_shuto_uke_knifehand' },
   },
   {
     id: 'karate_zenkutsu_oi_zuki_chudan_step',
@@ -224,12 +197,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Ready Stance', 'Crescent Glide', 'Oi-Zuki Impact', 'Recover Base'],
     focusY: 0.88,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'martial_zenkutsu_lunge_punch',
-      variant: 0,
-      loopSec: 2.1,
-    },
+    motion: { family: 'track_court_martial', kind: 'karate_zenkutsu_oi_zuki_chudan_step' },
   },
   {
     id: 'karate_zenkutsu_gyaku_zuki_reverse',
@@ -262,12 +230,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Hanmi Coil', 'Step Plant', 'Hip-Snap Gyaku', 'Guard Return'],
     focusY: 0.88,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'martial_zenkutsu_lunge_punch',
-      variant: 1,
-      loopSec: 2.0,
-    },
+    motion: { family: 'track_court_martial', kind: 'karate_zenkutsu_gyaku_zuki_reverse' },
   },
   {
     id: 'karate_zenkutsu_kizami_gyaku_one_two',
@@ -299,13 +262,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Spring Load', 'Kizami Snap', 'Gyaku Whip', 'Bounce Out'],
     focusY: 0.9,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'martial_zenkutsu_lunge_punch',
-      variant: 1,
-      rom: 1.06,
-      loopSec: 1.75,
-    },
+    motion: { family: 'track_court_martial', kind: 'karate_zenkutsu_kizami_gyaku_one_two' },
   },
   {
     id: 'karate_fudo_dachi_rooted_gyaku_hold',
@@ -339,12 +296,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Diagonal Base', '50-50 Sink', 'Fist Kime', 'Steady Breath'],
     focusY: 0.86,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'martial_zenkutsu_lunge_punch',
-      variant: 1,
-      isHold: true,
-    },
+    motion: { family: 'track_court_martial', kind: 'karate_fudo_dachi_rooted_gyaku_hold' },
   },
   {
     id: 'karate_yori_ashi_slide_in_gyaku_zuki',
@@ -376,13 +328,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Ball-of-Foot Set', 'Dual-Foot Slide', 'Gyaku Score', 'Slide Out'],
     focusY: 0.88,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'martial_zenkutsu_lunge_punch',
-      variant: 1,
-      rom: 1.12,
-      loopSec: 1.8,
-    },
+    motion: { family: 'track_court_martial', kind: 'karate_yori_ashi_slide_in_gyaku_zuki' },
   },
   {
     id: 'karate_yoko_geri_keage_right_snap',
@@ -416,13 +362,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['High Chamber', 'Sokuto Whip', 'Re-Chamber', 'Set Down'],
     focusY: 0.92,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'martial_side_kick_yoko',
-      variant: 0,
-      rom: 0.96,
-      loopSec: 1.95,
-    },
+    motion: { family: 'track_court_martial', kind: 'karate_yoko_geri_keage_right_snap' },
   },
   {
     id: 'karate_yoko_geri_kekomi_left_thrust',
@@ -455,13 +395,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Cross Chamber', 'Support Pivot', 'Left Heel Thrust', 'Re-Chamber'],
     focusY: 0.92,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'martial_side_kick_yoko',
-      variant: 1,
-      rom: 1.04,
-      loopSec: 2.1,
-    },
+    motion: { family: 'track_court_martial', kind: 'karate_yoko_geri_kekomi_left_thrust' },
   },
   {
     id: 'karate_kosa_dachi_crossover_yoko_kekomi',
@@ -493,13 +427,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Cross-Behind', 'High Chamber', 'Kekomi Drive', 'Set Stance'],
     focusY: 0.92,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'martial_side_kick_yoko',
-      variant: 0,
-      rom: 1.08,
-      loopSec: 2.2,
-    },
+    motion: { family: 'track_court_martial', kind: 'karate_kosa_dachi_crossover_yoko_kekomi' },
   },
   {
     id: 'karate_yoko_geri_chamber_lockout_hold_r',
@@ -533,12 +461,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Root Left Foot', 'Extend Right', 'Heel Alignment', 'Steady Hold'],
     focusY: 0.94,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'martial_side_kick_yoko',
-      variant: 0,
-      isHold: true,
-    },
+    motion: { family: 'track_court_martial', kind: 'karate_yoko_geri_chamber_lockout_hold_r' },
   },
   {
     id: 'tkd_cut_step_defensive_yeop_chagi',
@@ -571,13 +494,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Bladed Guard', 'Instant Chamber', 'Jamming Cut', 'Reset Guard'],
     focusY: 0.92,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'martial_side_kick_yoko',
-      variant: 1,
-      rom: 0.94,
-      loopSec: 1.8,
-    },
+    motion: { family: 'track_court_martial', kind: 'tkd_cut_step_defensive_yeop_chagi' },
   },
   {
     id: 'karate_ushiro_geri_linear_right_thrust',
@@ -611,12 +528,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['180 Pivot', 'Over-Shoulder Spot', 'Right Heel Drive', 'Re-Chamber'],
     focusY: 0.9,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'martial_back_kick_ushiro',
-      variant: 0,
-      loopSec: 2.1,
-    },
+    motion: { family: 'track_court_martial', kind: 'karate_ushiro_geri_linear_right_thrust' },
   },
   {
     id: 'karate_ushiro_geri_linear_left_thrust',
@@ -650,12 +562,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Pivot Right Foot', 'Spot Left Shoulder', 'Left Heel Thrust', 'Reset Stance'],
     focusY: 0.9,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'martial_back_kick_ushiro',
-      variant: 1,
-      loopSec: 2.1,
-    },
+    motion: { family: 'track_court_martial', kind: 'karate_ushiro_geri_linear_left_thrust' },
   },
   {
     id: 'tkd_step_across_spinning_dwit_chagi',
@@ -687,13 +594,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Cross-Line Step', 'Fast Axis Turn', 'Long Heel Drive', 'Forward Plant'],
     focusY: 0.9,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'martial_back_kick_ushiro',
-      variant: 0,
-      rom: 1.12,
-      loopSec: 1.95,
-    },
+    motion: { family: 'track_court_martial', kind: 'tkd_step_across_spinning_dwit_chagi' },
   },
   {
     id: 'karate_ushiro_geri_lockout_iso_hold',
@@ -728,12 +629,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Pivot Base', 'Square Hips', 'Heel Lockout', 'Over-Shoulder Hold'],
     focusY: 0.9,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'martial_back_kick_ushiro',
-      variant: 0,
-      isHold: true,
-    },
+    motion: { family: 'track_court_martial', kind: 'karate_ushiro_geri_lockout_iso_hold' },
   },
   {
     id: 'tkd_jumping_turn_dwit_chagi_pop',
@@ -765,13 +661,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Elastic Bounce', 'Rapid Pop-Spin', 'Chest Heel Snap', 'Soft Absorb'],
     focusY: 0.92,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'martial_back_kick_ushiro',
-      variant: 0,
-      rom: 1.15,
-      loopSec: 1.85,
-    },
+    motion: { family: 'track_court_martial', kind: 'tkd_jumping_turn_dwit_chagi_pop' },
   },
   {
     id: 'karate_kakato_otoshi_right_axe_drop',
@@ -806,13 +696,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Guard Set', 'High Rise Arc', 'Hamstring Chop', 'Controlled Plant'],
     focusY: 0.96,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'martial_axe_crescent_kick',
-      variant: 0,
-      rom: 1.05,
-      loopSec: 2.1,
-    },
+    motion: { family: 'track_court_martial', kind: 'karate_kakato_otoshi_right_axe_drop' },
   },
   {
     id: 'tkd_skip_step_lead_axe_kick',
@@ -845,13 +729,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Skip Replacement', 'Fast Lead Climb', 'Snap Down Chop', 'Guard Reset'],
     focusY: 0.96,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'martial_axe_crescent_kick',
-      variant: 1,
-      rom: 1.08,
-      loopSec: 1.85,
-    },
+    motion: { family: 'track_court_martial', kind: 'tkd_skip_step_lead_axe_kick' },
   },
   {
     id: 'karate_soto_mikazuki_outer_sweep_right',
@@ -884,13 +762,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Cross-Line Lift', 'High Apex', 'Outward Fan Sweep', 'Stance Plant'],
     focusY: 0.95,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'martial_axe_crescent_kick',
-      variant: 0,
-      rom: 1.08,
-      loopSec: 2.0,
-    },
+    motion: { family: 'track_court_martial', kind: 'karate_soto_mikazuki_outer_sweep_right' },
   },
   {
     id: 'karate_kakato_apex_flexibility_hold',
@@ -923,12 +795,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Root Support', 'High Leg Lift', 'Active Quad Lock', 'Apex Hold'],
     focusY: 0.98,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'martial_axe_crescent_kick',
-      variant: 0,
-      isHold: true,
-    },
+    motion: { family: 'track_court_martial', kind: 'karate_kakato_apex_flexibility_hold' },
   },
   {
     id: 'tkd_dollyo_chagi_fast_switch_double',
@@ -1004,13 +871,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Side-Kick Chamber', 'Off-Line Extend', 'Hamstring Heel Hook', 'Guard Return'],
     focusY: 0.94,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'martial_side_kick_yoko',
-      variant: 0,
-      rom: 1.08,
-      loopSec: 1.85,
-    },
+    motion: { family: 'track_court_martial', kind: 'tkd_huryeo_chagi_lead_whip_hook_r' },
   },
   {
     id: 'karate_kyokushin_brazilian_question_kick_r',
@@ -1078,13 +939,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Head-Lead Spin', 'Hip Slingshot', 'Heel Wheel Arc', '360 Stance Land'],
     focusY: 0.92,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'martial_back_kick_ushiro',
-      variant: 0,
-      rom: 1.15,
-      loopSec: 2.0,
-    },
+    motion: { family: 'track_court_martial', kind: 'tkd_twit_huryeo_360_wheel_kick_flow' },
   },
 
   // =========================================================================
@@ -2206,12 +2061,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Kuzushi Pull', 'Lead-Foot Entry', '180-Deg Hip Sink', 'Snap Reset'],
     focusY: 0.88,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'judo_uchikomi_turn_in',
-      variant: 0,
-      loopSec: 2.0,
-    },
+    motion: { family: 'track_court_martial', kind: 'judo_uchikomi_o_goshi_major_hip_right' },
   },
   {
     id: 'judo_uchikomi_morote_seoi_standing_sprint',
@@ -2244,12 +2094,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Kuzushi Snap', 'Elbow-Under Fold', '180 Squat Fit', 'Elastic Bounce-Out'],
     focusY: 0.88,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'judo_uchikomi_turn_in',
-      variant: 0,
-      loopSec: 1.65,
-    },
+    motion: { family: 'track_court_martial', kind: 'judo_uchikomi_morote_seoi_standing_sprint' },
   },
   {
     id: 'judo_uchikomi_uchi_mata_ken_ken_chase',
@@ -2281,12 +2126,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Apex Step-In', '180 Support Pivot', 'High Ken-Ken Reap', 'Balanced Return'],
     focusY: 0.9,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'judo_uchikomi_turn_in',
-      variant: 1,
-      loopSec: 1.85,
-    },
+    motion: { family: 'track_court_martial', kind: 'judo_uchikomi_uchi_mata_ken_ken_chase' },
   },
   {
     id: 'judo_uchikomi_uchi_mata_high_reap_hold',
@@ -2321,12 +2161,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Root Support Foot', 'Hinge Torso', 'Lift Reaping Leg', 'Apex Balance Hold'],
     focusY: 0.88,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'judo_uchikomi_turn_in',
-      variant: 1,
-      isHold: true,
-    },
+    motion: { family: 'track_court_martial', kind: 'judo_uchikomi_uchi_mata_high_reap_hold' },
   },
   {
     id: 'judo_uchikomi_harai_goshi_three_step_turn',
@@ -2360,13 +2195,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Circular Kuzushi', 'Center Support Plant', 'Long Outer Sweep', 'Stance Reset'],
     focusY: 0.9,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'judo_uchikomi_turn_in',
-      variant: 1,
-      rom: 1.08,
-      loopSec: 2.0,
-    },
+    motion: { family: 'track_court_martial', kind: 'judo_uchikomi_harai_goshi_three_step_turn' },
   },
   {
     id: 'judo_uchikomi_osoto_gari_cross_step_power',
@@ -2400,13 +2229,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Deep Past-Step', 'Chest Drive Lift', 'Posterior Scythe', 'Recover Base'],
     focusY: 0.9,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'judo_uchikomi_turn_in',
-      variant: 1,
-      rom: 1.04,
-      loopSec: 1.9,
-    },
+    motion: { family: 'track_court_martial', kind: 'judo_uchikomi_osoto_gari_cross_step_power' },
   },
   {
     id: 'judo_uchikomi_okuri_ashi_barai_slide_sweep',
@@ -2470,12 +2293,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Ko-Uchi Heel Clip', 'Pivot-Foot Plant', '180 Seoi Turn-In', 'Snap Reset'],
     focusY: 0.88,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'judo_uchikomi_turn_in',
-      variant: 0,
-      loopSec: 2.05,
-    },
+    motion: { family: 'track_court_martial', kind: 'judo_chain_kouchi_to_ippon_seoi_nage' },
   },
   {
     id: 'judo_chain_ouchi_gari_to_uchi_mata',
@@ -2509,12 +2327,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['O-Uchi Inner Hook', 'Apex Post Plant', '180 Pivot', 'High Uchi-Mata Reap'],
     focusY: 0.9,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'judo_uchikomi_turn_in',
-      variant: 1,
-      loopSec: 2.1,
-    },
+    motion: { family: 'track_court_martial', kind: 'judo_chain_ouchi_gari_to_uchi_mata' },
   },
   {
     id: 'judo_banded_morote_seoi_speed_uchikomi',
@@ -2546,13 +2359,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Banded Kuzushi', 'Fast 180 Spin', 'Squat Elbow Fold', 'Elastic Exit'],
     focusY: 0.88,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'judo_uchikomi_turn_in',
-      variant: 0,
-      equip: 'band_hands',
-      loopSec: 1.7,
-    },
+    motion: { family: 'track_court_martial', kind: 'judo_banded_morote_seoi_speed_uchikomi' },
   },
   {
     id: 'judo_banded_uchi_mata_reap_uchikomi',
@@ -2584,13 +2391,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Banded High Pull', 'Apex Pivot', 'High Posterior Reap', 'Balanced Reset'],
     focusY: 0.9,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'judo_uchikomi_turn_in',
-      variant: 1,
-      equip: 'band_hands',
-      loopSec: 1.9,
-    },
+    motion: { family: 'track_court_martial', kind: 'judo_banded_uchi_mata_reap_uchikomi' },
   },
   {
     id: 'judo_banded_tai_otoshi_snap_uchikomi',
@@ -2623,14 +2424,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['High Entry Pull', 'Wide Tripod Drop', 'Downward Hand Snap', 'Spring Reset'],
     focusY: 0.88,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'judo_uchikomi_turn_in',
-      variant: 0,
-      equip: 'band_hands',
-      rom: 1.08,
-      loopSec: 1.95,
-    },
+    motion: { family: 'track_court_martial', kind: 'judo_banded_tai_otoshi_snap_uchikomi' },
   },
   {
     id: 'wrestling_mat_short_sitout_turn_in_r',
@@ -2663,12 +2457,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Referee Hover', 'Thread Right Leg', 'Sealed Tripod', 'Turn-In Base'],
     focusY: 0.54,
     cameraRadius: 4.2,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'wrestling_sitout_hip_heist',
-      variant: 0,
-      loopSec: 1.95,
-    },
+    motion: { family: 'track_court_martial', kind: 'wrestling_mat_short_sitout_turn_in_r' },
   },
   {
     id: 'wrestling_mat_short_sitout_turn_in_l',
@@ -2701,12 +2490,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Hover Base', 'Thread Left Side', 'Back-Pressure Seal', 'Turn-In Reset'],
     focusY: 0.54,
     cameraRadius: 4.2,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'wrestling_sitout_hip_heist',
-      variant: 1,
-      loopSec: 1.95,
-    },
+    motion: { family: 'track_court_martial', kind: 'wrestling_mat_short_sitout_turn_in_l' },
   },
   {
     id: 'wrestling_mat_continuous_hip_heist_flurry',
@@ -2738,12 +2522,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Hover Ready', 'Fast Thread-Out', 'Elbow-Back Heist', 'Instant Reload'],
     focusY: 0.54,
     cameraRadius: 4.2,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'wrestling_sitout_hip_heist',
-      variant: 0,
-      loopSec: 1.7,
-    },
+    motion: { family: 'track_court_martial', kind: 'wrestling_mat_continuous_hip_heist_flurry' },
   },
   {
     id: 'wrestling_mat_inside_switch_reversal_r',
@@ -2776,12 +2555,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Quadruped Hover', 'Lateral Hip Clear', 'Over-Arm Lever', 'Circle to Top'],
     focusY: 0.54,
     cameraRadius: 4.2,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'wrestling_sitout_hip_heist',
-      variant: 0,
-      loopSec: 1.9,
-    },
+    motion: { family: 'track_court_martial', kind: 'wrestling_mat_inside_switch_reversal_r' },
   },
   {
     id: 'wrestling_mat_quadpod_hand_control_standup',
@@ -2846,12 +2620,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Plant Tripod', 'Float Hips', 'Seal Pocket', 'Steady Hold'],
     focusY: 0.52,
     cameraRadius: 4.2,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'wrestling_sitout_hip_heist',
-      variant: 0,
-      isHold: true,
-    },
+    motion: { family: 'track_court_martial', kind: 'wrestling_mat_tripod_post_seal_hold' },
   },
   {
     id: 'wrestling_chain_snap_down_spin_go_behind',
@@ -3149,13 +2918,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Ginga Sway', 'Parallel Plant', 'Meia-Lua Crescent', 'Back-Lunge Return'],
     focusY: 0.94,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'martial_axe_crescent_kick',
-      variant: 0,
-      rom: 1.04,
-      loopSec: 2.1,
-    },
+    motion: { family: 'track_court_martial', kind: 'capoeira_seq_ginga_to_meia_lua_de_frente' },
   },
   {
     id: 'capoeira_seq_ginga_spin_armada_chain',
@@ -3194,13 +2957,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     ],
     focusY: 0.92,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'martial_back_kick_ushiro',
-      variant: 0,
-      rom: 1.08,
-      loopSec: 2.15,
-    },
+    motion: { family: 'track_court_martial', kind: 'capoeira_seq_ginga_spin_armada_chain' },
   },
   {
     id: 'capoeira_seq_queixada_to_queixada_alternating',
@@ -3337,10 +3094,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     cameraRadius: 4.4,
     motion: {
       family: 'track_court_martial',
-      kind: 'racquet_two_hand_backhand',
-      variant: 0,
-      equip: 'dowel',
-      loopSec: 2.1,
+      kind: 'kali_eskrima_female_triangle_heaven_six_dowel',
     },
   },
   {
@@ -3405,13 +3159,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Angles 1-2 High X', 'Angles 3-4 Low X', 'Angle 5 Thrust', 'Triangle Reset'],
     focusY: 0.9,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'ice_hockey_slapshot',
-      variant: 1,
-      equip: 'dowel',
-      loopSec: 2.15,
-    },
+    motion: { family: 'track_court_martial', kind: 'kali_eskrima_cinco_teros_five_angles_dowel' },
   },
   {
     id: 'kali_eskrima_lateral_hour_glass_footwork',
@@ -3644,9 +3392,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     cameraRadius: 4.2,
     motion: {
       family: 'track_court_martial',
-      kind: 'wrestling_sitout_hip_heist',
-      variant: 0,
-      loopSec: 2.35,
+      kind: 'ukemi_recovery_mae_mawari_kneeling_shoulder_roll',
     },
   },
 ] as const satisfies readonly ExpandedExerciseSpec3[];

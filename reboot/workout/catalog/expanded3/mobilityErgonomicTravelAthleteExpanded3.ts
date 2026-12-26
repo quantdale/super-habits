@@ -2330,7 +2330,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Roll & Pull Past Hip',
       'Recover Opposite Arm',
     ],
-    motion: { family: 'track_court_martial', kind: 'swim_stroke_catch_pull', rom: 1 },
+    motion: { family: 'track_court_martial', kind: 'swim_premeet_high_elbow_catch_dryland_flow' },
   },
   {
     id: 'swim_premeet_flutter_kick_plantarflexion_ankle_prep',
@@ -2856,7 +2856,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     commonMistake:
       'Whipping the foot out horizontally around the hurdle instead of lifting the knee over.',
     phaseLabels: ['Tall Sprint Posture', 'Lift Lead Knee Over', 'Plant Cleanly', 'Clear Trail Leg'],
-    motion: { family: 'track_court_martial', kind: 'track_hurdle_walkover', rom: 1 },
+    motion: { family: 'track_court_martial', kind: 'run_prerace_hurdle_hip_mobility_walkover' },
   },
   {
     id: 'run_prerace_hamstring_scoop_dynamic_hinge_sweep',
@@ -3870,7 +3870,10 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Clear Peak Height',
       'Controlled Return',
     ],
-    motion: { family: 'track_court_martial', kind: 'martial_axe_crescent_kick', rom: 0.92 },
+    motion: {
+      family: 'track_court_martial',
+      kind: 'martial_prebout_progressive_axe_crescent_leg_swing',
+    },
   },
   {
     id: 'martial_prebout_yoko_geri_side_kick_chamber_open',
@@ -3906,7 +3909,10 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Extend Side Blade',
       'Re-Chamber & Land',
     ],
-    motion: { family: 'track_court_martial', kind: 'martial_side_kick_yoko', rom: 0.9 },
+    motion: {
+      family: 'track_court_martial',
+      kind: 'martial_prebout_yoko_geri_side_kick_chamber_open',
+    },
   },
   {
     id: 'martial_prebout_high_front_battement_hamstring_kick',
@@ -4339,7 +4345,10 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Unwind Hip-First',
       'Follow Through Soft',
     ],
-    motion: { family: 'track_court_martial', kind: 'track_javelin_crossover', rom: 0.9 },
+    motion: {
+      family: 'track_court_martial',
+      kind: 'thrower_prematch_javelin_crossover_lat_pec_whip',
+    },
   },
   {
     id: 'racquet_prematch_serve_trophy_overhead_arc_warmup',
@@ -4374,7 +4383,10 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Sweep Overhead Arc',
       'Decelerate Across',
     ],
-    motion: { family: 'track_court_martial', kind: 'racquet_overhead_smash', rom: 0.88 },
+    motion: {
+      family: 'track_court_martial',
+      kind: 'racquet_prematch_serve_trophy_overhead_arc_warmup',
+    },
   },
   {
     id: 'racquet_prematch_lunge_and_forehand_t_spine_open',
@@ -5450,9 +5462,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     ],
     motion: {
       family: 'track_court_martial',
-      kind: 'archery_draw_anchor',
-      equip: 'band_mid',
-      rom: 0.85,
+      kind: 'band_distract_shoulder_cross_body_scapular_draw_glide',
     },
   },
   {
