@@ -508,7 +508,7 @@ export const CORE_EXERCISES: readonly ExerciseDemoEntry[] = [
   {
     id: 'flutter_kicks',
     name: 'Supine Flutter Kicks',
-    aliases: ['flutter kicks', 'scissor kicks', 'ab flutters'],
+    aliases: ['flutter kicks', 'ab flutters'],
     bodyPart: 'core',
     equipment: 'bodyweight',
     trainingStyle: 'Conditioning',
@@ -641,7 +641,7 @@ export const CORE_EXERCISES: readonly ExerciseDemoEntry[] = [
   {
     id: 'captains_chair_leg_raise',
     name: "Captain's Chair Leg Raise",
-    aliases: ['captains chair', 'vertical knee raise', 'vkr leg raise', 'roman chair leg raise'],
+    aliases: ['captains chair', 'vkr leg raise', 'roman chair leg raise'],
     bodyPart: 'core',
     equipment: 'machine',
     trainingStyle: 'Hypertrophy',

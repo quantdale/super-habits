@@ -2,6 +2,10 @@ import * as THREE from 'three';
 import { solveTwoBoneIK } from '@/reboot/workout/studio3d/rigSolver';
 import { RIG_DIMS, type RigPose } from '@/reboot/workout/studio3d/rigTypes';
 import type { MovementAnimId } from '@/reboot/workout/exerciseTypes';
+import { EXPANDED_ANIM_TIMING } from '@/reboot/workout/studio3d/animations/expanded';
+import { EXPANDED_ANIM_TIMING_2 } from '@/reboot/workout/studio3d/animations/expanded2';
+import { EXPANDED_ANIM_TIMING_3 } from '@/reboot/workout/studio3d/animations/expanded3';
+import { ATHLETIC_RACKET_ANIM_TIMING } from '@/reboot/workout/studio3d/animations/athleticRacket';
 
 /**
  * Biomechanical tempo archetypes calibrated from real human exercise videos.
@@ -260,6 +264,12 @@ const MOBILITY_FLOW_ANIMS = new Set<MovementAnimId>([
 ]);
 
 export function getTempoArchetype(animId: MovementAnimId): TempoArchetype {
+  const expanded =
+    EXPANDED_ANIM_TIMING[animId] ??
+    EXPANDED_ANIM_TIMING_2[animId] ??
+    EXPANDED_ANIM_TIMING_3[animId] ??
+    ATHLETIC_RACKET_ANIM_TIMING[animId];
+  if (expanded) return expanded.archetype;
   if (ISOMETRIC_ANIMS.has(animId)) return 'isometric_breathe';
   if (EXPLOSIVE_ANIMS.has(animId)) return 'explosive_ballistic';
   if (PLYO_RHYTHMIC_ANIMS.has(animId)) return 'plyo_rhythmic';

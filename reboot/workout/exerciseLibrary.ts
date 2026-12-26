@@ -23,6 +23,10 @@ import { LEG_EXERCISES } from '@/reboot/workout/catalog/legs';
 import { CORE_EXERCISES } from '@/reboot/workout/catalog/core';
 import { CARDIO_EXERCISES } from '@/reboot/workout/catalog/cardio';
 import { MOBILITY_EXERCISES } from '@/reboot/workout/catalog/mobility';
+import { EXPANDED_EXERCISES } from '@/reboot/workout/catalog/expanded';
+import { EXPANDED_EXERCISES_2 } from '@/reboot/workout/catalog/expanded2';
+import { EXPANDED_EXERCISES_3 } from '@/reboot/workout/catalog/expanded3';
+import { ATHLETIC_RACKET_EXERCISES } from '@/reboot/workout/catalog/athleticRacket';
 
 export {
   BODY_PART_FILTERS,
@@ -53,6 +57,10 @@ export const EXERCISE_LIBRARY: readonly ExerciseDemoEntry[] = [
   ...CORE_EXERCISES,
   ...CARDIO_EXERCISES,
   ...MOBILITY_EXERCISES,
+  ...EXPANDED_EXERCISES,
+  ...EXPANDED_EXERCISES_2,
+  ...EXPANDED_EXERCISES_3,
+  ...ATHLETIC_RACKET_EXERCISES,
 ];
 
 const BY_ID = new Map(EXERCISE_LIBRARY.map((e) => [e.id, e]));
@@ -64,6 +72,37 @@ function normalizeQuery(text: string): string {
     .replace(/[-_]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+function buildSearchIndex() {
+  const byName = new Map<string, ExerciseDemoEntry>();
+  const byAlias = new Map<string, ExerciseDemoEntry>();
+  const addOnce = (map: Map<string, ExerciseDemoEntry>, key: string, item: ExerciseDemoEntry) => {
+    if (!map.has(key)) map.set(key, item);
+  };
+  const rows = EXERCISE_LIBRARY.map((item) => {
+    const names = [item.name, ...item.aliases].map(normalizeQuery);
+    addOnce(byName, normalizeQuery(item.id), item);
+    addOnce(byName, names[0], item);
+    for (const alias of names.slice(1)) addOnce(byAlias, alias, item);
+    const muscles = [...item.primaryMuscles, ...item.secondaryMuscles];
+    return {
+      item,
+      names,
+      tokens: new Set(names.flatMap((n) => n.split(' ')).filter((w) => w.length > 1)),
+      haystack: normalizeQuery(
+        `${item.name} ${item.aliases.join(' ')} ${(item.tags ?? []).join(' ')} ${item.bodyPart} ${item.equipment} ${item.trainingStyle} ${item.movementPattern} ${muscles.map((m) => `${m} ${MUSCLE_LABELS[m]}`).join(' ')}`,
+      ),
+    };
+  });
+  return { byName, byAlias, rows };
+}
+
+let searchIndex: ReturnType<typeof buildSearchIndex> | undefined;
+
+/** Names and search text of the whole library, prepared once on first use. */
+function getSearchIndex() {
+  return (searchIndex ??= buildSearchIndex());
 }
 
 export function getExerciseDemoById(id: string): ExerciseDemoEntry | null {
@@ -119,21 +158,15 @@ export function findExerciseDemoByName(name: string): ExerciseDemoEntry | null {
   const q = normalizeQuery(name);
   if (!q) return null;
 
-  // 1. Exact id, canonical name, or alias match
-  for (const item of EXERCISE_LIBRARY) {
-    if (normalizeQuery(item.id) === q || normalizeQuery(item.name) === q) {
-      return item;
-    }
-    if (item.aliases.some((a) => normalizeQuery(a) === q)) {
-      return item;
-    }
-  }
+  // 1. Exact id or name anywhere in the library, then exact alias
+  const index = getSearchIndex();
+  const exact = index.byName.get(q) ?? index.byAlias.get(q);
+  if (exact) return exact;
 
   // 2. Substring match on canonical name or alias (prefer longest match)
   let bestSub: { item: ExerciseDemoEntry; score: number } | null = null;
-  for (const item of EXERCISE_LIBRARY) {
-    const candidates = [item.name, ...item.aliases].map(normalizeQuery);
-    for (const cand of candidates) {
+  for (const { item, names } of index.rows) {
+    for (const cand of names) {
       if (cand.length >= 4 && (q.includes(cand) || cand.includes(q))) {
         const score = Math.min(q.length, cand.length) * 2 - Math.abs(q.length - cand.length) * 0.2;
         if (!bestSub || score > bestSub.score) {
@@ -158,12 +191,7 @@ export function findExerciseDemoByName(name: string): ExerciseDemoEntry | null {
     distinctive: boolean;
   } | null = null;
 
-  for (const item of EXERCISE_LIBRARY) {
-    const nameTokens = new Set(
-      normalizeQuery(`${item.name} ${item.aliases.join(' ')}`)
-        .split(' ')
-        .filter((w) => w.length > 1),
-    );
+  for (const { item, tokens: nameTokens } of index.rows) {
     let score = 0;
     let matchedCount = 0;
     let distinctive = false;
@@ -254,7 +282,8 @@ export function filterExerciseLibrary(options: ExerciseFilterOptions): ExerciseD
     eqGroup !== 'all' ? EQUIPMENT_FILTER_GROUPS.find((g) => g.id === eqGroup) : undefined;
   const eqAllowed = groupDef?.matches ? new Set(groupDef.matches) : null;
 
-  return EXERCISE_LIBRARY.filter((item) => {
+  const words = q.split(' ');
+  const matches = getSearchIndex().rows.filter(({ item, haystack }) => {
     if (bp !== 'all' && item.bodyPart !== bp) return false;
     if (eqGroup !== 'all') {
       if (eqAllowed) {
@@ -266,11 +295,9 @@ export function filterExerciseLibrary(options: ExerciseFilterOptions): ExerciseD
     if (diff !== 'All' && item.difficulty !== diff) return false;
     if (style !== 'All' && item.trainingStyle !== style) return false;
     if (!q) return true;
-    const hay = normalizeQuery(
-      `${item.name} ${item.aliases.join(' ')} ${item.bodyPart} ${item.equipment} ${item.trainingStyle} ${item.movementPattern} ${item.primaryMuscles.map((m) => `${m} ${MUSCLE_LABELS[m]}`).join(' ')} ${item.secondaryMuscles.map((m) => `${m} ${MUSCLE_LABELS[m]}`).join(' ')}`,
-    );
-    return q.split(' ').every((token) => hay.includes(token));
+    return words.every((token) => haystack.includes(token));
   });
+  return matches.map(({ item }) => item);
 }
 
 /**

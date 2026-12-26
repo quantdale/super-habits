@@ -41,39 +41,151 @@ import {
 } from '@/reboot/workout/studio3d/equipmentMachines';
 import {
   buildAbWheel,
+  buildAgilityCones,
+  buildAgilityLadder,
+  buildBalancePad,
   buildBattleRopes,
+  buildDotMat,
   buildExtraKettlebell,
   buildEzBar,
   buildFoamRoller,
   buildGymRings,
+  buildLacrosseBall,
   buildLandmine,
   buildMedicineBall,
+  buildMiniHurdles,
+  buildMobilityDowel,
   buildNordicAnchor,
+  buildParallettes,
   buildPlyoBox,
+  buildPressKit,
   buildProwlerSled,
   buildResistanceBand,
+  buildSandbag,
+  buildSlantBoard,
   buildStudioWall,
   buildSwissBall,
   buildTrapBar,
   buildTowel,
+  buildTurfTrack,
   buildWeightPlate,
+  buildWoodBlocks,
+  buildYogaBlock,
   type AbWheelProp,
+  type AgilityConesProp,
+  type AgilityLadderProp,
+  type BalancePadProp,
   type BattleRopesProp,
+  type DotMatProp,
   type EzBarProp,
   type FoamRollerProp,
   type GymRingsProp,
+  type LacrosseBallProp,
   type LandmineProp,
   type MedicineBallProp,
+  type MiniHurdlesProp,
+  type MobilityDowelProp,
   type NordicAnchorProp,
+  type ParallettesProp,
   type PlyoBoxProp,
+  type PressKitProp,
   type ProwlerSledProp,
   type ResistanceBandProp,
+  type SandbagProp,
+  type SlantBoardProp,
   type StudioWallProp,
   type SwissBallProp,
   type TrapBarProp,
   type TowelProp,
+  type TurfTrackProp,
   type WeightPlateProp,
+  type WoodBlocksProp,
+  type YogaBlockProp,
 } from '@/reboot/workout/studio3d/equipmentProps';
+import {
+  buildBandPost,
+  buildBarTowels,
+  buildCamberedBar,
+  buildDipBelt,
+  buildLandmineRowBars,
+  buildPullAssist,
+  buildPulldownMachine,
+  buildWideNeutralBar,
+  type BandPostProp,
+  type CamberedBarProp,
+  type LandmineRowBarsProp,
+  type BarTowelsProp,
+  type DipBeltProp,
+  type PullAssistStation,
+  type PulldownMachineStation,
+  type WideNeutralBarProp,
+} from '@/reboot/workout/studio3d/equipmentPullProps';
+import { buildOddProps, type OddPropsStation } from '@/reboot/workout/studio3d/equipmentOddProps';
+import {
+  buildPressArmKit,
+  type PressArmKitProp,
+} from '@/reboot/workout/studio3d/equipmentPressArmProps';
+import {
+  buildCourtLines,
+  buildHangingRope,
+  buildPickleballPaddle,
+  buildTennisRacket,
+  type CourtLinesProp,
+  type RacketProp,
+} from '@/reboot/workout/studio3d/equipmentRacketProps';
+import {
+  buildFlagPole,
+  buildHeavyClub,
+  buildIndianClub,
+  buildSteelMace,
+  buildStrongmanYoke,
+  type FlagPoleProp,
+  type LeverProp,
+  type StrongmanYokeProp,
+} from '@/reboot/workout/studio3d/equipmentStrongman';
+import {
+  buildAxleBar,
+  buildGhdBench,
+  buildClothTails,
+  buildHangboard,
+  buildStallBars,
+  buildWristCuffs,
+  type AxleBarProp,
+  type GhdBenchProp,
+  type ClothTailsProp,
+  type HangboardProp,
+  type StallBarsProp,
+  type WristCuffsProp,
+} from '@/reboot/workout/studio3d/equipmentPullMore';
+import {
+  buildFlexBar,
+  buildRolledTowel,
+  type FlexBarProp,
+  type RolledTowelProp,
+} from '@/reboot/workout/studio3d/equipmentTendonProps';
+import {
+  buildBalletBarre,
+  buildFloorSliders,
+  buildMiniOverball,
+  buildPilatesRing,
+  buildSuspensionFootStraps,
+  buildYogaStrap,
+  type BalletBarreProp,
+  type FloorSlidersProp,
+  type MiniOverballProp,
+  type PilatesRingProp,
+  type SuspensionFootStrapsProp,
+  type YogaStrapProp,
+} from '@/reboot/workout/studio3d/equipmentYogaProps';
+import {
+  buildSlideBoard,
+  buildStartingBlocks,
+  type SlideBoardProp,
+  type StartingBlocksProp,
+} from '@/reboot/workout/studio3d/equipmentTrackProps';
+
+/** Where the hips rest on `inclineBench`; its low and high settings turn about this point. */
+export const INCLINE_HIP = { y: 0.472, z: 0.145 } as const;
 
 export type LazyStations = {
   declineBench: DeclineBenchStation;
@@ -95,9 +207,13 @@ export type LazyStations = {
   landmine: LandmineProp;
   kettlebellR: { root: THREE.Group };
   plyoBox: PlyoBoxProp;
+  /** Second box, for box-to-box jumps and seated starts. */
+  plyoBoxB: PlyoBoxProp;
   resistanceBand: ResistanceBandProp;
   medicineBall: MedicineBallProp;
   weightPlate: WeightPlateProp;
+  /** Second plate, for holding one in each hand */
+  weightPlateR: WeightPlateProp;
   towel: TowelProp;
   abWheel: AbWheelProp;
   swissBall: SwissBallProp;
@@ -107,6 +223,61 @@ export type LazyStations = {
   foamRoller: FoamRollerProp;
   studioWall: StudioWallProp;
   nordicAnchor: NordicAnchorProp;
+  turfTrack: TurfTrackProp;
+  agilityLadder: AgilityLadderProp;
+  agilityCones: AgilityConesProp;
+  miniHurdles: MiniHurdlesProp;
+  dotMat: DotMatProp;
+  slantBoard: SlantBoardProp;
+  parallettes: ParallettesProp;
+  balancePad: BalancePadProp;
+  mobilityDowel: MobilityDowelProp;
+  lacrosseBall: LacrosseBallProp;
+  yogaBlock: YogaBlockProp;
+  /** Second block, for one under each hand */
+  yogaBlockR: YogaBlockProp;
+  sandbag: SandbagProp;
+  woodBlocks: WoodBlocksProp;
+  pressKit: PressKitProp;
+  pullAssist: PullAssistStation;
+  barTowels: BarTowelsProp;
+  dipBelt: DipBeltProp;
+  camberedBar: CamberedBarProp;
+  landmineRowBars: LandmineRowBarsProp;
+  wideNeutralBar: WideNeutralBarProp;
+  bandPost: BandPostProp;
+  pulldownMachine: PulldownMachineStation;
+  /** Specialty bars, strongman objects and everyday props; show them with `showOddPart`. */
+  oddProps: OddPropsStation;
+  pressArmKit: PressArmKitProp;
+  tennisRacket: RacketProp;
+  pickleballPaddle: RacketProp;
+  hangingRope: RacketProp;
+  courtLines: CourtLinesProp;
+  steelMace: LeverProp;
+  /** Second mace, for one in each hand */
+  steelMaceR: LeverProp;
+  heavyClub: LeverProp;
+  indianClubL: LeverProp;
+  indianClubR: LeverProp;
+  strongmanYoke: StrongmanYokeProp;
+  flagPole: FlagPoleProp;
+  axleBar: AxleBarProp;
+  ghdBench: GhdBenchProp;
+  stallBars: StallBarsProp;
+  hangboard: HangboardProp;
+  wristCuffs: WristCuffsProp;
+  clothTails: ClothTailsProp;
+  flexBar: FlexBarProp;
+  rolledTowel: RolledTowelProp;
+  pilatesRing: PilatesRingProp;
+  floorSliders: FloorSlidersProp;
+  balletBarre: BalletBarreProp;
+  yogaStrap: YogaStrapProp;
+  miniOverball: MiniOverballProp;
+  suspensionFootStraps: SuspensionFootStrapsProp;
+  slideBoard: SlideBoardProp;
+  startingBlocks: StartingBlocksProp;
 };
 
 export type LazyStationKey = keyof LazyStations;
@@ -127,8 +298,11 @@ export type EquipmentSet = {
   /** Elevates flatBench cleanly on steel seal-row risers (+0.24m) or resets to standard 0.48m height in hideAll(). */
   setFlatBenchElevated: (elevated: boolean) => void;
   inclineBench: THREE.Group;
-  /** Switches inclineBench backrest between standard ~36° incline and ~75° upright shoulder-press support (reset in hideAll). */
-  setInclineBenchAngle: (mode: 'incline' | 'upright') => void;
+  /**
+   * Switches inclineBench backrest between standard ~36° incline, ~75° upright shoulder-press
+   * support, and the ~18° low and ~51° high settings (reset in hideAll).
+   */
+  setInclineBenchAngle: (mode: 'incline' | 'upright' | 'low' | 'high') => void;
   benchRack: THREE.Group;
   legCurlStation: THREE.Group;
   legCurlArm: THREE.Group;
@@ -195,9 +369,11 @@ const ALL_LAZY_KEYS: readonly LazyStationKey[] = [
   'landmine',
   'kettlebellR',
   'plyoBox',
+  'plyoBoxB',
   'resistanceBand',
   'medicineBall',
   'weightPlate',
+  'weightPlateR',
   'towel',
   'abWheel',
   'swissBall',
@@ -207,6 +383,58 @@ const ALL_LAZY_KEYS: readonly LazyStationKey[] = [
   'foamRoller',
   'studioWall',
   'nordicAnchor',
+  'turfTrack',
+  'agilityLadder',
+  'agilityCones',
+  'miniHurdles',
+  'dotMat',
+  'slantBoard',
+  'parallettes',
+  'balancePad',
+  'mobilityDowel',
+  'lacrosseBall',
+  'yogaBlock',
+  'yogaBlockR',
+  'sandbag',
+  'woodBlocks',
+  'pressKit',
+  'pullAssist',
+  'barTowels',
+  'dipBelt',
+  'camberedBar',
+  'landmineRowBars',
+  'wideNeutralBar',
+  'bandPost',
+  'pulldownMachine',
+  'oddProps',
+  'pressArmKit',
+  'tennisRacket',
+  'pickleballPaddle',
+  'hangingRope',
+  'courtLines',
+  'steelMace',
+  'steelMaceR',
+  'heavyClub',
+  'indianClubL',
+  'indianClubR',
+  'strongmanYoke',
+  'flagPole',
+  'axleBar',
+  'ghdBench',
+  'stallBars',
+  'hangboard',
+  'wristCuffs',
+  'clothTails',
+  'flexBar',
+  'rolledTowel',
+  'pilatesRing',
+  'floorSliders',
+  'balletBarre',
+  'yogaStrap',
+  'miniOverball',
+  'suspensionFootStraps',
+  'slideBoard',
+  'startingBlocks',
 ];
 
 function createLazyStation<K extends LazyStationKey>(
@@ -214,6 +442,14 @@ function createLazyStation<K extends LazyStationKey>(
   m: EquipmentMaterials,
 ): LazyStations[K] {
   switch (key) {
+    case 'tennisRacket':
+      return buildTennisRacket(m) as LazyStations[K];
+    case 'hangingRope':
+      return buildHangingRope(m) as LazyStations[K];
+    case 'pickleballPaddle':
+      return buildPickleballPaddle(m) as LazyStations[K];
+    case 'courtLines':
+      return buildCourtLines(m) as LazyStations[K];
     case 'declineBench':
       return buildDeclineBench(m) as LazyStations[K];
     case 'preacherBench':
@@ -251,12 +487,14 @@ function createLazyStation<K extends LazyStationKey>(
     case 'kettlebellR':
       return { root: buildExtraKettlebell(m) } as LazyStations[K];
     case 'plyoBox':
+    case 'plyoBoxB':
       return buildPlyoBox(m) as LazyStations[K];
     case 'resistanceBand':
       return buildResistanceBand(m) as LazyStations[K];
     case 'medicineBall':
       return buildMedicineBall(m) as LazyStations[K];
     case 'weightPlate':
+    case 'weightPlateR':
       return buildWeightPlate(m) as LazyStations[K];
     case 'towel':
       return buildTowel(m) as LazyStations[K];
@@ -276,6 +514,99 @@ function createLazyStation<K extends LazyStationKey>(
       return buildStudioWall(m) as LazyStations[K];
     case 'nordicAnchor':
       return buildNordicAnchor(m) as LazyStations[K];
+    case 'turfTrack':
+      return buildTurfTrack(m) as LazyStations[K];
+    case 'agilityLadder':
+      return buildAgilityLadder(m) as LazyStations[K];
+    case 'agilityCones':
+      return buildAgilityCones(m) as LazyStations[K];
+    case 'miniHurdles':
+      return buildMiniHurdles(m) as LazyStations[K];
+    case 'dotMat':
+      return buildDotMat(m) as LazyStations[K];
+    case 'slantBoard':
+      return buildSlantBoard(m) as LazyStations[K];
+    case 'parallettes':
+      return buildParallettes(m) as LazyStations[K];
+    case 'balancePad':
+      return buildBalancePad(m) as LazyStations[K];
+    case 'mobilityDowel':
+      return buildMobilityDowel(m) as LazyStations[K];
+    case 'lacrosseBall':
+      return buildLacrosseBall(m) as LazyStations[K];
+    case 'yogaBlock':
+    case 'yogaBlockR':
+      return buildYogaBlock(m) as LazyStations[K];
+    case 'sandbag':
+      return buildSandbag(m) as LazyStations[K];
+    case 'woodBlocks':
+      return buildWoodBlocks(m) as LazyStations[K];
+    case 'pressKit':
+      return buildPressKit(m) as LazyStations[K];
+    case 'pullAssist':
+      return buildPullAssist(m) as LazyStations[K];
+    case 'barTowels':
+      return buildBarTowels(m) as LazyStations[K];
+    case 'dipBelt':
+      return buildDipBelt(m) as LazyStations[K];
+    case 'camberedBar':
+      return buildCamberedBar(m) as LazyStations[K];
+    case 'landmineRowBars':
+      return buildLandmineRowBars(m) as LazyStations[K];
+    case 'wideNeutralBar':
+      return buildWideNeutralBar(m) as LazyStations[K];
+    case 'bandPost':
+      return buildBandPost(m) as LazyStations[K];
+    case 'pulldownMachine':
+      return buildPulldownMachine(m) as LazyStations[K];
+    case 'oddProps':
+      return buildOddProps(m) as LazyStations[K];
+    case 'pressArmKit':
+      return buildPressArmKit(m) as LazyStations[K];
+    case 'steelMace':
+    case 'steelMaceR':
+      return buildSteelMace(m) as LazyStations[K];
+    case 'heavyClub':
+      return buildHeavyClub(m) as LazyStations[K];
+    case 'indianClubL':
+    case 'indianClubR':
+      return buildIndianClub(m) as LazyStations[K];
+    case 'strongmanYoke':
+      return buildStrongmanYoke(m) as LazyStations[K];
+    case 'flagPole':
+      return buildFlagPole(m) as LazyStations[K];
+    case 'ghdBench':
+      return buildGhdBench(m) as LazyStations[K];
+    case 'axleBar':
+      return buildAxleBar(m) as LazyStations[K];
+    case 'stallBars':
+      return buildStallBars(m) as LazyStations[K];
+    case 'hangboard':
+      return buildHangboard(m) as LazyStations[K];
+    case 'wristCuffs':
+      return buildWristCuffs(m) as LazyStations[K];
+    case 'clothTails':
+      return buildClothTails(m) as LazyStations[K];
+    case 'flexBar':
+      return buildFlexBar(m) as LazyStations[K];
+    case 'rolledTowel':
+      return buildRolledTowel(m) as LazyStations[K];
+    case 'pilatesRing':
+      return buildPilatesRing(m) as LazyStations[K];
+    case 'floorSliders':
+      return buildFloorSliders(m) as LazyStations[K];
+    case 'balletBarre':
+      return buildBalletBarre(m) as LazyStations[K];
+    case 'yogaStrap':
+      return buildYogaStrap(m) as LazyStations[K];
+    case 'miniOverball':
+      return buildMiniOverball(m) as LazyStations[K];
+    case 'suspensionFootStraps':
+      return buildSuspensionFootStraps(m) as LazyStations[K];
+    case 'slideBoard':
+      return buildSlideBoard(m) as LazyStations[K];
+    case 'startingBlocks':
+      return buildStartingBlocks(m) as LazyStations[K];
   }
 }
 
@@ -689,8 +1020,25 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
     -0.125,
     -0.18,
   );
-  const setInclineBenchAngle = (mode: 'incline' | 'upright') => {
-    if (mode === 'upright') {
+  const setInclineBenchAngle = (mode: 'incline' | 'upright' | 'low' | 'high') => {
+    ibRearPost.scale.y = 1;
+    if (mode === 'low' || mode === 'high') {
+      // The backrest swings about the hips, where a body on the standard incline is hinged
+      const turn = mode === 'low' ? -0.3 : 0.27;
+      const low = mode === 'low';
+      const [dy, dz] = [0.68 - INCLINE_HIP.y, -0.22 - INCLINE_HIP.z];
+      ibBack.position.set(
+        0,
+        INCLINE_HIP.y + dy * Math.cos(turn) - dz * Math.sin(turn),
+        INCLINE_HIP.z + dy * Math.sin(turn) + dz * Math.cos(turn),
+      );
+      ibBack.rotation.x = 0.62 + turn;
+      ibRearPost.position.set(0, low ? 0.29 : 0.4, low ? -0.3 : -0.25);
+      ibRearPost.rotation.x = low ? -0.08 : 0.04;
+      ibRearPost.scale.y = low ? 0.78 : 1.12;
+      ibStrut.position.set(0, low ? 0.31 : 0.36, low ? -0.14 : -0.11);
+      ibStrut.rotation.x = low ? -0.3 : -0.1;
+    } else if (mode === 'upright') {
       // ~75° seated shoulder-press backrest matching seated spine at lean=-0.26 rad, pelvis=(0,0.53,0.12)
       ibBack.position.set(0, 0.78, -0.075);
       ibBack.rotation.x = 1.31;
@@ -2090,6 +2438,7 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
       lazyCache.smithRack.bar.rotation.set(0, 0, 0);
       lazyCache.smithRack.plates.visible = true;
       lazyCache.smithRack.safetyPins.visible = false;
+      lazyCache.smithRack.safetyPins.position.set(0, 0, 0);
     }
     if (lazyCache.pecDeck) {
       lazyCache.pecDeck.armL.rotation.set(0, 0, 0);
@@ -2098,6 +2447,8 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
     if (lazyCache.legExtMachine) {
       lazyCache.legExtMachine.arm.rotation.set(0, 0, 0);
       lazyCache.legExtMachine.lapPad.visible = false;
+      lazyCache.legExtMachine.backrest.position.set(0, 0.84, -0.26);
+      lazyCache.legExtMachine.backrest.rotation.x = 1.34;
     }
     if (lazyCache.hackSquat) {
       lazyCache.hackSquat.sled.position.set(0, 0.88, -0.14);
@@ -2114,6 +2465,8 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
       lazyCache.cableCrossover.handleL.rotation.set(0, 0, 0);
       lazyCache.cableCrossover.handleR.position.set(0, 0, 0);
       lazyCache.cableCrossover.handleR.rotation.set(0, 0, 0);
+      lazyCache.cableCrossover.handleL.visible = true;
+      lazyCache.cableCrossover.handleR.visible = true;
       lazyCache.cableCrossover.strandL.visible = false;
       lazyCache.cableCrossover.strandR.visible = false;
     }
@@ -2138,6 +2491,7 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
       lazyCache.assaultBike.pedalR.rotation.set(0, 0, 0);
       lazyCache.assaultBike.armL.rotation.set(0, 0, 0);
       lazyCache.assaultBike.armR.rotation.set(0, 0, 0);
+      lazyCache.assaultBike.footPegs.visible = false;
     }
     if (lazyCache.skiErg) {
       lazyCache.skiErg.handleL.position.set(0, 0, 0);
@@ -2166,16 +2520,70 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
       lazyCache.abWheel.wheel.rotation.set(0, 0, 0);
     }
     if (lazyCache.gymRings) {
+      lazyCache.gymRings.ringL.visible = lazyCache.gymRings.ringR.visible = true;
       lazyCache.gymRings.ringL.position.set(0, 0, 0);
       lazyCache.gymRings.ringL.rotation.set(0, 0, 0);
+      lazyCache.gymRings.ringL.scale.set(1, 1, 1);
       lazyCache.gymRings.ringR.position.set(0, 0, 0);
       lazyCache.gymRings.ringR.rotation.set(0, 0, 0);
+      lazyCache.gymRings.ringR.scale.set(1, 1, 1);
       lazyCache.gymRings.strapL.visible = false;
       lazyCache.gymRings.strapR.visible = false;
     }
     if (lazyCache.battleRopes) {
       for (const seg of lazyCache.battleRopes.ropeL) seg.visible = false;
       for (const seg of lazyCache.battleRopes.ropeR) seg.visible = false;
+    }
+    if (lazyCache.turfTrack) {
+      lazyCache.turfTrack.lane.visible = true;
+      lazyCache.turfTrack.grid.visible = false;
+      for (let i = 0; i < lazyCache.turfTrack.stripes.length; i++) {
+        lazyCache.turfTrack.stripes[i].position.set(0, 0.0035, -1.575 + i * 0.45);
+        lazyCache.turfTrack.stripes[i].rotation.z = 0;
+      }
+    }
+    if (lazyCache.dotMat) {
+      for (const dot of lazyCache.dotMat.dots) dot.visible = true;
+    }
+    if (lazyCache.agilityCones) {
+      for (const cone of lazyCache.agilityCones.cones) {
+        cone.visible = false;
+        cone.position.set(0, 0, 0);
+        cone.rotation.set(0, 0, 0);
+      }
+    }
+    if (lazyCache.miniHurdles) {
+      for (const hurdle of lazyCache.miniHurdles.hurdles) {
+        hurdle.visible = false;
+        hurdle.position.set(0, 0, 0);
+        hurdle.rotation.set(0, 0, 0);
+      }
+    }
+    if (lazyCache.pilatesRing) {
+      lazyCache.pilatesRing.ring.scale.set(1, 1, 1);
+      lazyCache.pilatesRing.root.quaternion.identity();
+    }
+    if (lazyCache.floorSliders) {
+      lazyCache.floorSliders.discL.visible = true;
+      lazyCache.floorSliders.discR.visible = true;
+      lazyCache.floorSliders.discL.position.set(0, 0, 0);
+      lazyCache.floorSliders.discR.position.set(0, 0, 0);
+    }
+    if (lazyCache.yogaStrap) {
+      for (const seg of lazyCache.yogaStrap.segments) {
+        seg.visible = false;
+        seg.position.set(0, 0, 0);
+        seg.rotation.set(0, 0, 0);
+        seg.scale.set(1, 1, 1);
+      }
+    }
+    if (lazyCache.suspensionFootStraps) {
+      lazyCache.suspensionFootStraps.strapL.visible = false;
+      lazyCache.suspensionFootStraps.strapR.visible = false;
+      lazyCache.suspensionFootStraps.cradleL.visible = true;
+      lazyCache.suspensionFootStraps.cradleR.visible = true;
+      lazyCache.suspensionFootStraps.cradleL.position.set(0, 0, 0);
+      lazyCache.suspensionFootStraps.cradleR.position.set(0, 0, 0);
     }
   };
   hideAll();

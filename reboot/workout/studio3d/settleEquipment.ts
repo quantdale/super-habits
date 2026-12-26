@@ -84,6 +84,7 @@ const MAX_BELL_ROLL = 1.69;
  * square to the forearm and the ball rolls round it, over the back of the wrist.
  */
 function settleKettlebells(eq: EquipmentSet, pose: RigPose) {
+  if (pose.bottomsUp) return;
   const bells = [eq.kettlebell, eq.built.kettlebellR?.root];
   for (const { object: bell, hands } of heldWeights(eq, pose)) {
     if (hands.length !== 1 || !bells.includes(bell as THREE.Group)) continue;
