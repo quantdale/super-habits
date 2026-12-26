@@ -107,9 +107,9 @@ const exchange = (legs: Legs, t: number, down: Side, swing: number) =>
     .foot(t, down, down === 'L' ? 0.09 : -0.09, 0, { swing, lift: 0 })
     .hang(t, other(down), WALL_KNEE, swing);
 
-type Carioca = { time: number; reach: number; lift: number; turn: number; phases: Phases };
+export type Carioca = { time: number; reach: number; lift: number; turn: number; phases: Phases };
 /** Travels to its left: right foot crosses ahead, left steps out, right crosses behind, left out. */
-const carioca =
+export const carioca =
   ({ time, reach, lift, turn, phases }: Carioca) =>
   () => {
     const legs = new Legs();

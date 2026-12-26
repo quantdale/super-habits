@@ -16,6 +16,8 @@ import {
 } from '@/reboot/workout/studio3d/animations/builders3/pilatesSuspensionSliderBallMotion';
 import {
   createTrackCourtMartialEvaluator,
+  isTrackCourtMartialHold,
+  trackCourtMartialSeconds,
   type TrackCourtMartialSpec,
 } from '@/reboot/workout/studio3d/animations/builders3/trackFieldCourtIceMartialMotion';
 import {
@@ -73,7 +75,7 @@ export function defaultArchetypeFor3(spec: MotionBuilderSpec3): TempoArchetype {
     case 'pilates_suspension':
       return spec.isHold ? 'isometric_breathe' : 'strength_controlled';
     case 'track_court_martial':
-      return spec.isHold ? 'isometric_breathe' : 'plyo_rhythmic';
+      return isTrackCourtMartialHold(spec) ? 'isometric_breathe' : 'plyo_rhythmic';
     case 'clinical_tactical':
       return spec.isHold ? 'isometric_breathe' : 'mobility_flow';
     default:
@@ -89,7 +91,7 @@ export function defaultLoopSecondsFor3(spec: MotionBuilderSpec3): number | undef
     case 'pilates_suspension':
       return spec.isHold ? 4.2 : 3.4;
     case 'track_court_martial':
-      return 2.1;
+      return trackCourtMartialSeconds(spec);
     case 'clinical_tactical':
       return spec.isHold ? 4.2 : 3.2;
     default:

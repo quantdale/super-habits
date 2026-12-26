@@ -17,6 +17,7 @@ import { COURT_DRILLS } from '@/reboot/workout/studio3d/animations/builders/athl
 import { COMBAT_DRILLS } from '@/reboot/workout/studio3d/animations/builders/athletic/combatDrills';
 import { PULL_DRILLS } from '@/reboot/workout/studio3d/animations/builders/athletic/pullDrills';
 import { LADDER_DRILLS } from '@/reboot/workout/studio3d/animations/builders/athletic/ladderDrills';
+import { TRACK_DRILLS } from '@/reboot/workout/studio3d/animations/builders/athletic/track';
 
 /** Field sports, sprints, jumps, throws, lifts and conditioning: every exercise has its own drill. */
 const DRILLS: Record<string, () => ExerciseEvaluator> = {
@@ -44,7 +45,14 @@ export type SpatialAthleticSpec = {
 };
 
 export function createSpatialAthleticEvaluator({ kind }: SpatialAthleticSpec): ExerciseEvaluator {
+  const track = TRACK_DRILLS[kind];
+  if (track) return track.make();
   const make = DRILLS[kind];
   if (!make) throw new Error(`No athletic drill for "${kind}"`);
   return make();
 }
+
+export const spatialAthleticLoopSeconds = (kind: string): number | undefined =>
+  TRACK_DRILLS[kind]?.seconds;
+
+export const isSpatialAthleticHold = (kind: string): boolean => Boolean(TRACK_DRILLS[kind]?.hold);
