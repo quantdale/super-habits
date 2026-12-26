@@ -36,17 +36,17 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
     ],
     spatialMotion: 'stationary',
     description:
-      'Rio-protocol 45-second mid-range analgesic isometric wrist extension hold at 30 degrees of extension with the forearm supported over the thigh to calm acute backhand lateral epicondylalgia before court play.',
+      '45-second mid-range isometric wrist extension hold at 30 degrees of extension with the forearm supported over the thigh to load the lateral wrist-extensor tendon cleanly before court play.',
     formCues: [
       'Rest your pronated working forearm firmly along your thigh with the wrist crease just past your kneecap.',
       'Hold the dumbbell steady at roughly 30 degrees of wrist extension without letting the knuckles sag below horizontal.',
       'Keep your shoulder depressed and opposite hand relaxed so tension localizes cleanly to the common extensor origin.',
     ],
     breathingCue:
-      'Breathe slowly through your nose with 4-second exhales throughout the 45-second analgesic hold.',
+      'Breathe slowly through your nose with 4-second exhales throughout the 45-second isometric hold.',
     commonMistake:
       'Cocking the wrist to maximal end-range extension, which compresses the radial head instead of loading the ECRB tendon mid-substance.',
-    phaseLabels: ['SET 30° ANGLE', 'ANALGESIC HOLD', 'STEADY TORQUE', 'CALM BREATH'],
+    phaseLabels: ['SET 30° ANGLE', 'ISOMETRIC HOLD', 'STEADY TORQUE', 'CALM BREATH'],
     focusY: 0.74,
     cameraRadius: 2.35,
     motion: {
@@ -339,7 +339,7 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
     tags: ['tyler-twist', 'tennis-elbow', 'eccentric', 'ecrb', 'tennis', 'pickleball', 'prehab'],
     spatialMotion: 'stationary',
     description:
-      'Gold-standard clinical Tyler Twist eccentric protocol holding torsional resistance across a compact bar in front of the chest and slowly unrolling the affected pronated wrist from extension into flexion.',
+      'Standing Tyler Twist eccentric drill holding torsional resistance across a ribbed FlexBar in front of the chest and slowly unrolling the working pronated wrist from extension into flexion.',
     formCues: [
       'Set the bar horizontally in front of your chest with the affected right wrist locked in full extension.',
       'Hold the opposite stabilizing wrist firm while slowly allowing the affected wrist to unroll over four seconds.',
@@ -383,7 +383,7 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
     tags: ['tyler-twist', 'isometric', 'tennis-elbow', 'ecrb', 'tennis', 'pickleball'],
     spatialMotion: 'stationary',
     description:
-      'Static torsional Tyler Twist hold maintaining steady opposing wrist torque in front of the sternum to build pain-relieving ECRB isometric load tolerance without joint shear.',
+      'Static torsional Tyler Twist hold maintaining steady opposing wrist torque in front of the sternum to build ECRB isometric load tolerance with controlled joint alignment.',
     formCues: [
       'Wring the bar with opposing wrist torque at chest height and freeze at mid-unroll tension.',
       'Keep both wrists aligned cleanly with your forearms without flaring your elbows above shoulder level.',
@@ -478,7 +478,7 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
     ],
     spatialMotion: 'stationary',
     description:
-      'Clinical Reverse Tyler Twist eccentric protocol targeting the common flexor-pronator tendon origin at the medial epicondyle to bulletproof heavy topspin forehand and flat/kick serve pronation loads.',
+      'Reverse Tyler Twist eccentric drill loading the common flexor-pronator tendon origin at the medial elbow to build strength for heavy topspin forehand and serve pronation.',
     formCues: [
       'Grip the bar supinated with the affected right palm facing up and flexed, then wind tension with the opposite hand.',
       'Extend both arms slightly forward at chest level and allow the affected wrist to unroll eccentrically over four seconds.',
@@ -529,7 +529,7 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
     ],
     spatialMotion: 'stationary',
     description:
-      'Analgesic 40-second Reverse Tyler Twist torsional hold loading the flexor carpi radialis and pronator teres origin isometrically to quiet medial elbow soreness from high-volume serving.',
+      '40-second Reverse Tyler Twist torsional hold loading the flexor carpi radialis and pronator teres origin isometrically to build medial elbow load capacity for high-volume serving.',
     formCues: [
       'Set your supinated working grip on the bar and wind steady opposing torque in front of your sternum.',
       'Hold mid-range wrist-flexor tension motionless without letting the palm peel open into hyperextension.',
@@ -766,7 +766,7 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
       family: 'tendon_joint_longevity',
       kind: 'tendon_offset_hammer_pronation_supination',
       equip: 'dowel',
-      variant: 0,
+      variant: 1,
       isHold: false,
       rom: 0.72,
       archetype: 'strength_controlled',
@@ -895,7 +895,7 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
       family: 'tendon_joint_longevity',
       kind: 'tendon_offset_hammer_pronation_supination',
       equip: 'band_floor',
-      variant: 0,
+      variant: 2,
       isHold: false,
       rom: 0.95,
       archetype: 'hypertrophy_stretch',
@@ -924,7 +924,7 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
       'High-torque seated kettlebell radioulnar rotation challenging the TFCC, pronator quadratus, and supinator to control an offset pendular mass through controlled pronation and supination.',
     formCues: [
       'Grip the center of a light kettlebell handle tightly with your forearm braced along your right thigh.',
-      'Rotate the bell slowly inward and outward within a pain-free 135-degree arc while keeping the carpus straight.',
+      'Rotate the bell slowly inward and outward within a comfortable 135-degree arc while keeping the carpus straight.',
       'Brake the offset mass deliberately before each directional reversal to protect the distal radioulnar joint.',
     ],
     breathingCue:
@@ -1025,7 +1025,7 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
       family: 'tendon_joint_longevity',
       kind: 'tendon_radial_ulnar_deviation_lever',
       equip: 'dowel',
-      variant: 0,
+      variant: 1,
       isHold: false,
       rom: 1.0,
       archetype: 'hypertrophy_stretch',
@@ -1068,7 +1068,7 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
       family: 'tendon_joint_longevity',
       kind: 'tendon_radial_ulnar_deviation_lever',
       equip: 'dumbbell_single',
-      variant: 0,
+      variant: 1,
       isHold: false,
       rom: 1.0,
       archetype: 'hypertrophy_stretch',
@@ -1197,7 +1197,7 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
       family: 'tendon_joint_longevity',
       kind: 'tendon_radial_ulnar_deviation_lever',
       equip: 'kettlebell_single',
-      variant: 0,
+      variant: 1,
       isHold: false,
       rom: 0.88,
       archetype: 'strength_controlled',
@@ -1285,7 +1285,7 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
       family: 'tendon_joint_longevity',
       kind: 'tendon_nerve_glide_floss',
       equip: 'none',
-      variant: 0,
+      variant: 3,
       isHold: false,
       rom: 0.82,
       archetype: 'mobility_flow',
@@ -1475,7 +1475,7 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
       'Exhale softly to anchor your front ribs down, then maintain calm 4-second nasal breaths for 40 seconds.',
     commonMistake:
       'Allowing the humeral head to glide forward in the socket as the elbow drifts behind the body plane.',
-    phaseLabels: ['SET 90/90 STANCE', 'CUFF ANALGESIC HOLD', 'RIBS ANCHORED', 'STEADY BREATH'],
+    phaseLabels: ['SET 90/90 STANCE', 'CUFF ISO HOLD', 'RIBS ANCHORED', 'STEADY BREATH'],
     focusY: 1.15,
     cameraRadius: 2.65,
     motion: {
@@ -1517,7 +1517,7 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
     ],
     spatialMotion: 'stationary',
     description:
-      'Left-arm athletic split-stance 90/90 posterior-cuff analgesic isometric priming left-handed servers and two-handed backhand dominant shoulders with sustained, low-shear tendon tension.',
+      'Left-arm athletic split-stance 90/90 posterior-cuff isometric hold priming left-handed servers and two-handed backhand dominant shoulders with sustained, steady tendon tension.',
     formCues: [
       'Plant your right lead foot in an athletic split stance and rest your right hand over your lower ribs.',
       'Hold your left upper arm abducted 90 degrees in the 30-degree scapular plane while resisting forward band torque.',
@@ -1851,7 +1851,7 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
       family: 'tendon_joint_longevity',
       kind: 'tendon_90_90_cuff_er_catch',
       equip: 'cable_d',
-      variant: 0,
+      variant: 2,
       isHold: true,
       rom: 1.0,
       archetype: 'isometric_breathe',
@@ -1946,7 +1946,7 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
       family: 'tendon_joint_longevity',
       kind: 'tendon_90_90_cuff_er_catch',
       equip: 'band_mid',
-      variant: 0,
+      variant: 2,
       isHold: true,
       rom: 1.15,
       archetype: 'isometric_breathe',
@@ -1982,9 +1982,9 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
     ],
     spatialMotion: 'stationary',
     description:
-      'Clinical side-lying posterior-capsule sleeper hold addressing Glenohumeral Internal Rotation Deficit (GIRD) in high-volume servers by pinning the bottom scapula with body weight and gently guiding internal rotation.',
+      'Side-lying posterior-shoulder sleeper hold for high-volume overhead athletes, pinning the bottom scapula against the mat and gently guiding comfortable internal rotation.',
     formCues: [
-      'Roll slightly back ~15 degrees off the tip of your bottom right acromion so the scapula stays flat and pain-free.',
+      'Roll slightly back ~20 degrees off the tip of your bottom right shoulder so the scapula lies flat and comfortable.',
       'Set your bottom elbow 90 degrees bent in front of your chest and place your top hand lightly over the back of the wrist.',
       'Hold a gentle 4-out-of-10 posterior-shoulder capsule stretch without any anterior pinching.',
     ],
@@ -2067,7 +2067,7 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
     tags: ['rotator-cuff', 'infraspinatus', 'eccentric', 'side-lying', 'tennis', 'pickleball'],
     spatialMotion: 'stationary',
     description:
-      'Clinical 30-degree-abducted side-lying dumbbell external rotation preserving supraspinatus microvascular perfusion (avoiding the wringing-out effect of 0-degree adduction) while delivering high EMG infraspinatus eccentric loading.',
+      '30-degree-abducted side-lying dumbbell external rotation giving the upper arm a comfortable scapular angle while delivering controlled infraspinatus eccentric loading.',
     formCues: [
       'Lie cleanly on your right side and hover your top left upper arm ~20–30 degrees slightly off your ribcage.',
       'Lower the dumbbell across your torso over four strict seconds without letting your shoulder roll forward.',
@@ -2111,7 +2111,7 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
     tags: ['rotator-cuff', 'infraspinatus', 'analgesic-isometric', 'side-lying', 'tennis'],
     spatialMotion: 'stationary',
     description:
-      'Analgesic 40-second side-lying external-rotation isometric holding a dumbbell just above horizontal to load the infraspinatus tendon mid-substance without subacromial impingement.',
+      '40-second side-lying external-rotation isometric holding a dumbbell above horizontal to load the infraspinatus and posterior cuff steadily in mid-range.',
     formCues: [
       'Stack your hips and shoulders vertically on the mat with your bottom hand braced cleanly forward.',
       'Hold your top forearm angled above horizontal where gravity places direct rotational demand on the posterior cuff.',
@@ -2291,11 +2291,11 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
     ],
     spatialMotion: 'stationary',
     description:
-      'Foam-roller wall serratus V-slide driving gentle ulnar-forearm pressure into the roller while gliding overhead in a 20-degree V path to train smooth scapular upward rotation and posterior tilt for impingement-free serving.',
+      'Foam-roller wall serratus V-slide driving gentle forearm pressure into the roller while gliding overhead in a 20-degree V path to train smooth scapular upward rotation and posterior tilt.',
     formCues: [
       'Stand in a soft staggered stance facing the wall with your pinky-side forearms pressing lightly into the horizontal foam roller.',
       'Exhale to tuck your lower ribs down, then roll your forearms upward and slightly outward in a V while protracting your shoulder blades around your ribcage.',
-      'Pause two seconds at full pain-free overhead reach without shrugging your neck or arching your lower back.',
+      'Pause two seconds at full comfortable overhead reach without shrugging your neck or arching your lower back.',
     ],
     breathingCue:
       'Exhale slowly as you roll overhead to keep anterior ribs anchored, inhale smoothly as you glide down.',
@@ -2709,7 +2709,7 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
       family: 'tendon_joint_longevity',
       kind: 'kneeling_true_tall_kneel_rotation_mace',
       equip: 'dowel',
-      variant: 1,
+      variant: 12,
       isHold: false,
       rom: 1.0,
       archetype: 'mobility_flow',
@@ -2750,14 +2750,14 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
     ],
     spatialMotion: 'stationary',
     description:
-      'Evidence-based 45-second bilateral Spanish Squat analgesic isometric sitting back against a heavy popliteal strap with vertical shins and an upright torso to load the patellar tendon heavily without anterior patellofemoral compression.',
+      '45-second bilateral Spanish Squat isometric sitting back against a heavy anchored strap with vertical shins and an upright torso to load the quadriceps and patellar tendon with reduced forward knee travel.',
     formCues: [
       'Loop a thick heavy resistance strap snugly just below the knee crease across your upper calves.',
       'Sit your hips straight back against band tension to 70–90 degrees of knee flexion while keeping shins strictly vertical.',
       'Maintain a tall, upright trunk so torque concentrates cleanly into the patellar and quadriceps tendons rather than the hips.',
     ],
     breathingCue:
-      'Breathe calmly in and out through your nose across the full 45-second analgesic bout—never hold your breath.',
+      'Breathe calmly in and out through your nose across the full 45-second isometric hold—never hold your breath.',
     commonMistake:
       'Folding the chest forward onto the thighs, offloading the patellar tendon onto the glutes and lower back.',
     phaseLabels: ['LEAN INTO STRAP', '45S PATELLAR ISO', 'VERTICAL SHINS', 'STEADY BREATH'],
@@ -2843,7 +2843,7 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
     tags: ['spanish-squat', 'patellar-tendon', 'hsr', 'hard-court', 'tennis', 'pickleball'],
     spatialMotion: 'stationary',
     description:
-      'Phase-II/III 4-2-4 tempo bilateral Spanish Squat transitioning from static analgesics into slow isotonic patellar-tendon remodeling while maintaining zero anterior knee translation.',
+      '4-2-4 tempo bilateral Spanish Squat transitioning from static holds into slow isotonic quadriceps and patellar-tendon loading while keeping the shins vertical.',
     formCues: [
       'Push your calves backward against the heavy band as you descend over four smooth seconds.',
       'Hold two full seconds at parallel with vertical shins and upright chest—zero bounce.',
@@ -2894,7 +2894,7 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
     breathingCue:
       'Inhale into your braced core during the 4-second lower and exhale steadily through the 4-second ascent.',
     commonMistake:
-      'Rushing the concentric phase in 1 second instead of honoring the 4-second slow resistance protocol.',
+      'Rushing the concentric phase in 1 second instead of honoring the 4-second slow tempo.',
     phaseLabels: ['4S HSR DESCENT', '2S TENDON PAUSE', '4S HSR ASCENT', 'QUAD TENSION TOP'],
     focusY: 0.8,
     cameraRadius: 2.85,
@@ -2927,7 +2927,7 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
     tags: ['spanish-squat', 'hsr', 'patellar-tendon', 'dumbbells', 'hard-court', 'tennis'],
     spatialMotion: 'stationary',
     description:
-      'High-load dual-dumbbell Spanish Squat enabling heavier progressive HSR overload without anterior thoracic fatigue for late-stage patellar tendinopathy return-to-court strength.',
+      'High-load dual-dumbbell Spanish Squat enabling progressive Heavy Slow Resistance overload for late-stage knee extensor and court-braking strength.',
     formCues: [
       'Hold dumbbells cleanly beside your hips with shoulder blades packed and lean back against the heavy strap.',
       'Lower over three seconds to parallel with vertical shins, pause two seconds, and drive smoothly up.',
@@ -3072,7 +3072,7 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
     ],
     spatialMotion: 'stationary',
     description:
-      'Clinical Purdam/Jonsson 25-degree decline left-leg eccentric squat minimizing calf-ankle contribution so patellar-tendon strain increases ~35% compared to flat-floor squats for targeted collagen remodeling.',
+      '25-degree decline left-leg eccentric squat minimizing calf contribution to direct controlled, progressive quadriceps and patellar-tendon loading through knee flexion.',
     formCues: [
       'Stand tall on the 25-degree slant board on your left leg with your right foot hovering cleanly forward.',
       'Keep your trunk upright as you glide your left knee smoothly forward over your second toe over four seconds.',
@@ -3209,7 +3209,7 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
     tags: ['slant-board', 'hsr', 'patellar-tendon', 'kettlebell', 'vmo', 'tennis'],
     spatialMotion: 'stationary',
     description:
-      'Phase-III 3-1-3 Heavy Slow Resistance left-leg goblet slant-board squat loading high anterior-chain torque through deep knee flexion for bulletproof court deceleration.',
+      '3-1-3 Heavy Slow Resistance left-leg goblet slant-board squat loading high anterior-chain torque through deep knee flexion for strong court deceleration.',
     formCues: [
       'Cradle a kettlebell at chest height to keep your center of mass stacked over the slant-board stance foot.',
       'Descend over three smooth seconds as your left knee tracks cleanly forward over your toes.',
@@ -3312,7 +3312,7 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
     ],
     spatialMotion: 'stationary',
     description:
-      'Zero-equipment courtside 45-second left-leg 80-degree wall-sit analgesic isometric delivering immediate cortical pain modulation and patellar-tendon priming before stepping onto hard courts.',
+      'Zero-equipment 45-second left-leg 80-degree wall-sit isometric delivering steady unilateral quadriceps and patellar-tendon loading before stepping onto hard courts.',
     formCues: [
       'Press your sacrum and upper back flush against the wall with your left shin vertical at ~80 degrees of knee bend.',
       'Extend your right leg straight forward parallel to the court while keeping both hip crests completely level.',
@@ -3321,7 +3321,7 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
     breathingCue:
       'Sustain slow 4-second nasal inhales and exhales across all 45 seconds of unilateral quad tension.',
     commonMistake:
-      'Sliding too shallow (~30 degrees) where tendon load drops too low to trigger analgesic motor recruitment.',
+      'Sliding too shallow (~30 degrees) where quadriceps and patellar-tendon tension stays too light.',
     phaseLabels: ['BACK FLUSH WALL', '45S LEFT QUAD ISO', 'LEVEL HIP CRESTS', 'CALM BREATH'],
     focusY: 0.68,
     cameraRadius: 2.75,
@@ -3364,7 +3364,7 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
     ],
     spatialMotion: 'stationary',
     description:
-      'Right-leg 45-second 80-degree wall-sit analgesic isometric loading the right patellar and quadriceps tendon matrix in complete joint stillness prior to court warm-up.',
+      'Right-leg 45-second 80-degree wall-sit isometric loading the right quadriceps and patellar tendon steadily in complete joint stillness prior to court warm-up.',
     formCues: [
       'Anchor your back flat against the wall with your right foot planted directly beneath your right knee at 80 degrees.',
       'Hold your left leg extended forward off the ground while preventing any left-side pelvic sag.',
@@ -3588,7 +3588,7 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
     tags: ['achilles', 'soleus', 'insertional-safe', 'eccentric', 'tennis', 'pickleball'],
     spatialMotion: 'stationary',
     description:
-      'Flat-floor 55-degree bent-knee soleus slow heel raise safely remodeling both mid-portion and insertional Achilles tendinopathy (avoiding calcaneal step-deficit compression while keeping knee flexion constant).',
+      'Flat-floor 55-degree bent-knee soleus slow heel raise loading the soleus and Achilles tendon steadily from level ground while keeping knee flexion constant.',
     formCues: [
       'Lock a constant ~55-degree knee bend so your pelvis and ankles rise and lower together as one unit.',
       'Lower both heels smoothly over four seconds until they kiss the mat lightly without resting dead weight.',
@@ -3630,7 +3630,7 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
     tags: ['achilles', 'soleus', 'hsr', 'kettlebell', 'split-step', 'tennis', 'pickleball'],
     spatialMotion: 'stationary',
     description:
-      'Beyer-protocol 3-1-3 Heavy Slow Resistance goblet kettlebell bent-knee soleus raise building dense slow-twitch soleus endurance and Achilles elastic recoil for three-set hard-court matches.',
+      '3-1-3 Heavy Slow Resistance goblet kettlebell bent-knee soleus raise building soleus endurance and Achilles load capacity for long hard-court matches.',
     formCues: [
       'Pin the kettlebell close to your chest and hold your knees bent at a fixed 55-degree crouch throughout.',
       'Control the heels down over three full seconds to flat-floor touch, then press up over three seconds.',
@@ -3858,7 +3858,7 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
     ],
     spatialMotion: 'stationary',
     description:
-      'Clinical Rathleff 3-2-3 high-load strength protocol on a raised calf block engaging the plantar aponeurosis windlass mechanism and gastrocnemius-Achilles complex to resolve hard-court plantar fasciopathy.',
+      'Rathleff 3-2-3 slow calf raise on a raised block with a rolled towel under the toes, engaging the plantar windlass mechanism and gastrocnemius-Achilles complex.',
     formCues: [
       'Place your right forefoot firmly on the step edge so your hallux dorsiflexes cleanly to wind the plantar fascia.',
       'Hold two seconds at full tiptoe peak, then lower your right heel smoothly over three full seconds into controlled stretch.',
@@ -3867,7 +3867,7 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
     breathingCue:
       'Exhale as you drive to the 2-second top windlass hold and inhale evenly across the 3-second deficit lower.',
     commonMistake:
-      'Rushing through a 1-second bounce rep instead of honoring the clinical 3s-up, 2s-hold, 3s-down Rathleff cadence.',
+      'Rushing through a 1-second bounce rep instead of honoring the slow 3s-up, 2s-hold, 3s-down Rathleff cadence.',
     phaseLabels: ['2S WINDLASS PEAK', '3S DEFICIT LOWER', 'PLANTAR STRETCH', '3S HEEL DRIVE'],
     focusY: 0.78,
     cameraRadius: 2.85,
@@ -3909,7 +3909,7 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
     ],
     spatialMotion: 'stationary',
     description:
-      'Left-leg clinical Rathleff 3-2-3 plantar-fascia and gastrocnemius-Achilles heel raise stimulating high-tensile collagen synthesis across the medial calcaneal origin and Achilles tendon.',
+      'Left-leg Rathleff 3-2-3 plantar-fascia and gastrocnemius-Achilles heel raise applying slow, controlled tensile loading across the plantar arch and Achilles tendon.',
     formCues: [
       'Center your left metatarsal heads on the raised block edge with your right foot tucked behind.',
       'Hold high at peak hallux dorsiflexion for two seconds, then lower over three slow seconds below neutral.',
@@ -3960,11 +3960,11 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
     ],
     spatialMotion: 'stationary',
     description:
-      'Analgesic 45-second high-plantarflexion right-leg hold on a step edge tensioning the windlass plantar fascia and gastrocnemius-Achilles tendon without compressive heel-drop provocation.',
+      '45-second high-plantarflexion right-leg hold on a step edge loading the plantar windlass and gastrocnemius-Achilles tendon isometrically near peak heel height.',
     formCues: [
       'Press high onto the ball of your right foot atop the calf block with your knee extended tall.',
       'Drive downward firmly through your big-toe base so the medial longitudinal arch locks stiff and high.',
-      'Hold unwavering peak height across the entire 45-second analgesic bout.',
+      'Hold unwavering peak height across the entire 45-second isometric hold.',
     ],
     breathingCue:
       'Maintain slow, steady nasal breathing while keeping your shoulders and jaw completely relaxed.',
@@ -4200,7 +4200,7 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
     ],
     spatialMotion: 'stationary',
     description:
-      'Analgesic 40-second banded ankle-inversion isometric targeting the tibialis posterior tendon behind the medial malleolus to support dynamic medial-arch stiffness against pronation collapse on court.',
+      '40-second banded ankle-inversion isometric targeting the tibialis posterior behind the inner ankle to build dynamic medial-arch control on court.',
     formCues: [
       'Anchor the band laterally outside your right forefoot while sitting tall with your left foot planted clear of the band.',
       'Scoop your right big-toe border slightly plantarflexed and inward into inversion and hold motionless.',
@@ -4692,7 +4692,7 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
     ],
     spatialMotion: 'stationary',
     description:
-      'Evidence-proven Harøy-protocol long-lever Copenhagen 3-1-3 dynamic adduction shown clinically to slash athletic groin injury incidence by ~41% by building high eccentric-to-concentric adductor longus strength.',
+      'Long-lever Copenhagen 3-1-3 dynamic adduction building high eccentric-to-concentric adductor longus strength and lateral trunk stability.',
     formCues: [
       'Support your top left inner foot on the bench in a straight long-lever plank with your bottom leg suspended underneath.',
       'Lower your hips smoothly over three seconds into controlled lengthened adductor tension without touching the floor.',
@@ -4753,7 +4753,7 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
       family: 'tendon_joint_longevity',
       kind: 'tendon_copenhagen_adductor_plank',
       equip: 'none',
-      variant: 0,
+      variant: 2,
       isHold: true,
       rom: 1.15,
       archetype: 'isometric_breathe',
@@ -4794,7 +4794,7 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
       'Keep your lower ribs tucked so your lumbar spine stays completely neutral rather than hyperextended.',
     ],
     breathingCue:
-      'Breathe calmly in and out through your nose across the full 45-second analgesic posterior-chain hold.',
+      'Breathe calmly in and out through your nose across the full 45-second isometric posterior-chain hold.',
     commonMistake:
       'Arching the lower back to push hips higher instead of holding clean posterior pelvic tilt and glute-hamstring co-contraction.',
     phaseLabels: ['DRIVE LEFT HEEL', '45S HAMSTRING ISO', 'LEVEL HIP CRESTS', 'RIBS TUCKED'],
@@ -4873,7 +4873,7 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
     tags: ['gluteal-tendon', 'hip-thrust', 'single-leg', 'isometric', 'tennis', 'pickleball'],
     spatialMotion: 'stationary',
     description:
-      'Bench-supported single-leg hip-thrust 40-second top-lockout isometric conditioning gluteus maximus and gluteus medius tendon co-contraction without lateral hip adduction compression (protecting lateral gluteal tendinopathy).',
+      'Bench-supported single-leg hip-thrust 40-second top-lockout isometric conditioning gluteus maximus and gluteus medius co-contraction in a level, neutral hip position.',
     formCues: [
       'Anchor your lower scapulae across the bench edge with your left shin vertical at full tabletop hip extension.',
       'Hold your right knee tucked at 90/90 while keeping both ASIS hip bones strictly level with the horizon.',

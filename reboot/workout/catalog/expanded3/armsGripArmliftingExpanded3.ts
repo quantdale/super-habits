@@ -3844,6 +3844,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
       equip: 'dowel',
       rom: 0.9,
       archetype: 'strength_controlled',
+      variant: 1,
     },
   },
   {
@@ -3883,6 +3884,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
       equip: 'dowel',
       rom: 0.9,
       archetype: 'strength_controlled',
+      variant: 2,
     },
   },
   {
@@ -4341,7 +4343,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
       family: 'tendon_joint_longevity',
       kind: 'tendon_wrist_extensor_iso_eccentric',
       equip: 'band_floor',
-      variant: 1,
+      variant: 5,
       isHold: true,
       archetype: 'isometric_breathe',
     },
@@ -4461,6 +4463,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
       equip: 'dowel',
       isHold: true,
       archetype: 'isometric_breathe',
+      variant: 3,
     },
   },
   {

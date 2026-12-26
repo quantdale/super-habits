@@ -1030,7 +1030,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
     motion: {
       family: 'tendon_joint_longevity',
       kind: 'tendon_nerve_glide_floss',
-      variant: 1,
+      variant: 3,
       rom: 0.8,
     },
   },

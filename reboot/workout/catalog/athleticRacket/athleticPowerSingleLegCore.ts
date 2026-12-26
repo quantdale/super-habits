@@ -3258,7 +3258,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     tags: ['slant-board', 'isometric', 'patellar-stiffness', 'single-leg', 'racket-sc'],
     spatialMotion: 'stationary',
     description:
-      'Heavy-tension mid-range single-leg isometric atop a 25-degree slant board to build analgesic patellar tendon stiffness and unwavering unilateral braking control.',
+      'Heavy-tension mid-range single-leg isometric atop a 25-degree slant board to build patellar tendon load tolerance and steady unilateral braking control.',
     formCues: [
       'Lower to roughly 60 degrees of knee flexion on the slant board with torso tall and free foot hovered forward.',
       'Keep 100 percent of foot surface glued onto the incline wedge without curling or gripping toes excessively.',

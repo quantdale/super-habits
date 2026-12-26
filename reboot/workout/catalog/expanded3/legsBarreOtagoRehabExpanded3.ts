@@ -5708,7 +5708,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     unilateral: true,
     tags: ['clinical-pt', 'midportion-achilles', 'slant-board', 'eccentric', 'return-to-run'],
     description:
-      'Mid-portion (two to six centimeters above calcaneus) Achilles tendon remodeling protocol using a stable slant wedge to load controlled single-leg dorsiflexion stretch without unstable stair-edge wobbling.',
+      'Single-leg straight-knee Achilles eccentric lower on a stable slant wedge loading controlled dorsiflexion without unstable stair-edge wobbling.',
     formCues: [
       'Use only for mid-portion Achilles rehab where end-range dorsiflexion on a wedge is clinically indicated',
       'Keep the working knee fully straight to bias gastrocnemius-aponeurosis tensile alignment',
@@ -5728,7 +5728,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       family: 'tendon_joint_longevity',
       archetype: 'hypertrophy_stretch',
       kind: 'tendon_rathleff_plantar_calf_raise',
-      variant: 0,
+      variant: 3,
       rom: 1.0,
       loopSec: 4.6,
     },
@@ -5963,7 +5963,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     tempo: '3-1-3-0',
     tags: ['clinical-pt', 'soleus', 'return-to-run', 'bent-knee', 'achilles', 'endurance'],
     description:
-      'Runner-essential clinical soleus isolation holding a fixed thirty-five-to-forty-five-degree knee bend to slacken gastrocnemius while driving slow three-second ankle plantarflexion—targeting the muscle that produces 6–8x bodyweight force in running.',
+      'Runner-focused soleus isolation holding a fixed 35-to-45-degree knee bend to bias the deep soleus while driving slow 3-second ankle plantarflexion.',
     formCues: [
       'Sink into a thirty-five-degree athletic knee bend and freeze your head height completely level',
       'Move exclusively at the ankle joints so the knees glide forward over the toes as heels rise',
@@ -6167,7 +6167,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     tempo: '4-1-2-0',
     tags: ['clinical-pt', 'soleus', 'midportion-achilles', 'slant-board', 'eccentric'],
     description:
-      'Mid-portion Achilles & deep soleus eccentric protocol maintaining thirty-five degrees of knee flexion on an angled slant board across four-second lowering phases to remodel deep aponeurotic tendon fibers.',
+      'Deep soleus and Achilles eccentric drill maintaining roughly 35 degrees of knee flexion on an angled slant board across 4-second lowering phases.',
     formCues: [
       'Maintain your thirty-five-degree knee bend continuously from top of the wedge all the way to bottom stretch',
       'Track knees straight ahead over second toes so subtalar pronation never steals ankle dorsiflexion',
@@ -6187,7 +6187,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       family: 'tendon_joint_longevity',
       archetype: 'hypertrophy_stretch',
       kind: 'tendon_bent_knee_soleus_achilles',
-      variant: 1,
+      variant: 2,
       rom: 0.95,
       loopSec: 4.4,
     },
@@ -6212,7 +6212,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     tempo: '3-2-3-0',
     tags: ['clinical-pt', 'plantar-fasciitis', 'rathleff-protocol', 'windlass', 'stage-1', 'arch'],
     description:
-      'Stage-1 clinical Rathleff plantar fasciopathy protocol using big-toe dorsiflexion pre-tension (rolled towel under toes) and strict 3-second concentric, 2-second isometric top, and 3-second eccentric cadence bilaterally before single-leg progression.',
+      'Stage-1 bilateral Rathleff windlass calf raise using a rolled towel under the toes and a strict 3-second rise, 2-second top hold, and 3-second lower before single-leg progression.',
     formCues: [
       'Pre-extend all toes gently upward over a rolled towel edge to engage the plantar aponeurosis windlass',
       'Count three full seconds up, freeze two full seconds at peak arch tension, and lower across three full seconds',
@@ -6232,7 +6232,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       family: 'tendon_joint_longevity',
       archetype: 'hypertrophy_stretch',
       kind: 'tendon_rathleff_plantar_calf_raise',
-      variant: 1,
+      variant: 2,
       rom: 0.95,
       loopSec: 4.5,
     },
@@ -6256,7 +6256,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     unilateral: true,
     tags: ['clinical-pt', 'plantar-fasciitis', 'rathleff-protocol', 'windlass', 'hsr', 'dumbbells'],
     description:
-      'Gold-standard Stage-3 clinical Rathleff protocol loading progressive external dumbbell resistance on a single-leg toe-extended windlass calf raise (3s up, 2s hold, 3s down) across twelve-RM to eight-RM phases.',
+      'Stage-3 weighted Rathleff windlass calf raise loading progressive dumbbell resistance on a single-leg toe-extended calf raise (3s up, 2s hold, 3s down).',
     formCues: [
       'Perform every other day (forty-eight-hour collagen recovery window) with strict eight-second total rep time',
       'Maintain hallux dorsiflexion windlass tension at peak heel elevation for two full seconds',
@@ -6302,7 +6302,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     unilateral: true,
     tags: ['clinical-pt', 'plantar-fasciitis', 'isometric', 'windlass', 'heel-pain', 'analgesia'],
     description:
-      'High-irritability plantar fasciopathy analgesic isometric holding single-leg mid-range heel elevation with active big-toe press for forty-five seconds to reduce medial calcaneal tubercle tenderness prior to walking.',
+      'Flat-ground unilateral plantar-windlass isometric holding mid-range heel elevation over a rolled towel with active big-toe pressure for 45 seconds.',
     formCues: [
       'Hover the heel halfway to three-quarters up on flat ground so no excessive end-range stretch flares pain',
       'Press the entire pad of the big toe firmly downward to recruit flexor hallucis brevis and abductor hallucis',
@@ -6322,7 +6322,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       family: 'tendon_joint_longevity',
       archetype: 'isometric_breathe',
       kind: 'tendon_rathleff_plantar_calf_raise',
-      variant: 0,
+      variant: 4,
       isHold: true,
       rom: 0.9,
     },
@@ -6414,7 +6414,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       family: 'tendon_joint_longevity',
       archetype: 'isometric_breathe',
       kind: 'tendon_short_foot_big_toe_iso',
-      variant: 0,
+      variant: 2,
       isHold: true,
       rom: 0.9,
     },
@@ -6445,7 +6445,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'return-to-run',
     ],
     description:
-      'Compliant-surface clinical foot-core progression challenging abductor hallucis, posterior tibialis, and peroneus longus cross-sling co-contraction to prevent dynamic navicular drop on uneven terrain.',
+      'Compliant-surface foot-core progression challenging intrinsic arch and lower-leg stabilizers together to build steady arch control on uneven terrain.',
     formCues: [
       'Press the first-ray big-toe knuckle down into the foam pad to counter excessive subtalar pronation',
       'Maintain a micro-bent standing knee aligned squarely over the second toe',

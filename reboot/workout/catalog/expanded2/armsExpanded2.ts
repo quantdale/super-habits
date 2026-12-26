@@ -22,7 +22,7 @@ export const ARMS_EXPANDED2_SPECS = [
     tempo: '4-1-1-0',
     tags: ['tennis-elbow', 'lateral-epicondylitis', 'eccentric-rehab', 'ecrb-tendon'],
     description:
-      'Classic Tyler-twist lateral epicondylitis protocol loading the wrist extensors eccentrically via bilateral counter-rotation with straight elbows to remodel ECRB tendon fibers.',
+      'Standing Tyler-twist eccentric drill loading the wrist extensors through bilateral counter-rotation across a FlexBar to build forearm extensor capacity.',
     formCues: [
       'Extend the affected wrist while twisting the dowel or flex-bar with the opposite hand.',
       'Straighten both elbows in front of your chest before slowly untwisting the affected wrist.',
@@ -108,14 +108,14 @@ export const ARMS_EXPANDED2_SPECS = [
       'Inhale while assisting upward, exhale smoothly throughout the 5-second eccentric.',
     commonMistake:
       'Allowing the elbow to creep into flexion to offload tension from the lateral epicondyle.',
-    phaseLabels: ['ASSIST UP', 'FULL EXTENSION', '5S ECCENTRIC', 'CONTROLLED BOTTOM'],
+    phaseLabels: ['5S ECCENTRIC', 'CONTROLLED BOTTOM', 'ASSIST UP', 'FULL EXTENSION'],
     focusY: 0.88,
     cameraRadius: 2.9,
     motion: {
       family: 'tendon_joint_longevity',
       kind: 'tendon_wrist_extensor_iso_eccentric',
       equip: 'dumbbell_single',
-      variant: 0,
+      variant: 3,
       rom: 1,
       archetype: 'hypertrophy_stretch',
     },
@@ -182,7 +182,7 @@ export const ARMS_EXPANDED2_SPECS = [
     unilateral: true,
     tags: ['tennis-elbow', 'analgesic-isometric', 'tendon-rehab', 'pain-modulation'],
     description:
-      'Acute-phase clinical isometric hold positioning the wrist at 30 degrees of extension under light dumbbell load to induce tendon analgesia and stiffen the common extensor origin.',
+      'Seated 30-degree isometric wrist extension hold under light dumbbell load to build steady common wrist-extensor tendon capacity.',
     formCues: [
       'Rest the forearm flat on a bench or thigh with the wrist hanging just past the edge.',
       'Lift the dumbbell slightly above neutral to roughly 30 degrees of wrist extension.',
@@ -263,7 +263,7 @@ export const ARMS_EXPANDED2_SPECS = [
     tempo: '4-1-1-0',
     tags: ['golfers-elbow', 'medial-epicondylitis', 'eccentric-rehab', 'flexor-pronator'],
     description:
-      'Reverse Tyler-twist clinical protocol targeting the medial epicondyle flexor-pronator mass by eccentrically resisting wrist extension from a flexed, supinated start.',
+      'Reverse Tyler-twist eccentric drill loading the medial forearm flexor-pronator group by slowly unrolling from a flexed, supinated start.',
     formCues: [
       'Hold a dowel or flex-bar with the affected hand palm-up and wrist flexed toward your forearm.',
       'Twist the opposite end away to build rotational tension while extending both elbows forward.',
@@ -303,7 +303,7 @@ export const ARMS_EXPANDED2_SPECS = [
     unilateral: true,
     tags: ['golfers-elbow', 'eccentric-rehab', 'medial-epicondylitis', 'unilateral'],
     description:
-      'Straight-elbow eccentric wrist flexion protocol placing high tensile remodel stimulus across the common flexor origin at the medial epicondyle.',
+      'Straight-elbow eccentric supinated wrist flexion placing controlled tensile loading across the medial forearm flexors.',
     formCues: [
       'Support the supinated forearm along a bench with the elbow fully extended and wrist past the edge.',
       'Lift the dumbbell into full wrist flexion using your non-working hand.',
@@ -312,14 +312,14 @@ export const ARMS_EXPANDED2_SPECS = [
     breathingCue: 'Inhale on the assisted lift, exhale slowly during the 5-second descent.',
     commonMistake:
       'Allowing the dumbbell to roll completely off the fingertips instead of keeping controlled wrist lengthening.',
-    phaseLabels: ['ASSIST FLEX', 'PEAK FLEXION', '5S LOWER', 'STRETCH BOTTOM'],
+    phaseLabels: ['5S LOWER', 'STRETCH BOTTOM', 'ASSIST FLEX', 'PEAK FLEXION'],
     focusY: 0.88,
     cameraRadius: 2.9,
     motion: {
       family: 'tendon_joint_longevity',
       kind: 'tendon_wrist_extensor_iso_eccentric',
       equip: 'dumbbell_single',
-      variant: 0,
+      variant: 4,
       rom: 1,
       archetype: 'hypertrophy_stretch',
     },
@@ -401,7 +401,7 @@ export const ARMS_EXPANDED2_SPECS = [
       family: 'tendon_joint_longevity',
       kind: 'tendon_wrist_extensor_iso_eccentric',
       equip: 'dumbbell_single',
-      variant: 1,
+      variant: 4,
       isHold: true,
       archetype: 'isometric_breathe',
     },
@@ -437,7 +437,7 @@ export const ARMS_EXPANDED2_SPECS = [
       family: 'tendon_joint_longevity',
       kind: 'tendon_wrist_extensor_iso_eccentric',
       equip: 'dumbbell_single',
-      variant: 0,
+      variant: 2,
       rom: 0.9,
       archetype: 'hypertrophy_stretch',
     },
@@ -461,7 +461,7 @@ export const ARMS_EXPANDED2_SPECS = [
     unilateral: true,
     tags: ['golfers-elbow', 'pronator-teres', 'eccentric-rehab', 'throwing-rehab'],
     description:
-      'Long-lever eccentric forearm pronation drill using an offset dowel to specifically load the pronator teres, a key culprit in medial elbow tendinopathy and overhead throwing strain.',
+      'Long-lever eccentric forearm pronation drill using an offset dowel to load the pronator teres under slow, controlled resistance for racket and throwing demands.',
     formCues: [
       'Rest your forearm on your thigh gripping one end of a dowel so the long lever points straight up.',
       'Assist the dowel inward into full pronation with your opposite hand.',
@@ -479,6 +479,7 @@ export const ARMS_EXPANDED2_SPECS = [
       equip: 'dowel',
       rom: 1,
       archetype: 'strength_controlled',
+      variant: 1,
     },
   },
   {
@@ -518,6 +519,7 @@ export const ARMS_EXPANDED2_SPECS = [
       equip: 'dumbbell_single',
       rom: 1,
       archetype: 'strength_controlled',
+      variant: 2,
     },
   },
   {
@@ -557,6 +559,7 @@ export const ARMS_EXPANDED2_SPECS = [
       equip: 'band_mid',
       rom: 1,
       archetype: 'mobility_flow',
+      variant: 3,
     },
   },
   {
@@ -595,6 +598,7 @@ export const ARMS_EXPANDED2_SPECS = [
       equip: 'band_mid',
       rom: 1,
       archetype: 'mobility_flow',
+      variant: 4,
     },
   },
   {
@@ -736,7 +740,7 @@ export const ARMS_EXPANDED2_SPECS = [
     unilateral: true,
     tags: ['radial-deviation', 'de-quervain', 'wrist-rehab', 'lever-training'],
     description:
-      'Long-lever eccentric radial deviation tilting a forward-pointing dowel downward under four-second control to rehabilitate radial-side wrist tendons and De Quervain tendinopathy.',
+      'Long-lever eccentric radial deviation tilting a forward-pointing dowel downward under four-second control to build radial-side wrist and thumb-side tendon capacity.',
     formCues: [
       'Hold one end of a dowel pointing forward with your thumb on top and elbow bent 90 degrees.',
       'Assist the far tip upward toward the ceiling using your opposite hand.',
@@ -792,6 +796,7 @@ export const ARMS_EXPANDED2_SPECS = [
       equip: 'dowel',
       rom: 0.95,
       archetype: 'strength_controlled',
+      variant: 2,
     },
   },
   {
@@ -1650,7 +1655,7 @@ export const ARMS_EXPANDED2_SPECS = [
       family: 'tendon_joint_longevity',
       kind: 'tendon_nerve_glide_floss',
       equip: 'none',
-      variant: 0,
+      variant: 3,
       rom: 0.95,
       archetype: 'mobility_flow',
     },
@@ -1674,7 +1679,7 @@ export const ARMS_EXPANDED2_SPECS = [
     formCues: [
       'Raise the arm out to the side with palm up and wrist gently extended.',
       'Bend the elbow bringing your hand toward your cheek while tilting your head toward that side.',
-      'Extend the arm outward as your head tilts slightly away in a smooth, pain-free rhythm.',
+      'Extend the arm outward as your head tilts slightly away in a smooth, comfortable rhythm.',
     ],
     breathingCue: 'Maintain slow, relaxed breathing and keep sensations completely gentle.',
     commonMistake: 'Cranking the wrist and elbow into maximal tension until fingers tingle.',
@@ -2052,6 +2057,7 @@ export const ARMS_EXPANDED2_SPECS = [
       equip: 'kettlebell_single',
       rom: 0.95,
       archetype: 'strength_controlled',
+      variant: 2,
     },
   },
   {
@@ -3893,7 +3899,7 @@ export const ARMS_EXPANDED2_SPECS = [
     motion: {
       family: 'tendon_joint_longevity',
       kind: 'kneeling_true_half_kneel_press_pull',
-      variant: 1,
+      variant: 14,
       equip: 'cable_d',
       rom: 1,
       archetype: 'hypertrophy_stretch',
@@ -4582,7 +4588,7 @@ export const ARMS_EXPANDED2_SPECS = [
     unilateral: true,
     tags: ['chair-accessible', 'seated', 'dowel', 'wrist-stability'],
     description:
-      'Gentle seated forearm-supported lever tilting a center-gripped or offset dowel forward and back to build pain-free radial and ulnar wrist strength.',
+      'Gentle seated forearm-supported lever tilting an offset dowel forward and back to build smooth radial and ulnar wrist strength.',
     formCues: [
       'Rest your working forearm smoothly along your thigh gripping a dowel near its midpoint.',
       'Tilt the front tip cleanly upward via radial deviation, pause one second, then rock the rear tip up via ulnar deviation.',
@@ -4599,6 +4605,7 @@ export const ARMS_EXPANDED2_SPECS = [
       equip: 'dowel',
       rom: 0.9,
       archetype: 'mobility_flow',
+      variant: 1,
     },
   },
   {

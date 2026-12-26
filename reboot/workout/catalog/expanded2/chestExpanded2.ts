@@ -2921,7 +2921,7 @@ export const CHEST_EXPANDED2_SPECS = [
     motion: {
       family: 'tendon_joint_longevity',
       kind: 'kneeling_true_half_kneel_press_pull',
-      variant: 3,
+      variant: 4,
       equip: 'crossover',
       rom: 0.96,
       archetype: 'hypertrophy_stretch',
@@ -2989,7 +2989,7 @@ export const CHEST_EXPANDED2_SPECS = [
     motion: {
       family: 'tendon_joint_longevity',
       kind: 'kneeling_true_half_kneel_press_pull',
-      variant: 0,
+      variant: 11,
       equip: 'cable_d',
       rom: 0.96,
       archetype: 'hypertrophy_stretch',
