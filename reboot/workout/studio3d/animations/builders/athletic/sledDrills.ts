@@ -190,11 +190,16 @@ const chestPress = (): ExerciseEvaluator => {
   });
 };
 
-/** Rows the sled in from a low base, then walks backward until the straps are tight again. */
-const rowAndBack = (): ExerciseEvaluator => {
+/**
+ * Rows the sled in from a low base, then walks backward until the straps are tight again. With
+ * `oneArm` a single strap runs to the right hand and the left arm balances beside the hip.
+ */
+const rowAndBack = (oneArm = false): ExerciseEvaluator => {
   const gap = 0.78;
   const total = 3.4;
   const reach: V3 = [0.2, 0.98, 0.5];
+  const grips = ([x, y, z]: V3, hip: number): Key['hands'] =>
+    oneArm ? { R: [-x, y, z], L: [0.36, 0.84, hip + 0.16] } : [x, y, z];
   const step = (t: number, side: 'L' | 'R', from: number, to: number): Key[] => {
     const x = side === 'L' ? 0.17 : -0.17;
     return [
@@ -226,19 +231,39 @@ const rowAndBack = (): ExerciseEvaluator => {
         t: 0,
         hips: [0, 0.68, -0.16],
         lean: 0.22,
-        hands: [0.2, 0.92, 0.12],
+        hands: grips([0.2, 0.92, 0.12], -0.16),
         elbows: [0.5, -0.35, -0.8],
       },
-      { t: 0.3, hips: [0, 0.76, -0.2], lean: 0.18, hands: [0.2, 0.95, 0.2] },
+      { t: 0.3, hips: [0, 0.76, -0.2], lean: 0.18, hands: grips([0.2, 0.95, 0.2], -0.2) },
       ...step(0.62, 'L', 0, -0.4),
       ...step(1.06, 'R', 0, -0.62),
       ...step(1.5, 'L', -0.4, -gap),
       ...step(1.86, 'R', -0.62, -gap),
       { t: 1.1, hips: [0, 0.8, -0.55], lean: 0.12 },
-      { t: 1.9, hips: [0, 0.78, -gap - 0.12], lean: 0.14, hands: [0.2, 0.98, 0.46 - gap] },
-      { t: 2.4, hips: [0, 0.66, -gap - 0.22], lean: 0.36, hands: [reach[0], 0.95, 0.44 - gap] },
-      { t: 2.8, hips: [0, 0.66, -gap - 0.22], lean: 0.36, hands: [reach[0], 0.95, 0.44 - gap] },
-      { t: 3.12, hips: [0, 0.68, -gap - 0.17], lean: 0.2, hands: [0.2, 0.92, 0.1 - gap] },
+      {
+        t: 1.9,
+        hips: [0, 0.78, -gap - 0.12],
+        lean: 0.14,
+        hands: grips([0.2, 0.98, 0.46 - gap], -gap - 0.12),
+      },
+      {
+        t: 2.4,
+        hips: [0, 0.66, -gap - 0.22],
+        lean: 0.36,
+        hands: grips([reach[0], 0.95, 0.44 - gap], -gap - 0.22),
+      },
+      {
+        t: 2.8,
+        hips: [0, 0.66, -gap - 0.22],
+        lean: 0.36,
+        hands: grips([reach[0], 0.95, 0.44 - gap], -gap - 0.22),
+      },
+      {
+        t: 3.12,
+        hips: [0, 0.68, -gap - 0.17],
+        lean: 0.2,
+        hands: grips([0.2, 0.92, 0.1 - gap], -gap - 0.17),
+      },
     ],
     phases: [
       [0, 3],
@@ -252,8 +277,16 @@ const rowAndBack = (): ExerciseEvaluator => {
       const z = view([0, 0, sled(t).z]).z;
       placeSled(eq, 0, z + 0.46);
       const ends = SIDES.map((side) => pose[`hand${side}`]);
-      const length = z - ends[0].z;
+      const length = z - ends[1].z;
       const full = 1.06;
+      if (oneArm) {
+        const end = new THREE.Vector3(-0.05, 0.09, z);
+        const middle = ends[1].clone().lerp(end, 0.5);
+        middle.y = Math.max(0.03, middle.y - Math.max(0, full - length) * 0.6);
+        positionBandBetween(eq.use('resistanceBand'), [ends[1], middle, end]);
+        pose.headForward = new THREE.Vector3(0, -0.25, 1).normalize();
+        return;
+      }
       strap(
         eq,
         ends[0],
@@ -397,5 +430,6 @@ export const SLED_DRILLS: Record<string, () => ExerciseEvaluator> = {
     },
   ),
   sled_chest_press_push: chestPress,
-  sled_row_and_backpedal: rowAndBack,
+  sled_row_and_backpedal: () => rowAndBack(),
+  sled_one_arm_row_walk: () => rowAndBack(true),
 };

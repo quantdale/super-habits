@@ -55,7 +55,7 @@ function zercherYoke(eq: EquipmentSet, pose: RigPose) {
     arm(pose, side, vec(s * 0.12, -0.88, 0.5), vec(-s * 0.4, 0.82, 0.42), 'fist');
   }
   const crook = solveArm(pose, 'L').elbow.lerp(solveArm(pose, 'R').elbow, 0.5);
-  yoke(eq, crook.y + 0.072, crook.z + 0.035, 0.75);
+  yoke(eq, crook.y + 0.115, crook.z + 0.045, 0.75);
 }
 
 const footfalls = (cycle01: number): Phase =>

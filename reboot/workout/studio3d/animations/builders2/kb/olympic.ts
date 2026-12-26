@@ -30,12 +30,13 @@ import {
 const CLEAN = 0.29;
 const SNATCH = 0.43;
 
-type Elbows = 'long' | 'high' | 'front' | 'under' | 'up' | 'rack';
+type Elbows = 'long' | 'high' | 'front' | 'under' | 'up' | 'rack' | 'out';
 const POLES: Record<Elbows, V3> = {
   long: [0.6, 0, -0.8],
   high: [1, 0.55, -0.15],
-  rack: [0.25, -0.55, 1],
-  front: [0.5, -0.5, 0.8],
+  rack: [0.62, -0.45, 0.72],
+  front: [0.68, -0.35, 0.65],
+  out: [0.92, -0.25, -0.1],
   under: [0.35, -0.9, -0.3],
   up: [0.9, -0.2, 0.2],
 };
@@ -152,7 +153,7 @@ const TRAPS = (grip: number) => bar(0.05, -0.1, grip, 'under');
 /** Behind the neck on its way over the head. */
 const BEHIND_HEAD = (grip: number) => bar(0.3, -0.13, grip, 'under', 0.02);
 const PAST_FACE = (grip: number) => bar(0.26, 0.17, grip, 'front', 0.02);
-const WHIPPING = bar(-0.02, 0.2, 0.27, 'high', 0.02);
+const WHIPPING = bar(-0.02, 0.2, 0.27, 'out', 0.02);
 
 const DIP: Partial<Key> = { ...SQUARE, hips: [0, 0.79, -0.02], lean: 2, ...FLAT };
 const DEEP = (lean = 24): Partial<Key> => ({ ...squat(1, lean), chin: -6 });
@@ -189,11 +190,11 @@ const powerClean = (from: number, to: number): Key[] => {
   const t = (share: number) => from + (to - from) * share;
   return [
     { at: t(0), c: 0.7, ...TALL, ...onFloor(CLEAN) },
-    { at: t(0.3), c: 0.8, ...belowKnee(CLEAN) },
-    { at: t(0.5), ...powerSpot(CLEAN) },
-    { at: t(0.62), c: 1, ...reaching(CLEAN) },
-    { at: t(0.76), ...FLAT, hips: [0, 0.88, 0], lean: 0, ...WHIPPING },
-    { at: t(0.88), c: 0.9, ...FLAT, ...squat(0.28, 8), ...RACK },
+    { at: t(0.2), c: 0.8, ...belowKnee(CLEAN) },
+    { at: t(0.36), ...powerSpot(CLEAN) },
+    { at: t(0.55), c: 1, ...reaching(CLEAN) },
+    { at: t(0.73), ...FLAT, hips: [0, 0.88, 0], lean: 0, ...WHIPPING },
+    { at: t(0.87), c: 0.9, ...FLAT, ...squat(0.28, 8), ...RACK },
     { at: t(1), c: 0.6, ...TALL, ...RACK },
   ];
 };
@@ -202,10 +203,10 @@ const putDown = (from: number, to: number): Key[] => {
   const t = (share: number) => from + (to - from) * share;
   return [
     { at: t(0), c: 0.5, ...TALL, ...RACK },
-    { at: t(0.28), ...bar(-0.18, 0.2, 0.27, 'high') },
-    { at: t(0.46), ...hanging(CLEAN) },
-    { at: t(0.62), ...aboveKnee(CLEAN) },
-    { at: t(0.76), ...belowKnee(CLEAN) },
+    { at: t(0.22), ...bar(-0.24, 0.18, 0.28, 'out') },
+    { at: t(0.41), ...hanging(CLEAN) },
+    { at: t(0.65), ...aboveKnee(CLEAN) },
+    { at: t(0.82), ...belowKnee(CLEAN) },
   ];
 };
 
@@ -469,10 +470,10 @@ export const OLYMPIC_MOVES = {
     keys: [
       { at: 0, p: 0, c: 0.5, ...TALL, ...TRAPS(CLEAN + 0.05) },
       { at: 0.1, ...TRAPS(CLEAN + 0.05) },
-      { at: 0.2, p: 1, c: 0.8, ...DIP, ...TRAPS(CLEAN + 0.05) },
-      { at: 0.27, c: 1, ...TIPTOE, ...bar(0.09, -0.11, CLEAN + 0.05, 'under', 0.02) },
+      { at: 0.19, p: 1, c: 0.8, ...DIP, ...TRAPS(CLEAN + 0.05) },
+      { at: 0.25, c: 1, ...TIPTOE, ...bar(0.09, -0.11, CLEAN + 0.05, 'under', 0.02) },
       { at: 0.31, p: 2, ...bar(0.32, -0.13, CLEAN + 0.03, 'under', 0.02) },
-      ...splitCatch(0.33, 0.76, (grip) => lockedOut(grip)).map((key): Key => ({
+      ...splitCatch(0.37, 0.76, (grip) => lockedOut(grip)).map((key): Key => ({
         ...key,
         p: key.at > 0.56 ? 3 : 2,
       })),
@@ -488,10 +489,10 @@ export const OLYMPIC_MOVES = {
     keys: [
       { at: 0, p: 0, c: 0.5, ...TALL, ...BAG_CHEST },
       { at: 0.1, ...BAG_CHEST },
-      { at: 0.2, p: 1, c: 0.8, ...DIP, ...BAG_CHEST },
-      { at: 0.27, c: 1, ...TIPTOE, ...bag(0.05, 0.22, 'rack', 0.01) },
+      { at: 0.19, p: 1, c: 0.8, ...DIP, ...BAG_CHEST },
+      { at: 0.25, c: 1, ...TIPTOE, ...bag(0.05, 0.22, 'rack', 0.01) },
       { at: 0.31, p: 2, ...BAG_PAST },
-      ...splitCatch(0.33, 0.76, () => BAG_TOP).map((key): Key => ({
+      ...splitCatch(0.37, 0.76, () => BAG_TOP).map((key): Key => ({
         ...key,
         p: key.at > 0.56 ? 3 : 2,
       })),
@@ -505,22 +506,21 @@ export const OLYMPIC_MOVES = {
   bear_complex: {
     loop: 14,
     keys: [
-      ...powerClean(0, 0.17).map((key): Key => ({ ...key, p: 0 })),
-      { at: 0.19, p: 1, ...TALL, ...RACK },
-      { at: 0.25, c: 0.9, ...squat(0.95, 16), ...RACK },
-      { at: 0.31, p: 2, c: 1, hips: [0, 0.82, -0.03], lean: 2, ...RACK },
-      { at: 0.35, ...PAST_FACE(0.27) },
-      { at: 0.39, ...TALL, ...lockedOut(CLEAN + 0.03) },
-      { at: 0.42, ...lockedOut(CLEAN + 0.03) },
-      { at: 0.46, ...bar(0.32, -0.13, 0.36, 'under', 0.02) },
-      { at: 0.5, p: 3, c: 0.6, hips: [0, 0.84, -0.01], ...TRAPS(0.36) },
-      { at: 0.57, c: 0.9, ...squat(0.95, 28), ...TRAPS(0.36) },
-      { at: 0.64, c: 1, hips: [0, 0.83, -0.03], lean: 3, ...TRAPS(0.36) },
-      { at: 0.68, ...bar(0.32, -0.13, 0.36, 'under', 0.02) },
-      { at: 0.72, ...TALL, ...lockedOut(CLEAN + 0.04) },
-      { at: 0.75, ...lockedOut(CLEAN + 0.04) },
-      { at: 0.79, ...PAST_FACE(0.27) },
-      ...putDown(0.83, 1),
+      ...powerClean(0, 0.27).map((key): Key => ({ ...key, p: 0 })),
+      { at: 0.34, p: 1, c: 0.9, ...squat(0.95, 16), ...RACK },
+      { at: 0.39, p: 2, c: 1, hips: [0, 0.82, -0.03], lean: 2, ...RACK },
+      { at: 0.42, ...PAST_FACE(0.27) },
+      { at: 0.46, ...TALL, ...lockedOut(CLEAN + 0.03) },
+      { at: 0.49, ...lockedOut(CLEAN + 0.03) },
+      { at: 0.53, ...bar(0.32, -0.13, 0.36, 'under', 0.02) },
+      { at: 0.57, p: 3, c: 0.6, hips: [0, 0.84, -0.01], ...TRAPS(0.36) },
+      { at: 0.63, c: 0.9, ...squat(0.95, 28), ...TRAPS(0.36) },
+      { at: 0.68, c: 1, hips: [0, 0.83, -0.03], lean: 3, ...TRAPS(0.36) },
+      { at: 0.72, ...bar(0.32, -0.13, 0.36, 'under', 0.02) },
+      { at: 0.75, ...TALL, ...lockedOut(CLEAN + 0.04) },
+      { at: 0.78, ...lockedOut(CLEAN + 0.04) },
+      { at: 0.81, ...PAST_FACE(0.27) },
+      ...putDown(0.84, 1),
     ],
     hands: barHands,
     gear: barGear,
@@ -528,18 +528,19 @@ export const OLYMPIC_MOVES = {
   clean_and_jerk: {
     loop: 9,
     keys: [
-      ...powerClean(0, 0.3).map((key): Key => ({ ...key, p: key.at > 0.23 ? 1 : 0 })),
+      ...powerClean(0, 0.31).map((key): Key => ({ ...key, p: key.at > 0.23 ? 1 : 0 })),
       { at: 0.34, p: 1, ...TALL, ...RACK },
       { at: 0.4, c: 0.8, ...DIP, ...RACK },
-      { at: 0.44, p: 2, c: 1, ...TIPTOE, ...bar(0.12, 0.16, 0.25, 'rack', 0.02) },
-      { at: 0.465, ...PAST_FACE(0.27) },
-      ...splitCatch(0.475, 0.73, (grip) => lockedOut(grip)).map((key): Key => ({
+      { at: 0.45, p: 2, c: 1, ...TIPTOE, ...bar(0.12, 0.16, 0.25, 'rack', 0.02) },
+      { at: 0.49, ...PAST_FACE(0.27) },
+      ...splitCatch(0.52, 0.74, (grip) => lockedOut(grip)).map((key, i): Key => ({
         ...key,
-        p: key.at > 0.61 ? 3 : 2,
+        ...(i === 0 ? bar(0.4, 0.08, 0.28, 'up', 0.02) : {}),
+        p: key.at > 0.62 ? 3 : 2,
       })),
       { at: 0.76, p: 3, ...lockedOut(CLEAN) },
-      { at: 0.81, ...PAST_FACE(0.27) },
-      ...putDown(0.86, 1.0),
+      { at: 0.8, ...PAST_FACE(0.27) },
+      ...putDown(0.83, 1.0),
     ],
     hands: barHands,
     gear: barGear,
@@ -549,9 +550,9 @@ export const OLYMPIC_MOVES = {
     keys: [
       { at: 0, p: 0, c: 0.7, ...TALL, ...onFloor(CLEAN) },
       { at: 0.08, ...belowKnee(CLEAN) },
-      { at: 0.14, ...powerSpot(CLEAN) },
-      { at: 0.18, c: 1, ...reaching(CLEAN) },
-      { at: 0.23, p: 1, ...HOPPING, hips: [0, 0.76, -0.06], lean: 6, ...WHIPPING },
+      { at: 0.15, ...powerSpot(CLEAN) },
+      { at: 0.2, c: 1, ...reaching(CLEAN) },
+      { at: 0.25, p: 1, ...HOPPING, hips: [0, 0.76, -0.06], lean: 6, ...WHIPPING },
       { at: 0.3, c: 0.9, ...SQUAT_FEET, ...squat(1, 14), ...RACK },
       { at: 0.35, p: 2, ...squat(1, 14), ...RACK },
       { at: 0.46, c: 1, hips: [0, 0.8, -0.04], lean: 3, ...RACK },
@@ -568,11 +569,11 @@ export const OLYMPIC_MOVES = {
     loop: 5.6,
     keys: [
       { at: 0, p: 0, c: 0.7, ...TALL, ...onFloor(CLEAN) },
-      { at: 0.1, ...belowKnee(CLEAN) },
-      { at: 0.17, ...powerSpot(CLEAN) },
+      { at: 0.09, ...belowKnee(CLEAN) },
+      { at: 0.15, ...powerSpot(CLEAN) },
       { at: 0.21, c: 1, ...reaching(CLEAN) },
-      { at: 0.26, ...FLAT, hips: [0, 0.87, 0], lean: 0, ...WHIPPING },
-      { at: 0.31, p: 1, c: 0.8, ...squat(0.26, 6), ...RACK },
+      { at: 0.27, ...FLAT, hips: [0, 0.87, 0], lean: 0, ...WHIPPING },
+      { at: 0.32, p: 1, c: 0.8, ...squat(0.26, 6), ...RACK },
       { at: 0.35, p: 2, ...squat(0.28, 6), ...RACK },
       { at: 0.41, c: 1, ...TIPTOE, ...bar(0.12, 0.16, 0.25, 'rack', 0.02) },
       { at: 0.45, ...PAST_FACE(0.27) },

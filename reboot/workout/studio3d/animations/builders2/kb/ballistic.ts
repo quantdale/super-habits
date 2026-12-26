@@ -46,7 +46,11 @@ const both = (h: HandKey): Partial<Key> => ({ L: h, R: h });
 const RACK = rack();
 const TOP = overhead();
 /** Bell beside the head on its way between the rack and overhead. */
-const BY_EAR: HandKey = body(0.09, 0.26, 0.13, { bell: 1, thumb: [-0.7, 0, -0.7] });
+const BY_EAR: HandKey = body(0.09, 0.26, 0.13, {
+  bell: 1,
+  thumb: [-0.7, 0, -0.7],
+  pole: [0.7, -0.35, 0.1],
+});
 /** Bell passing the face with a bent arm, elbow high. */
 const PUNCH: HandKey = arc(112, 0.4, -0.03, {
   bell: 0.15,
@@ -57,7 +61,8 @@ const HIP: HandKey = arc(25, 0.52, -0.08, { thumb: [-1, 0, 0] });
 const HIP2: HandKey = arc(25, 0.52, 0, { thumb: [-1, 0, 0] });
 /** The bell leaves the knees, or comes back to them, while the hips are still folded. */
 const PAST_KNEES: HandKey = arc(-3, 0.52, -0.17, { thumb: [-1, 0, -0.1] });
-const passing = (when: number): Key => ({ at: when, ...hinge(0.52), L: PAST_KNEES });
+const FREE_MID: HandKey = arc(-10, 0.5, 0.16, { thumb: [-0.4, 0, 0.9] });
+const passing = (when: number): Key => ({ at: when, ...hinge(0.52), L: PAST_KNEES, R: FREE_MID });
 const passing2 = (when: number): Key => ({
   at: when,
   ...hinge(0.52),
@@ -90,11 +95,6 @@ const snatchUp = (start: number, length: number): Key[] => [
   { at: start + length, p: 2, c: 0.6, ...stand(0.19), L: TOP, R: FREE },
 ];
 
-const pressFrom = (from: number, to: number): Key[] => [
-  { at: from, L: RACK, R: GUARD },
-  { at: to, c: 0.9, L: TOP },
-];
-
 /** Straddle of a forward or backward lunge with the left knee in front. */
 const lungeBack = (z: number): Partial<Key> => ({
   hips: [0, 0.5, z - 0.4],
@@ -107,7 +107,7 @@ const jerk = (h: Partial<Key>, down: Partial<Key>, start: number, length: number
   [
     { at: start, c: 0.4, ...stand(stance), ...h },
     { at: start + length * 0.22, p: 1, c: 0.7, ...dip(0.1) },
-    { at: start + length * 0.42, c: 1, ...extended(stance) },
+    { at: start + length * 0.42, c: 1, ...extended(stance), ...both(BY_EAR) },
     { at: start + length * 0.6, p: 2, c: 0.9, ...stand(stance), ...dip(0.12), ...down },
     { at: start + length, p: 3, c: 0.6, ...stand(stance) },
   ] as Key[];
@@ -140,8 +140,11 @@ export const BALLISTIC_MOVES = {
       ...jerk({}, both(TOP), 0.34, 0.36, 0.26)
         .slice(1)
         .map((key, i) => (i < 3 ? { ...key, p: 2 as const } : key)),
-      { at: 0.8, p: 3, ...both(TOP) },
-      { at: 0.9, c: 0.5, ...dip(0.05), ...both(RACK) },
+      { at: 0.74, p: 3, ...both(TOP) },
+      { at: 0.8, ...both(BY_EAR) },
+      { at: 0.85, c: 0.5, ...dip(0.05), ...both(RACK) },
+      { at: 0.92, ...WIDE, ...both(HIP2) },
+      passing2(0.965),
     ],
     gear: bells,
   },
@@ -165,18 +168,17 @@ export const BALLISTIC_MOVES = {
       { at: 0.23, L: HIP },
       passing(0.265),
       { at: 0.3, p: 1, c: 0.6, ...hinge(0.86), L: HIKE, R: FREE_BACK },
-      passing(0.335),
-      { at: 0.37, c: 1, ...stand(0.21), L: HIP, R: GUARD },
+      { at: 0.335, ...hinge(0.52), L: PAST_KNEES, R: FREE_MID },
+      { at: 0.37, c: 1, ...stand(0.21), L: HIP, R: FREE },
       { at: 0.41, L: HIGH },
-      { at: 0.47, c: 0.5, L: RACK },
+      { at: 0.47, c: 0.5, L: RACK, R: GUARD },
       { at: 0.52, p: 2, L: RACK, ...stand(0.21) },
-      { at: 0.66, c: 1, ...squat(1, 22) },
-      { at: 0.7, ...squat(1, 22) },
-      { at: 0.82, c: 0.6, ...stand(0.21) },
-      { at: 0.88, p: 3, L: RACK, R: GUARD },
+      { at: 0.65, c: 1, ...squat(1, 22) },
+      { at: 0.69, ...squat(1, 22) },
+      { at: 0.79, c: 0.6, ...stand(0.21) },
+      { at: 0.83, p: 3, L: RACK, R: GUARD },
       { at: 0.91, L: HIP, R: FREE },
       passing(0.955),
-      passing(0.965),
     ],
     gear: oneBell,
   },
@@ -209,10 +211,10 @@ export const BALLISTIC_MOVES = {
         },
         { at: 0.43, x: { xside: -1 } },
         { at: 0.58, c: 0.6, ...hinge(0.84), R: HIKE, L: FREE_BACK },
-        { at: 0.68, ...hinge(0.52), R: PAST_KNEES },
+        { at: 0.68, ...hinge(0.52), R: PAST_KNEES, L: FREE_MID },
         { at: 0.76, c: 1, ...stand(0.2), R: HIP, L: FREE },
-        { at: 0.86, R: HIGH },
-        { at: 0.93, R: body(0.03, -0.08, 0.25, { bell: 0.6, thumb: [-0.5, 0, -0.8] }) },
+        { at: 0.84, R: HIGH },
+        { at: 0.92, R: body(0.03, -0.08, 0.25, { bell: 0.6, thumb: [-0.5, 0, -0.8] }) },
       ],
       'side',
     ),
@@ -303,68 +305,106 @@ export const BALLISTIC_MOVES = {
         lean: 4,
         legR: on(0.15, -0.5, { y: 0.09, heel: 40, turn: 0 }),
       },
-      { at: 0.78, p: 3, ...stand(0.19), L: RACK },
-      { at: 0.84, L: RACK },
-      { at: 0.91, L: HIP, R: FREE },
+      { at: 0.76, p: 3, ...stand(0.19), L: RACK },
+      { at: 0.81, L: RACK },
+      { at: 0.9, L: HIP, R: FREE },
       passing(0.955),
     ],
     gear: oneBell,
   },
-  armor_building: {
-    loop: 12,
-    keys: [
-      ...doubleClean(0, 0.09),
-      { at: 0.12, ...both(RACK) },
-      { at: 0.15, ...both(HIP2) },
-      passing2(0.17),
-      ...doubleClean(0.19, 0.09),
-      { at: 0.32, p: 1, ...both(RACK) },
-      { at: 0.4, c: 1, ...both(TOP) },
-      { at: 0.43, ...both(TOP) },
-      { at: 0.5, p: 2, c: 0.5, ...WIDE, ...both(RACK) },
-      { at: 0.56, c: 1, ...squat(1, 20) },
-      { at: 0.62, ...WIDE },
-      { at: 0.68, ...squat(1, 20) },
-      { at: 0.74, ...WIDE },
-      { at: 0.8, ...squat(1, 20) },
-      { at: 0.86, p: 3, c: 0.5, ...WIDE },
-      { at: 0.93, ...both(RACK) },
-      { at: 0.92, ...both(HIP2) },
-      passing2(0.96),
-    ],
-    gear: bells,
-  },
+  armor_building: (() => {
+    const rackB = body(-0.04, -0.02, 0.17, {
+      bell: 1,
+      thumb: [0.3, 0, -0.95],
+      pole: [0.35, -0.92, 0.15],
+    });
+    const highB = body(0.05, -0.1, 0.24, {
+      bell: 0.35,
+      thumb: [-1, 0, -0.1],
+      pole: [0.5, -0.75, -0.15],
+    });
+    const topB = body(0.02, 0.52, 0, {
+      bell: 1,
+      thumb: [-1, 0, -0.1],
+      pole: [0.7, 0, -0.7],
+      shrug: 0.03,
+    });
+    const hikeB = body(-0.08, -0.28, 0.4, { thumb: [-0.75, 0, -0.65], pole: [0.4, -0.7, -0.5] });
+    const passB = (when: number): Key => ({
+      at: when,
+      ...hinge(0.52),
+      ...both(body(-0.07, -0.34, 0.39, { thumb: [-0.9, 0, -0.3], pole: [0.4, -0.8, -0.3] })),
+    });
+    const hipB = body(0.02, -0.45, 0.27, { thumb: [-1, 0, 0], pole: [0.4, -0.88, -0.05] });
+    const cleanB = (start: number, length: number): Key[] => [
+      { at: start, p: 0, c: 0.6, ...WIDE, ...hinge(0.84), ...both(hikeB) },
+      passB(start + length * 0.22),
+      { at: start + length * 0.44, c: 1, ...WIDE, ...both(hipB) },
+      { at: start + length * 0.7, ...both(highB) },
+      { at: start + length, c: 0.5, ...WIDE, ...both(rackB) },
+    ];
+    return {
+      loop: 12,
+      keys: [
+        ...cleanB(0, 0.16),
+        {
+          at: 0.19,
+          ...both(
+            body(0.01, -0.22, 0.26, { bell: 0.6, thumb: [-0.6, 0, -0.6], pole: [0.4, -0.9, 0.05] }),
+          ),
+        },
+        { at: 0.23, ...both(hipB) },
+        passB(0.26),
+        ...cleanB(0.29, 0.15),
+        { at: 0.47, p: 1, ...both(BY_EAR) },
+        { at: 0.505, c: 1, ...both(topB) },
+        { at: 0.525, ...both(topB) },
+        { at: 0.555, ...both(BY_EAR) },
+        { at: 0.585, p: 2, c: 0.5, ...WIDE, ...squat(0.14, 5), ...both(rackB) },
+        { at: 0.64, c: 1, ...squat(0.95, 20) },
+        { at: 0.695, ...WIDE, ...squat(0.08, 3) },
+        { at: 0.75, ...squat(0.95, 20) },
+        { at: 0.805, ...WIDE, ...squat(0.08, 3) },
+        { at: 0.86, ...squat(0.95, 20) },
+        { at: 0.905, p: 3, c: 0.5, ...WIDE, ...squat(0.1, 4), ...both(rackB) },
+        { at: 0.95, ...WIDE, ...both(hipB) },
+        passB(0.975),
+      ],
+      gear: bells,
+    };
+  })(),
   /** Clean, step through into a forward lunge, step back, then the other side. */
   clean_step_through_lunge: {
     loop: 9,
     keys: bothSides(
       [
-        ...cleanFrom(0, 0.24).map((key) => ({ ...key, p: 0 as const, x: { xside: 1 } })),
-        { at: 0.32, p: 1, ...stand(0.17), R: GUARD },
+        ...cleanFrom(0, 0.34).map((key) => ({ ...key, p: 0 as const, x: { xside: 1 } })),
+        { at: 0.39, p: 1, ...stand(0.17), R: FREE },
         {
-          at: 0.42,
+          at: 0.47,
           hips: [0, 0.76, 0.1],
+          R: FREE,
           legR: on(0.15, 0.32, { y: 0.1, turn: 0 }),
           legL: on(0.15, 0, { heel: 20, turn: 0 }),
         },
         {
-          at: 0.54,
+          at: 0.56,
           c: 1,
           hips: [0, 0.5, 0.16],
           lean: 6,
           legR: on(0.15, 0.56, { turn: 4 }),
           legL: on(0.13, -0.16, { heel: 60, turn: 0, knee: [0.05, -0.5, 0.8] }),
         },
-        { at: 0.6, p: 2, hips: [0, 0.5, 0.16] },
+        { at: 0.61, p: 2, hips: [0, 0.5, 0.16] },
         {
-          at: 0.7,
+          at: 0.69,
           hips: [0, 0.76, 0.1],
           legR: on(0.15, 0.32, { y: 0.1, turn: 0 }),
           legL: on(0.15, 0, { heel: 20, turn: 0 }),
         },
-        { at: 0.8, p: 3, ...stand(0.19), L: RACK },
-        { at: 0.86, L: RACK, R: FREE },
-        { at: 0.94, L: arc(12, 0.5, -0.15), R: arc(12, 0.5, -0.15), x: { xside: 1 } },
+        { at: 0.76, p: 3, ...stand(0.19), L: RACK, R: FREE },
+        { at: 0.85, ...stand(0.19), L: HIP, R: FREE },
+        { at: 0.93, ...hinge(0.52), L: PAST_KNEES, R: arc(-10, 0.5, -0.12), x: { xside: 1 } },
       ],
       'rep',
     ),
@@ -413,19 +453,20 @@ export const BALLISTIC_MOVES = {
   clean_press_snatch: {
     loop: 9,
     keys: [
-      ...cleanFrom(0, 0.14).map((key) => ({ ...key, p: 0 as const })),
-      { at: 0.19, p: 1, ...stand(0.19) },
-      ...pressFrom(0.2, 0.31),
-      { at: 0.36, L: TOP },
-      { at: 0.45, L: RACK },
+      ...cleanFrom(0, 0.2).map((key) => ({ ...key, p: 0 as const })),
+      { at: 0.24, p: 1, ...stand(0.19), L: RACK, R: FREE },
+      { at: 0.3, L: BY_EAR, R: GUARD },
+      { at: 0.36, c: 0.9, L: TOP, R: GUARD },
+      { at: 0.39, L: TOP },
+      { at: 0.44, L: BY_EAR },
       { at: 0.49, p: 2, L: RACK, R: FREE },
-      { at: 0.54, L: HIP },
-      passing(0.57),
-      ...labelled(snatchUp(0.6, 0.15), (i) => (i < 2 ? 2 : 3)),
-      { at: 0.83, p: 3, L: TOP },
-      { at: 0.91, L: PUNCH },
-      { at: 0.945, L: arc(30, 0.5, -0.1) },
-      passing(0.972),
+      { at: 0.56, L: HIP },
+      passing(0.59),
+      ...labelled(snatchUp(0.62, 0.18), (i) => (i < 2 ? 2 : 3)),
+      { at: 0.84, p: 3, L: TOP },
+      { at: 0.9, L: PUNCH },
+      { at: 0.94, L: arc(30, 0.5, -0.1) },
+      passing(0.97),
     ],
     gear: oneBell,
   },
@@ -453,10 +494,11 @@ export const BALLISTIC_MOVES = {
       { at: 0.5, p: 2, ...squat(1, 18), ...both(RACK) },
       { at: 0.62, ...extended(0.26), ...both(BY_EAR) },
       { at: 0.7, p: 3, ...WIDE, ...both(TOP) },
-      { at: 0.8, ...both(TOP) },
-      { at: 0.9, ...dip(0.04), ...both(RACK) },
-      { at: 0.94, ...WIDE, ...both(HIP2) },
-      passing2(0.97),
+      { at: 0.73, ...both(TOP) },
+      { at: 0.79, ...both(BY_EAR) },
+      { at: 0.86, ...dip(0.04), ...both(RACK) },
+      { at: 0.92, ...WIDE, ...both(HIP2) },
+      passing2(0.96),
     ],
     gear: bells,
   },
@@ -484,9 +526,9 @@ export const BALLISTIC_MOVES = {
       { at: 0.57, p: 2, ...squat(0.95, 24) },
       { at: 0.75, c: 0.6, ...stand(0.22), L: TOP, R: FREE },
       { at: 0.8, p: 3, ...stand(0.19), L: TOP },
-      { at: 0.9, L: PUNCH },
-      { at: 0.945, L: arc(30, 0.5, -0.1) },
-      passing(0.972),
+      { at: 0.88, L: PUNCH },
+      { at: 0.935, L: arc(30, 0.5, -0.1) },
+      passing(0.97),
     ],
     gear: oneBell,
   },
@@ -494,15 +536,15 @@ export const BALLISTIC_MOVES = {
     loop: 4,
     keys: [
       { at: 0, p: 0, c: 0.6, ...WIDE, ...hinge(0.84), ...both(HIKE2) },
-      passing2(0.07),
-      { at: 0.14, p: 1, c: 1, ...WIDE, ...both(HIP2) },
+      passing2(0.055),
+      { at: 0.12, p: 1, c: 1, ...WIDE, ...both(HIP2) },
       { at: 0.25, ...both(PUNCH) },
       { at: 0.38, p: 2, c: 0.7, ...both(TOP) },
       { at: 0.5, ...both(TOP) },
       { at: 0.64, p: 3, ...dip(0.05), ...both(RACK) },
       { at: 0.74, ...WIDE, ...both(RACK) },
-      { at: 0.87, ...both(HIP2) },
-      passing2(0.935),
+      { at: 0.85, ...both(HIP2) },
+      passing2(0.955),
     ],
     gear: bells,
   },

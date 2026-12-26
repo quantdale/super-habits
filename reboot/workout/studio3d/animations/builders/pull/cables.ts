@@ -290,8 +290,12 @@ export const paddle = (
     const [low, far] = s > 0 ? (['L', 'R'] as const) : (['R', 'L'] as const);
     pose[`hand${low}`] = start.setX(start.x * s);
     pose[`hand${far}`] = end.setX(end.x * s);
-    pose[`elbowPole${low}`] = v(s * 0.6, 0.1 - 0.2 * (1 - turn), -0.8).normalize();
-    pose[`elbowPole${far}`] = v(-s * 0.75, -0.55, -0.35).normalize();
+    pose[`elbowPole${low}`] = v(s * 0.68, -0.35, -0.6)
+      .lerp(v(s * 0.6, 0.1, -0.8), turn)
+      .normalize();
+    pose[`elbowPole${far}`] = v(-s * 0.68, -0.35, -0.6)
+      .lerp(v(-s * 0.75, -0.55, -0.35), turn)
+      .normalize();
     pose[`shoulderProtract${low}`] = lerp(0.02, -0.03, turn);
     pose[`shoulderProtract${far}`] = lerp(0.02, 0.04, turn);
   },
@@ -929,8 +933,8 @@ export const CABLE_MOVES = {
     gear: (eq, pose, { pull }) => cableBar(eq, pose, pull, 'high', { wide: 1.35 }),
   }),
   v_bar_straight_arm: armSweep({
-    x: 0.095,
-    to: -64,
+    x: 0.1,
+    to: -50,
     gear: (eq, pose, { pull }) => cableV(eq, pose, pull, 'high'),
   }),
   band_lower_trap_sweep: armSweep({

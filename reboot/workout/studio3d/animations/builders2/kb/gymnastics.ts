@@ -94,7 +94,7 @@ const POLE_X = -0.62;
 const MID = 1.2;
 const pole = (f: Frame) => {
   const { root } = f.eq.use('flagPole');
-  root.position.set(POLE_X, 0, f.x.pole ?? 0);
+  root.position.set(POLE_X - 0.01, 0, f.x.pole ?? 0);
   applyThumbGrip(f.pose, vec(0, 1, 0), vec(0, 1, 0));
 };
 /**
@@ -519,7 +519,7 @@ export const GYMNASTIC_MOVES = {
   ),
   nose_and_toes_handstand: hold(
     still(stack({ yaw: 0, lean: 176, arm: -2, chin: -30, lift: 0.055, ...line({}, 4.5) }), PALMS),
-    wall(0.2),
+    wall(0.206),
   ),
   handstand_pendulum: inverted(
     [
@@ -539,8 +539,8 @@ export const GYMNASTIC_MOVES = {
     [
       { at: 0, p: 0, rest: stack(DIAMOND) },
       { at: 0.12, p: 1, c: 0.9, rest: stack(DIAMOND) },
-      { at: 0.38, p: 2, rest: stack(straddle(66, 6)) },
-      { at: 0.6, p: 3, rest: stack(straddle(66, 6)) },
+      { at: 0.38, p: 2, rest: stack(both(bent(6, 4, { out: 66, shin: 66, flex: 72 }))) },
+      { at: 0.6, p: 3, rest: stack(both(bent(6, 4, { out: 66, shin: 66, flex: 72 }))) },
       { at: 0.86, p: 0, rest: stack(DIAMOND) },
     ],
     6,
@@ -852,9 +852,15 @@ function pirouette(): Move {
       },
       { at: 0.78, hips: [-0.42, 0.72, 0.19] },
       {
-        at: 0.86,
+        at: 0.84,
         lean: 118,
         hips: [-0.22, 0.78, 0.19],
+        ...legs(turnedFoot('L', -0.42, 0.09, 30), bent(48, 6, { flex: 60 })),
+      },
+      {
+        at: 0.9,
+        lean: 150,
+        hips: [0.0, 0.92, 0.19],
         ...legs(bent(98, 14, { flex: 30 }), bent(18, 0, { flex: 72 })),
       },
       { at: 0.95, yaw: 40, lean: 170, hips: [0.02, 0.98, 0.06], ...legs(straight, straight) },

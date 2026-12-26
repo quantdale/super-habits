@@ -5587,15 +5587,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Anchor Lock', 'Drive Up', 'Whip Down', 'Sustain'],
     focusY: 0.9,
     cameraRadius: 4.5,
-    motion: {
-      family: 'old_pull',
-      posture: 'straight_arm_pulldown',
-      equip: 'band_mid',
-      sideMode: 'right',
-      width: 0.36,
-      rom: 0.72,
-      loopSec: 1.4,
-    },
+    motion: { family: 'spatial_athletic', kind: 'battle_rope_one_arm_waves', loopSec: 0.4 },
   },
   {
     id: 'battle_rope_side_to_side_whips',
@@ -5808,14 +5800,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Step Tension', 'Brace', 'Single Row', 'Repeat'],
     focusY: 0.92,
     cameraRadius: 4.8,
-    motion: {
-      family: 'old_pull',
-      posture: 'standing_cable_row',
-      equip: 'cable_d',
-      sideMode: 'alternating',
-      rotational: true,
-      loopSec: 1.9,
-    },
+    motion: { family: 'spatial_athletic', kind: 'sled_one_arm_row_walk', loopSec: 3.4 },
   },
   {
     id: 'sled_speed_push_tempo_intervals',

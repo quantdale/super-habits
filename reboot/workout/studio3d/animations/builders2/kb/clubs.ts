@@ -73,17 +73,26 @@ const shifted = (steps: HandKey[], by: number) =>
   steps.map((_, i) => steps[(i + by) % steps.length]);
 
 /** Each hand runs through its own even steps; `labels` splits the loop into four. */
-function lanes(left: HandKey[], right: HandKey[], base: Partial<Key>, more: Partial<Key>[] = []) {
+function lanes(
+  left: HandKey[],
+  right: HandKey[],
+  base: Partial<Key>,
+  more: Partial<Key>[] = [],
+  times?: number[],
+) {
   const n = left.length;
-  return left.map((hand, i): Key => ({
-    at: i / n,
-    p: Math.floor((i / n) * 4) as 0 | 1 | 2 | 3,
-    c: 0.65 + 0.2 * Math.sin((i / n) * Math.PI * 2),
-    ...(i === 0 ? base : {}),
-    ...more[i],
-    L: hand,
-    R: right[i],
-  }));
+  return left.map((hand, i): Key => {
+    const at = times ? times[i] : i / n;
+    return {
+      at,
+      p: Math.floor((i / n) * 4) as 0 | 1 | 2 | 3,
+      c: 0.65 + 0.2 * Math.sin((i / n) * Math.PI * 2),
+      ...(i === 0 ? base : {}),
+      ...more[i],
+      L: hand,
+      R: right[i],
+    };
+  });
 }
 
 const TALL = stand(0.19);
@@ -122,7 +131,7 @@ const BACK_CAST: Key[] = [
   { at: 0.92, L: TORCH, R: TORCH },
 ];
 
-const OVER = place(0.06, 0.16, 0.14, [0.1, 0.3, -0.95], [0.6, 0.5, 0.8], 0.01);
+const OVER = place(0.06, 0.16, 0.14, [0.1, 0.3, -0.95], [0.85, 0.15, 0.45], 0.01);
 /** Order, both tips over the shoulders, elbows driven back down to order. */
 const shieldPendulum = (loop: number, gear: Move['gear'], lift = false): Move => ({
   loop,
@@ -156,22 +165,20 @@ export const CLUB_MOVES = {
   upper_back_mill: {
     loop: 6.4,
     keys: [
-      ...lanes([ORDER, OVER, BEHIND, BEHIND, OVER, ORDER, ORDER, ORDER], still(ORDER), TALL, [
-        {},
-        {},
-        { twist: 8 },
-        { twist: 10 },
-        { twist: -4 },
-        { twist: 0 },
-      ]).map((key): Key => ({ ...key, at: key.at / 2 })),
-      ...lanes(still(ORDER), [ORDER, OVER, BEHIND, BEHIND, OVER, ORDER, ORDER, ORDER], TALL, [
-        {},
-        {},
-        { twist: -8 },
-        { twist: -10 },
-        { twist: 4 },
-        { twist: 0 },
-      ]).map((key): Key => ({ ...key, at: 0.5 + key.at / 2 })),
+      ...lanes(
+        [ORDER, OVER, BEHIND, BEHIND, OVER, ORDER, ORDER, ORDER],
+        still(ORDER),
+        TALL,
+        [{}, {}, { twist: 8 }, { twist: 10 }, { twist: -4 }, { twist: 0 }],
+        [0, 0.16, 0.34, 0.5, 0.68, 0.84, 0.92, 0.96],
+      ).map((key): Key => ({ ...key, at: key.at / 2 })),
+      ...lanes(
+        still(ORDER),
+        [ORDER, OVER, BEHIND, BEHIND, OVER, ORDER, ORDER, ORDER],
+        TALL,
+        [{}, {}, { twist: -8 }, { twist: -10 }, { twist: 4 }, { twist: 0 }],
+        [0, 0.16, 0.34, 0.5, 0.68, 0.84, 0.92, 0.96],
+      ).map((key): Key => ({ ...key, at: 0.5 + key.at / 2 })),
     ],
     gear: clubs,
   },

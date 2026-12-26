@@ -2305,15 +2305,37 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     elbowL: [-0.53, 0, 0],
     elbowR: [0.53, 0, 0],
   },
+  cone_two_cone_crossover_shuttle: {
+    kneeL: [0.3, 0, 0],
+  },
+  cone_single_leg_plant_cut: {
+    kneeL: [0.6, 0, -0.15],
+    kneeR: [-0.6, 0, -0.6],
+    footL: [0.06, 0, 0],
+  },
+  cone_illinois_agility_weave: {
+    kneeR: [0, 0.15, 0],
+    footR: [0.038, 0, 0],
+  },
+  cone_crossover_to_sprint_break: {
+    footR: [0.031, 0, 0],
+  },
   med_ball_squat_to_press_throw: {
     chest: [0, 0, -0.09],
     head: [0, 0, -0.03],
     pelvis: [0, 0, -0.053],
   },
+  depth_jump_to_box_jump: {
+    kneeL: [0, 0, 0.08],
+    kneeR: [0, 0, 0.23],
+  },
   sandbag_clean_to_shoulder: {
     pelvis: [0, 0.015, -0.023],
     elbowL: [0, 0.45, 0.6],
     elbowR: [0, 0.45, 0.6],
+  },
+  bjj_reverse_shrimp_drill: {
+    chest: [0, -0.03, 0],
   },
   rowing_machine_500m_pace_drive: {
     pelvis: [0, 0.038, 0],
@@ -2679,11 +2701,6 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     pelvis: [0, 0.03, 0],
     chest: [0, 0, 0.007],
   },
-  sandbag_lap_to_chest_row: {
-    handL: [0.09, 0, 0],
-    handR: [-0.09, 0, 0],
-    chest: [0, -0.007, 0],
-  },
   steel_mace_upper_back_pullover_flow: {
     head: [0, -0.03, 0],
   },
@@ -2692,11 +2709,6 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     kneeL: [0.53, 0.6, -0.6],
     kneeR: [-0.53, 0.6, -0.6],
     chest: [0, 0.007, 0],
-  },
-  strongman_sandbag_shouldering_pull: {
-    elbowL: [-0.6, -0.3, 0],
-    elbowR: [0.6, -0.3, 0],
-    chest: [0, -0.007, 0],
   },
   deficit_meadows_row: {
     footL: [0, 0.008, 0],
@@ -2764,6 +2776,11 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     kneeR: [-0.9, 0, 0],
     footL: [0, 0, -0.03],
     footR: [0, 0, -0.03],
+  },
+  neutral_v_bar_straight_arm_pulldown: {
+    elbowL: [0.52, 0.45, 0.6],
+    elbowR: [-0.52, 0.45, 0.6],
+    chest: [0, -0.007, 0.008],
   },
   pronated_high_elbow_machine_row: {
     footL: [0, 0.06, 0.015],
@@ -2891,16 +2908,6 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   side_lying_supraspinatus_abduction_30: {
     pelvis: [0, 0, 0.016],
     chest: [0, -0.007, 0.031],
-  },
-  sandbag_clean_and_strict_press: {
-    handL: [0.09, 0, 0],
-    handR: [-0.09, 0, 0],
-    chest: [0, -0.007, 0.008],
-  },
-  sandbag_clean_and_push_press: {
-    handL: [0.068, 0, 0],
-    handR: [-0.068, 0, 0],
-    chest: [0, 0, 0.015],
   },
   wrist_height_cuffed_cable_lateral: {
     elbowR: [0, 0.3, 0],
@@ -3040,27 +3047,11 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     footL: [0.008, 0.038, 0],
   },
   sandbag_lap_to_shoulder_load: {
-    elbowL: [-0.6, -0.07, -0.58],
-    elbowR: [0.83, 0.16, -0.15],
-    handL: [-0.029, 0.022, 0.001],
-    chest: [0, -0.022, 0],
-    pelvis: [0, -0.007, 0],
+    chest: [0, -0.015, 0.007],
   },
-  sandbag_ground_to_shoulder_load: {
-    elbowL: [-0.6, 0.3, 0],
-    elbowR: [0.6, 0.3, 0],
-    handR: [-0.06, 0, 0],
-    chest: [0, -0.008, 0],
-  },
-  sandbag_ground_to_chest_stone_load: {
-    handL: [0.09, 0, 0],
-    handR: [-0.09, 0, 0],
-    chest: [0, -0.008, 0],
-  },
-  sandbag_over_shoulder_load: {
-    elbowL: [-0.15, 0.83, 0.15],
-    elbowR: [-0.31, 0.83, -0.14],
-    chest: [0, -0.008, 0],
+  strongman_zercher_yoke_walk: {
+    chest: [0, -0.045, 0.03],
+    pelvis: [0, -0.03, 0],
   },
   heavy_sandbag_turf_duck_walk: {
     pelvis: [0, 0, -0.03],
@@ -3197,8 +3188,8 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     elbowR: [0.6, -0.6, 0.15],
   },
   mace_gravedigger_chop: {
-    pelvis: [0, 0, -0.001],
-    chest: [0, 0, -0.023],
+    pelvis: [0, 0, -0.008],
+    chest: [0, 0, -0.015],
     handL: [0.06, 0, 0],
     handR: [-0.06, 0, 0],
   },
@@ -3244,10 +3235,6 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     footL: [0.06, 0, 0.037],
     footR: [-0.06, 0, 0.037],
   },
-  kb_double_half_snatch_intervals: {
-    pelvis: [0, 0.007, -0.015],
-    chest: [0, 0.007, 0],
-  },
   kb_gorilla_row_conditioning_sprint: {
     pelvis: [0, -0.045, -0.03],
     chest: [0, 0, -0.03],
@@ -3274,23 +3261,11 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     handL: [0.015, 0, -0.015],
     handR: [-0.015, 0, -0.015],
   },
-  sandbag_bear_hug_clean_to_press: {
-    handL: [0.09, 0, 0],
-    handR: [-0.09, 0, 0],
-    chest: [0, -0.007, 0.008],
-  },
-  sandbag_ground_to_over_shoulder: {
-    elbowL: [-0.15, 0.83, 0.15],
-    elbowR: [-0.31, 0.83, -0.14],
-    chest: [0, -0.008, 0],
-  },
   sandbag_rotational_clean_lunge: {
-    pelvis: [0, 0.007, -0.06],
-    footL: [0.03, 0, -0.016],
-    kneeL: [0.3, -0.45, -0.3],
-    kneeR: [-0.15, -0.3, -0.45],
-    chest: [0, -0.008, -0.015],
-    footR: [0, 0, -0.014],
+    pelvis: [0, -0.007, -0.06],
+    kneeL: [0.53, 0, 0],
+    kneeR: [-0.53, 0, 0],
+    chest: [0, -0.022, -0.015],
   },
   air_bike_tabata_20_10_sprints: {
     footL: [0.015, 0, 0],
@@ -3584,6 +3559,7 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   c2w_nose_and_toes_hollow_shoulder_stack: {
     footL: [0, 0, 0.09],
     footR: [0, 0, 0.09],
+    pelvis: [0, -0.007, 0],
   },
   double_mace_alternating_outside_shoulder_mill: {
     chest: [0, -0.022, -0.06],
@@ -3630,6 +3606,10 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   mb_rot_standing_overhead_halo_rib_lock: {
     handR: [-0.015, 0, 0],
   },
+  hflag_core_wide_straddle_flag_5s_negative: {
+    elbowL: [0.45, 0.08, 0],
+    chest: [0, 0.015, 0],
+  },
   vcomp_core_ring_turned_out_v_sit_prep_hold: {
     chest: [0, -0.015, -0.03],
     elbowL: [0.15, 0, 0],
@@ -3644,27 +3624,5 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     elbowL: [0, 0.15, 0],
     handL: [0.06, 0, 0],
     chest: [0, 0, -0.015],
-  },
-  cone_two_cone_crossover_shuttle: {
-    kneeL: [0.3, 0, 0],
-  },
-  cone_single_leg_plant_cut: {
-    kneeL: [0.6, 0, -0.15],
-    kneeR: [-0.6, 0, -0.6],
-    footL: [0.06, 0, 0],
-  },
-  cone_illinois_agility_weave: {
-    kneeR: [0, 0.15, 0],
-    footR: [0.038, 0, 0],
-  },
-  cone_crossover_to_sprint_break: {
-    footR: [0.031, 0, 0],
-  },
-  depth_jump_to_box_jump: {
-    kneeL: [0, 0, 0.08],
-    kneeR: [0, 0, 0.23],
-  },
-  bjj_reverse_shrimp_drill: {
-    chest: [0, -0.03, 0],
   },
 };

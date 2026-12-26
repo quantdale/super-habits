@@ -148,6 +148,8 @@ export function sandbagHands(f: Frame) {
 export function sandbag(f: Frame, sides: readonly Side[] = SIDES) {
   const { at, dir, face } = f.held;
   const { root } = f.eq.use('sandbag');
+  // Squeezed a little flatter by the arms round it.
+  root.scale.set(0.84, 0.92, 0.92);
   root.position.copy(at);
   const front = perpendicular(dir, face);
   const up = vec().crossVectors(front, dir).normalize();

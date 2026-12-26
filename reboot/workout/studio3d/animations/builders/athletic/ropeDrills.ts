@@ -136,16 +136,17 @@ export const JUMP_ROPE_DRILLS: Record<string, () => ExerciseEvaluator> = {
   jump_rope_boxer_step: skip({
     hop: 0.5,
     air: 0.24,
-    rise: 0.07,
+    rise: 0.095,
     hops: 2,
     // Weight on one foot; the other only touches its toes to the floor.
     feet: (legs, k, t, o) => {
       const stand: Side = k % 2 ? 'L' : 'R';
       for (const [side, s] of SIDES) {
         const taps = side !== stand;
-        legs.foot(t, side, s * (taps ? 0.12 : 0.05), taps ? 0.1 : -0.02, {
+        legs.foot(t, side, s * (taps ? 0.09 : 0.05), taps ? 0.04 : -0.02, {
           ...o,
-          ball: taps ? 0.75 : 0.2,
+          lift: 0.11,
+          ball: taps ? 0.4 : 0.2,
         });
       }
     },
@@ -378,6 +379,16 @@ export const BATTLE_ROPE_DRILLS: Record<string, () => ExerciseEvaluator> = {
       [0.1, 1],
       [0.2, 2],
       [0.3, 3],
+    ],
+  }),
+  // The right arm whips; the left keeps its rope still beside the hip.
+  battle_rope_one_arm_waves: ropes({
+    total: 0.4,
+    hand: (t, side) => (side === 'L' ? [0.3, 0.76, 0.06] : waves(0.4, 0.18)(t, 'L')),
+    phases: [
+      [0, 1],
+      [0.1, 2],
+      [0.3, 1],
     ],
   }),
   battle_rope_double_arm_slams: ropes({

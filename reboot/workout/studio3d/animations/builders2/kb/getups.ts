@@ -77,7 +77,7 @@ const LYING: Partial<Key> = {
   chin: 8,
   gaze: 'R',
   R: TOP,
-  L: at(0.56, 0.055, -0.12, { flat: [0.8, 0, 0.4], pole: [0.5, 0, 0.8] }),
+  L: at(0.56, 0.055, -0.12, { flat: [0.8, 0, 0.4], pole: [0.25, -0.8, -0.25] }),
   legR: PLANTED,
   legL: STRAIGHT_LEG,
 };
@@ -132,6 +132,7 @@ const STOOD: Partial<Key> = {
 const STEPPING: Partial<Key> = {
   hips: [0, 0.74, 0.28],
   lean: 8,
+  L: GUARD,
   legL: on(0.15, 0.1, { y: 0.1, turn: 2, heel: 20, knee: [0.1, 0, 1] }),
 };
 const THREADING: Partial<Key> = {
@@ -179,11 +180,11 @@ const FULL_GET_UP = moved(
         [0.24, BRIDGE],
         [0.29, THREADING],
         [0.34, SWEPT],
-        [0.41, HALF_KNEEL],
-        [0.45, STEPPING],
-        [0.51, STOOD],
+        [0.4, HALF_KNEEL],
+        [0.46, STEPPING],
+        [0.52, STOOD],
       ],
-      0.57,
+      0.56,
     ),
     [0.18, 0.38, 0.58],
   ),
@@ -402,8 +403,8 @@ const HALO_HANDS: Partial<Key> = {
 const halo = (loop: number, base: Partial<Key>, onFloor = false): Move => ({
   loop,
   keys: [
-    { at: 0, p: 0, c: 0.6, ...base, ...HALO_HANDS },
-    ...labels(around(0, 0.46, 1), (i) => (i < 2 ? 0 : i < 4 ? 1 : 2)),
+    { at: 0, p: 0, c: 0.6, ...base, ...HALO_HANDS, x: { xturn: 0, front: 1 } },
+    ...labels(around(0, 0.46, 1), (i) => (i < 2 ? 0 : i < 4 ? 1 : 2)).slice(1),
     { at: 0.46, p: 3, x: { xturn: 0, front: 1 } },
     ...labels(around(0.5, 0.96, -1), (i) => (i < 2 ? 0 : i < 4 ? 1 : 2)),
     { at: 0.96, p: 3, x: { xturn: 0, front: 1 } },
@@ -468,7 +469,11 @@ const CHEST: Partial<Key> = {
   R: body(-0.13, -0.14, 0.27, { pole: [0.5, -0.9, 0] }),
 };
 
-const PAST_EAR = body(0.1, 0.24, 0.14, { bell: 1, thumb: [-0.7, 0, -0.7] });
+const PAST_EAR = body(0.1, 0.24, 0.14, {
+  bell: 1,
+  thumb: [-0.7, 0, -0.7],
+  pole: [0.7, -0.35, 0.1],
+});
 
 export const GETUP_MOVES = {
   get_up_to_elbow: {
@@ -702,12 +707,12 @@ export const GETUP_MOVES = {
       { at: 0.05, ...ON_BACK },
       { at: 0.13, ...CROSSING },
       { at: 0.21, ...ROLLED },
-      { at: 0.28, p: 1, ...ROLLED, R: TOP },
-      { at: 0.3, R: BAR_TOP },
+      { at: 0.24, p: 1, ...ROLLED, R: TOP },
+      { at: 0.32, R: BAR_TOP },
       { at: 0.46, p: 2, c: 0.8, R: BAR_ROW },
       { at: 0.54, p: 3, R: BAR_ROW },
-      { at: 0.7, c: 1, R: BAR_TOP },
-      { at: 0.72, R: TOP },
+      { at: 0.68, c: 1, R: BAR_TOP },
+      { at: 0.76, R: TOP },
       { at: 0.78, ...ROLLED },
       { at: 0.87, ...CROSSING },
       { at: 0.95, ...ON_BACK },
@@ -922,19 +927,25 @@ export const GETUP_MOVES = {
     loop: 6.4,
     keys: bothSides(
       [
-        ...labels(weave(0, 0.44, WEAVING), (i) => (i < 3 ? 0 : 1)),
-        { at: 0.5, p: 2, ...LOW, R: at(-0.12, 0.5, 0.26, { thumb: [-1, 0, 0.2] }), L: FREE },
-        { at: 0.6, c: 1, ...stand(0.3), ...LOW_FEET, R: arc(42, 0.44, -0.04), L: FREE },
-        { at: 0.7, p: 3, ...stand(0.3), ...LOW_FEET, R: RACK, L: GUARD },
-        { at: 0.84, ...stand(0.3), ...LOW_FEET, R: RACK, L: GUARD },
+        ...labels(weave(0, 0.38, WEAVING), (i) => (i < 3 ? 0 : 1)),
+        { at: 0.43, p: 2, ...LOW, R: at(-0.12, 0.5, 0.26, { thumb: [-1, 0, 0.2] }), L: FREE },
+        { at: 0.57, c: 1, ...stand(0.3), ...LOW_FEET, R: arc(42, 0.44, -0.04), L: FREE },
+        { at: 0.66, p: 3, ...stand(0.3), ...LOW_FEET, R: RACK, L: FREE },
+        { at: 0.76, ...stand(0.3), ...LOW_FEET, R: RACK, L: FREE },
         {
-          at: 0.94,
+          at: 0.86,
           p: 0,
           ...LOW,
-          hips: [0, 0.74, -0.14],
-          lean: 32,
-          R: arc(34, 0.46, -0.06),
-          L: FREE,
+          hips: [0, 0.76, -0.14],
+          lean: 30,
+          R: at(-0.14, 0.7, 0.26, { thumb: [-1, 0, 0.2] }),
+          L: at(0.28, 0.72, 0.18),
+        },
+        {
+          at: 0.93,
+          ...LOW,
+          R: at(-0.15, 0.54, 0.26, { thumb: [-1, 0, 0.2] }),
+          L: at(0.29, 0.56, 0.17),
         },
       ],
       'rep',
@@ -945,22 +956,35 @@ export const GETUP_MOVES = {
     loop: 6.4,
     keys: bothSides(
       [
-        ...weave(0, 0.44, WEAVING).map((key) => ({ ...key, p: 0 as const })),
-        { at: 0.5, p: 1, ...LOW, R: at(-0.12, 0.5, 0.26, { thumb: [-1, 0, 0.2] }), L: FREE },
+        ...weave(0, 0.38, WEAVING).map((key) => ({ ...key, p: 0 as const })),
+        { at: 0.43, p: 1, ...LOW, R: at(-0.12, 0.5, 0.26, { thumb: [-1, 0, 0.2] }), L: FREE },
         {
-          at: 0.6,
+          at: 0.57,
           c: 1,
           ...stand(0.3),
           ...LOW_FEET,
           R: arc(50, 0.42, -0.1),
           L: body(-0.1, -0.2, 0.3),
         },
-        { at: 0.665, R: CHEST.R, L: CHEST.L, x: { horns: 0 } },
-        { at: 0.675, x: { horns: 1 } },
-        { at: 0.72, p: 2, ...CHEST },
-        { at: 0.84, p: 3, ...stand(0.3), ...LOW_FEET, ...CHEST, x: { horns: 1 } },
-        { at: 0.85, x: { horns: 0 } },
-        { at: 0.94, ...LOW, hips: [0, 0.74, -0.14], lean: 32, R: arc(34, 0.46, -0.06), L: FREE },
+        { at: 0.63, R: CHEST.R, L: CHEST.L, x: { horns: 0 } },
+        { at: 0.64, x: { horns: 1 } },
+        { at: 0.69, p: 2, ...CHEST },
+        { at: 0.74, p: 3, ...stand(0.3), ...LOW_FEET, ...CHEST, x: { horns: 1 } },
+        { at: 0.75, x: { horns: 0 } },
+        {
+          at: 0.84,
+          ...LOW,
+          hips: [0, 0.76, -0.14],
+          lean: 30,
+          R: at(-0.14, 0.78, 0.26, { thumb: [-1, 0, 0.2] }),
+          L: at(0.22, 0.78, 0.22),
+        },
+        {
+          at: 0.92,
+          ...LOW,
+          R: at(-0.15, 0.56, 0.26, { thumb: [-1, 0, 0.2] }),
+          L: at(0.28, 0.58, 0.18),
+        },
       ],
       'rep',
     ),
@@ -1063,13 +1087,13 @@ function anyhow(finish: boolean): Key[] {
     { at: 0.42, p: 2, ...down, L: pick, x: { lifted: 1 } },
     { at: 0.54, c: 1, ...stand(0.2), ...pressFeet, gaze: 'R', L: arc(24, 0.52, -0.06) },
     { at: 0.62, L: rack() },
-    { at: 0.68, p: 3, L: rack() },
-    ...(finish ? [{ at: 0.72, L: PAST_EAR }] : []),
-    { at: 0.77, L: end },
-    { at: 0.84, L: end },
-    { at: 0.92, R: STILL(), L: finish ? PAST_EAR : rack() },
-    { at: 0.96, p: 0, L: finish ? rack() : arc(40, 0.42, 0), x: { lifted: 1 } },
-    { at: 0.99, L: arc(24, 0.5, -0.05), x: { lifted: 0 } },
+    { at: 0.66, p: 3, L: rack() },
+    ...(finish ? [{ at: 0.71, L: PAST_EAR }] : []),
+    { at: 0.76, L: end },
+    { at: 0.82, L: end },
+    { at: 0.88, R: STILL(), L: finish ? PAST_EAR : rack() },
+    { at: 0.93, p: 0, L: finish ? rack() : arc(40, 0.44, 0.04), x: { lifted: 1 } },
+    { at: 0.97, L: arc(18, 0.49, 0.08), x: { lifted: 0 } },
   ];
 }
 

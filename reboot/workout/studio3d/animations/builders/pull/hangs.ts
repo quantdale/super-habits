@@ -310,10 +310,10 @@ const doubleDyno: ExerciseEvaluator = ({ cycle01, eq }) => {
   const at = (keys: readonly (readonly [number, number])[]) => keyframes(cycle01, keys);
   const width = at([
     [0, 0.2],
-    [0.24, 0.2],
-    [0.3, 0.42],
-    [0.74, 0.42],
-    [0.8, 0.2],
+    [0.22, 0.2],
+    [0.31, 0.42],
+    [0.72, 0.42],
+    [0.81, 0.2],
   ]);
   const rise = at([
     [0, 0],
@@ -406,13 +406,23 @@ const barMuscleUp: ExerciseEvaluator = ({ cycle01, eq }) => {
   for (const side of SIDES) setLegFromTrunk(pose, side, hip, 4, 1, 0.92);
   onRig(eq, pose);
   const hook = at(0, 0.4, 0.8, 0);
-  if (hook > 0.01)
+  if (hook > 0.001) {
+    const prevL = pose.handL.clone();
+    const prevR = pose.handR.clone();
     hookWrists(
       pose,
       v(0, -1, 0.05)
         .lerp(v(0, 0.2, 0.98), hook)
         .normalize(),
     );
+    const blend = THREE.MathUtils.smoothstep(hook, 0, 0.6);
+    pose.handL.lerpVectors(prevL, pose.handL, blend);
+    pose.handR.lerpVectors(prevR, pose.handR, blend);
+    if (blend < 1) {
+      pose.knucklesL = undefined;
+      pose.knucklesR = undefined;
+    }
+  }
   return {
     pose,
     phaseIndex: stage(cycle01, [0.36, 0.46, 0.71]),

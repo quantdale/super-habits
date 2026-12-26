@@ -23,7 +23,7 @@ import { SQUARE, stand } from '@/reboot/workout/studio3d/animations/builders2/kb
 
 const WIDE = 0.24;
 const LONG: V3 = [0.7, 0.1, -0.7];
-const HUG: V3 = [0.75, -0.55, 0.3];
+const HUG: V3 = [0.95, -0.3, 0.45];
 const poles = (pole: V3, shrug = 0): Partial<Key> => ({
   L: body(0, 0, 0.3, { pole, shrug }),
   R: body(0, 0, 0.3, { pole, shrug }),
@@ -38,13 +38,13 @@ const TOES: Partial<Key> = {
   lean: -8,
   chin: 4,
   round: 0,
-  legL: on(WIDE, 0, { heel: 26, turn: 22 }),
-  legR: on(WIDE, 0, { heel: 26, turn: 22 }),
+  legL: on(WIDE, 0, { heel: 26, turn: 22, knee: [0.45, 0.1, 1] }),
+  legR: on(WIDE, 0, { heel: 26, turn: 22, knee: [0.45, 0.1, 1] }),
 };
 
-const UNDER = { along: 0.2, under: 0.08, round: 0.05, sh: 0 };
-const WRAP = { along: 0.12, under: 0.02, round: 0.12, sh: 0 };
-const SHELF = { along: 0.15, under: 0.11, round: 0.03, sh: 0 };
+const UNDER = { along: 0.295, under: 0.1, round: 0.074, sh: 0 };
+const WRAP = { along: 0.28, under: 0.03, round: 0.125, sh: 0 };
+const SHELF = { along: 0.23, under: 0.12, round: 0.045, sh: 0 };
 
 /** Bag on the floor in front of the shins, hands under its ends. */
 const FLOOR: Partial<Key> = {
@@ -111,7 +111,7 @@ const DIP: Partial<Key> = { hips: [0, 0.78, -0.02], lean: 1 };
 
 /** Bag lying front to back over the left shoulder. */
 const SHOULDER: Partial<Key> = {
-  held: held([0.235, 0.165, 0.02], [0.12, 0, -1]),
+  held: held([0.235, 0.185, 0.02], [0.12, 0, -1]),
   x: { along: 0.15, under: 0.1, round: 0.02, sh: 1 },
   L: body(0.1, 0.1, 0.25, { pole: [0.6, -0.8, 0.3], shrug: 0.02 }),
   R: body(-0.2, 0, 0.3, { pole: [0.2, -0.9, 0.4] }),
@@ -122,9 +122,9 @@ const HEAVE: Partial<Key> = {
   ...TOES,
   tilt: -4,
   held: held([0.16, 0.05, 0.28], [0.75, 0.05, -0.65]),
-  x: { along: 0.15, under: 0.1, round: 0.04, sh: 0.4 },
-  L: body(0, 0, 0.3, { pole: [0.7, -0.6, 0.3], shrug: 0.02 }),
-  R: body(0, 0, 0.3, { pole: [0.4, -0.8, 0.4], shrug: 0.02 }),
+  x: { along: 0.29, under: 0.1, round: 0.075, sh: 0.4 },
+  L: body(0, 0, 0.3, { pole: [0.85, -0.45, 0.4], shrug: 0.02 }),
+  R: body(0, 0, 0.3, { pole: [0.85, -0.45, 0.4], shrug: 0.02 }),
 };
 
 function bagHands(f: Frame) {
@@ -221,32 +221,49 @@ const OVER_LEFT: Key[] = [
   { at: 0.15, ...KNEES },
   { at: 0.24, p: 1, c: 0.8, ...LAP },
   { at: 0.31, p: 2, c: 1, ...LAP },
-  { at: 0.4, ...HEAVE },
-  { at: 0.47, ...SHOULDER, held: held([0.235, 0.21, -0.03], [0.1, -0.1, -1]) },
+  { at: 0.4, ...HEAVE, held: held([0.17, 0.09, 0.31], [0.75, 0.05, -0.65]) },
+  { at: 0.45, ...SHOULDER, held: held([0.24, 0.235, -0.03], [0.1, -0.1, -1]) },
   {
-    at: 0.54,
+    at: 0.55,
     p: 3,
     c: 0.6,
     ...TALL,
     lean: 0,
     tilt: 0,
     held: heldAt([0.2, 1.2, -0.42], [0.5, -0.6, -0.6]),
-    L: body(0.16, 0.2, 0.1, { pole: [0.8, -0.6, 0.1] }),
-    R: body(-0.05, -0.12, 0.3, { pole: [0.5, -0.8, 0.2] }),
+    L: body(0.14, 0.16, 0.18, { pole: [0.75, -0.6, 0.25] }),
+    R: body(-0.08, 0.02, 0.28, { pole: [0.45, -0.8, 0.35] }),
     x: { free: 1 },
   },
-  { at: 0.63, c: 0.4, held: heldAt([0.03, 0.125, -0.42]), L: LOOSE, R: LOOSE, x: { free: 1 } },
-  { at: 0.7, yaw: 35, legL: pivot(0.2, -0.05, 60, 0.05), legR: pivot(0.22, 0.02, -10) },
-  { at: 0.77, yaw: 90, legL: pivot(0.05, -0.17, 110), legR: pivot(0.16, 0.06, -45, 0.05) },
-  { at: 0.84, yaw: 140, legL: pivot(-0.14, -0.1, 160, 0.05), legR: pivot(-0.03, 0.17, -100) },
-  { at: 0.9, yaw: 172, legL: pivot(-WIDE, 0, 202), legR: pivot(-0.17, 0.07, -140, 0.04) },
   {
-    at: 0.94,
+    at: 0.62,
+    c: 0.4,
+    held: heldAt([0.03, 0.125, -0.42]),
+    L: body(0.1, -0.18, 0.14, { pole: [0.5, -0.4, -0.7] }),
+    R: body(0.02, -0.25, 0.18, { pole: [0.45, -0.4, -0.75] }),
+    x: { free: 1 },
+  },
+  {
+    at: 0.69,
+    yaw: 35,
+    L: LOOSE,
+    R: LOOSE,
+    legL: pivot(0.2, -0.05, 60, 0.05),
+    legR: pivot(0.22, 0.02, -10),
+  },
+  { at: 0.75, yaw: 90, legL: pivot(0.05, -0.17, 110), legR: pivot(0.16, 0.06, -45, 0.05) },
+  { at: 0.81, yaw: 140, legL: pivot(-0.14, -0.1, 160, 0.05), legR: pivot(-0.03, 0.17, -100) },
+  { at: 0.87, yaw: 172, legL: pivot(-WIDE, 0, 202), legR: pivot(-0.17, 0.07, -140, 0.04) },
+  {
+    at: 0.93,
     yaw: 180,
-    hips: [0, 0.8, 0.12],
-    lean: 30,
-    held: heldAt([0, 0.125, -0.31]),
+    hips: [0, 0.64, 0.2],
+    lean: 54,
+    held: heldAt([0, 0.125, -0.31], [-1, 0, 0], [0, 0, -1]),
     legR: pivot(-WIDE, 0, -158),
+    L: body(0.05, -0.42, 0.16, { pole: LONG }),
+    R: body(0.05, -0.42, 0.16, { pole: LONG }),
+    x: { free: 0.4 },
   },
 ];
 
@@ -259,7 +276,7 @@ function thrownHands(f: Frame) {
 
 const thrown = (loop: number): Move => {
   const first = complete(OVER_LEFT.map((key) => ({ ...key, x: { free: 0, ...key.x } })));
-  for (const key of first) if (key.at > 0.6) key.x = { ...key.x, free: 1 };
+  for (const key of first) if (key.at > 0.6 && key.at < 0.9) key.x = { ...key.x, free: 1 };
   return {
     loop,
     keys: [...half(first, 0), ...half(facingBack(otherShoulder(first)), 0.5)],
@@ -362,10 +379,10 @@ export const STRONGMAN_MOVES = {
       { at: 0, p: 0, c: 0.6, ...TALL, ...FLOOR },
       { at: 0.06, ...FLOOR },
       { at: 0.16, ...KNEES },
-      { at: 0.26, p: 1, c: 0.8, ...LAP },
-      { at: 0.34, p: 2, c: 1, ...LAP },
-      { at: 0.44, ...HEAVE },
-      { at: 0.52, p: 3, c: 0.8, ...ON_SHOULDER },
+      { at: 0.25, p: 1, c: 0.8, ...LAP },
+      { at: 0.31, p: 2, c: 1, ...LAP },
+      { at: 0.43, ...HEAVE },
+      { at: 0.53, p: 3, c: 0.8, ...ON_SHOULDER },
       { at: 0.7, ...ON_SHOULDER },
       { at: 0.79, p: 0, c: 0.6, ...HEAVE, ...TALL },
       { at: 0.9, ...KNEES, tilt: 0 },
@@ -386,9 +403,9 @@ export const STRONGMAN_MOVES = {
       { at: 0, p: 0, c: 0.7, ...TALL, ...FLOOR },
       { at: 0.06, ...FLOOR },
       { at: 0.17, ...KNEES },
-      { at: 0.26, p: 1, c: 0.9, ...LAP },
-      { at: 0.31, p: 2, c: 1, ...LAP },
-      { at: 0.41, ...HEAVE },
+      { at: 0.25, p: 1, c: 0.9, ...LAP },
+      { at: 0.29, p: 2, c: 1, ...LAP },
+      { at: 0.42, ...HEAVE },
       { at: 0.5, p: 3, c: 0.8, ...ON_SHOULDER },
       { at: 0.72, ...ON_SHOULDER },
       { at: 0.81, c: 0.6, ...HEAVE, ...TALL },
@@ -433,7 +450,7 @@ export const STRONGMAN_MOVES = {
       { at: 0.69, c: 0.9, legR: step(-0.02, BOX + 0.08), hips: [0, 1.14, 0.15], lean: 10 },
       { at: 0.8, legR: step(-0.2, 0, 26), hips: [0, 0.96, 0.02], lean: 14 },
       { at: 0.86, c: 0.7, legL: step(0.22, BOX), legR: step(-0.2), hips: [0, 0.88, -0.1], lean: 8 },
-      { at: 0.93, legL: step(-0.02, BOX + 0.09), hips: [0, 0.862, -0.19], lean: 2 },
+      { at: 0.92, legL: step(-0.05, BOX + 0.1), hips: [0, 0.862, -0.19], lean: 2 },
     ],
     hands: bagHands,
     gear: (f) => {

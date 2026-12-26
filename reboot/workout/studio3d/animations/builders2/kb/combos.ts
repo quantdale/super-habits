@@ -6,14 +6,7 @@ import {
   dumbbells,
   sharedBell,
 } from '@/reboot/workout/studio3d/animations/builders2/kb/gear';
-import {
-  arc,
-  at,
-  on,
-  overhead,
-  rack,
-  SQUARE,
-} from '@/reboot/workout/studio3d/animations/builders2/kb/poses';
+import { arc, at, body, on, SQUARE } from '@/reboot/workout/studio3d/animations/builders2/kb/poses';
 import type {
   Frame,
   HandKey,
@@ -130,10 +123,24 @@ const CROUCH: Partial<Key> = {
   lean: 66,
   chin: -24,
 };
-const HANG_AT = arc(26, 0.505, 0.13, { thumb: [0, 0, 1] });
-const HIP_AT = arc(16, 0.505, 0.1, { thumb: [0, 0.1, 1] });
-const RACKED = rack({ bell: 0, thumb: [0, 0.15, -1] });
-const PRESSED = overhead({ bell: 0, thumb: [0, 0, -1] });
+const HANG_AT = body(0.02, -0.32, 0.34, { thumb: [0, 0, 1], pole: [0.15, -0.35, -0.92] });
+const HIP_AT = body(0.08, -0.36, 0.24, { thumb: [0, 0.1, 1], pole: [0.4, -0.88, -0.05] });
+const RACKED = body(-0.04, -0.02, 0.17, {
+  bell: 0,
+  thumb: [0, 0.15, -1],
+  pole: [0.35, -0.92, 0.15],
+});
+const BY_EAR = body(0.08, 0.25, 0.13, {
+  bell: 0,
+  thumb: [0, 0.1, -1],
+  pole: [0.7, -0.35, 0.1],
+});
+const PRESSED = body(0.02, 0.52, 0, {
+  bell: 0,
+  thumb: [0, 0, -1],
+  pole: [0.7, 0, -0.7],
+  shrug: 0.03,
+});
 
 const manMaker: Move = {
   loop: 11,
@@ -151,35 +158,35 @@ const manMaker: Move = {
     { at: 0.375, ...PLANK, R: ROW_R },
     { at: 0.425, c: 0.6, ...PLANK, R: PLANT_R },
     // Both feet jump to the outside of the dumbbells.
-    { at: 0.445, p: 2, ...PLANK },
+    { at: 0.43, p: 2, ...PLANK },
     {
-      at: 0.475,
+      at: 0.465,
       ...SQUARE,
-      hips: [0, 0.58, -0.16],
-      lean: 78,
+      hips: [0, 0.51, -0.14],
+      lean: 72,
       legL: on(0.29, -0.36, { y: 0.09, heel: 40, turn: 8 }),
       legR: on(0.29, -0.36, { y: 0.09, heel: 40, turn: 8 }),
     },
-    { at: 0.51, c: 0.7, ...CROUCH, ...FLOOR_HANDS },
-    { at: 0.525, ...CROUCH, ...FLOOR_HANDS },
-    { at: 0.535, ...CROUCH, ...both(arc(8, 0.518, 0.06, { thumb: [0, 0.6, 0.8] })) },
-    { at: 0.575, c: 1, ...FEET_IN, hips: [0, 0.8, 0.06], lean: 22, chin: -6, ...both(HIP_AT) },
-    { at: 0.6, hips: [0, 0.8, 0.12], lean: 6, ...both(rack({ bell: 0, thumb: [0, 0.2, 1] })) },
-    { at: 0.645, c: 0.9, hips: [0, 0.46, -0.04], lean: 16, chin: 0, ...both(RACKED) },
-    { at: 0.66, hips: [0, 0.46, -0.04], lean: 16, ...both(RACKED) },
-    { at: 0.71, p: 3, c: 1, hips: [0, 0.82, 0.14], lean: 2, ...both(RACKED) },
-    { at: 0.755, c: 0.9, hips: [0, 0.83, 0.16], lean: 0, ...both(PRESSED) },
-    { at: 0.79, ...both(PRESSED) },
-    { at: 0.835, c: 0.5, hips: [0, 0.81, 0.15], ...both(RACKED) },
-    { at: 0.875, hips: [0, 0.76, 0.04], lean: 26, ...both(HANG_AT) },
-    { at: 0.92, ...CROUCH, ...both(arc(8, 0.518, 0.06, { thumb: [0, 0.6, 0.8] })) },
-    { at: 0.93, ...CROUCH, ...FLOOR_HANDS },
-    { at: 0.945, ...CROUCH, ...FLOOR_HANDS },
+    { at: 0.495, c: 0.7, ...CROUCH, ...FLOOR_HANDS },
+    { at: 0.515, ...CROUCH, ...FLOOR_HANDS },
+    { at: 0.56, c: 1, ...FEET_IN, hips: [0, 0.76, 0.05], lean: 24, chin: -6, ...both(HIP_AT) },
+    { at: 0.595, hips: [0, 0.8, 0.12], lean: 6, ...both(RACKED) },
+    { at: 0.655, c: 0.9, hips: [0, 0.46, -0.04], lean: 16, chin: 0, ...both(RACKED) },
+    { at: 0.67, hips: [0, 0.46, -0.04], lean: 16, ...both(RACKED) },
+    { at: 0.725, p: 3, c: 1, hips: [0, 0.82, 0.14], lean: 2, ...both(RACKED) },
+    { at: 0.755, hips: [0, 0.825, 0.15], lean: 1, ...both(BY_EAR) },
+    { at: 0.785, c: 0.9, hips: [0, 0.83, 0.16], lean: 0, ...both(PRESSED) },
+    { at: 0.8, ...both(PRESSED) },
+    { at: 0.83, ...both(BY_EAR) },
+    { at: 0.86, c: 0.5, hips: [0, 0.81, 0.15], ...both(RACKED) },
+    { at: 0.895, hips: [0, 0.74, 0.04], lean: 28, ...both(HANG_AT) },
+    { at: 0.94, ...CROUCH, ...FLOOR_HANDS },
+    { at: 0.95, ...CROUCH, ...FLOOR_HANDS },
     {
       at: 0.97,
       ...SQUARE,
-      hips: [0, 0.55, -0.13],
-      lean: 76,
+      hips: [0, 0.54, -0.12],
+      lean: 74,
       legL: on(0.27, -0.42, { y: 0.09, heel: 40, turn: 8 }),
       legR: on(0.27, -0.42, { y: 0.09, heel: 40, turn: 8 }),
     },

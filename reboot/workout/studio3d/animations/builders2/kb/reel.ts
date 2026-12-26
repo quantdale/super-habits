@@ -147,7 +147,19 @@ export const hip = (out: number, up: number, fwd: number, o?: HandOptions) =>
 export const arc = (deg: number, reach = 0.522, out = 0, o?: HandOptions) =>
   hand('arc', [deg, reach, out], o);
 /** Upper arm and forearm directions, each [out, up, forward] of the chest. */
-export const aim = (upper: V3, fore: V3, o?: HandOptions) => hand('aim', [...upper, ...fore], o);
+export const aim = (upper: V3, fore: V3, o?: HandOptions) => {
+  let pole = o?.pole;
+  if (!pole) {
+    const bend = vec(...upper)
+      .normalize()
+      .sub(vec(...fore).normalize());
+    if (bend.lengthSq() > 0.01) {
+      bend.normalize();
+      pole = [bend.x, bend.y, bend.z];
+    }
+  }
+  return hand('aim', [...upper, ...fore], pole ? { ...o, pole } : o);
+};
 
 /**
  * An implement: `spot` is [left, up, forward] of the middle of the shoulders and `dir` the way it
