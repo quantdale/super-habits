@@ -8,6 +8,8 @@ import {
 } from '@/reboot/workout/studio3d/animations/builders3';
 import {
   createTennisPickleballProEvaluator,
+  isRacketHold,
+  tennisPickleballSeconds,
   type TennisPickleballProSpec,
 } from '@/reboot/workout/studio3d/animations/builders4/tennisPickleballProMotion';
 import {
@@ -54,7 +56,7 @@ export function defaultArchetypeFor4(spec: MotionBuilderSpec4): TempoArchetype {
   if (spec.archetype) return spec.archetype;
   switch (spec.family) {
     case 'racket_athletic_pro':
-      return spec.isHold ? 'isometric_breathe' : 'plyo_rhythmic';
+      return isRacketHold(spec) ? 'isometric_breathe' : 'plyo_rhythmic';
     case 'tendon_joint_longevity':
       return spec.isHold ? 'isometric_breathe' : 'hypertrophy_stretch';
     case 'kinetic_mobility_fascia':
@@ -72,7 +74,7 @@ export function defaultLoopSecondsFor4(spec: MotionBuilderSpec4): number | undef
   if (spec.loopSec !== undefined) return spec.loopSec;
   switch (spec.family) {
     case 'racket_athletic_pro':
-      return spec.kind.startsWith('pb_nvz_hands') ? 1.5 : 2.4;
+      return tennisPickleballSeconds(spec);
     case 'tendon_joint_longevity':
       return spec.isHold ? 4.5 : 4.2;
     case 'kinetic_mobility_fascia':

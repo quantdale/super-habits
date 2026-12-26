@@ -30,7 +30,15 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Guard', 'Jab Snap', 'Cross Pivot', 'Reset'],
     focusY: 0.96,
     cameraRadius: 4.3,
-    motion: { family: 'combat_sports', kind: 'combat_boxing_combo', variant: 0, loopSec: 1.9 },
+    motion: {
+      family: 'combat_sports',
+      beats: [
+        [0, 'wait'],
+        [1, 'jab'],
+        [2, 'cross'],
+        [3, 'guard'],
+      ],
+    },
   },
   {
     id: 'boxing_one_two_three_combo',
@@ -58,7 +66,15 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Jab', 'Cross', 'Lead Hook', 'Guard'],
     focusY: 0.96,
     cameraRadius: 4.3,
-    motion: { family: 'combat_sports', kind: 'combat_boxing_combo', variant: 1, loopSec: 2.1 },
+    motion: {
+      family: 'combat_sports',
+      beats: [
+        [0, 'jab'],
+        [1, 'cross'],
+        [2, 'hook'],
+        [3, 'guard'],
+      ],
+    },
   },
   {
     id: 'boxing_double_jab_cross_combo',
@@ -88,10 +104,13 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     cameraRadius: 4.4,
     motion: {
       family: 'combat_sports',
-      kind: 'combat_boxing_combo',
-      variant: 0,
-      span: 1.1,
-      loopSec: 2.0,
+      beats: [
+        [0, 'jab'],
+        [0, 'guard'],
+        [1, 'stepJab'],
+        [2, 'cross'],
+        [3, 'guard'],
+      ],
     },
   },
   {
@@ -120,7 +139,16 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Jab-Cross', 'Hook Turn', 'Finish Cross', 'Guard Reset'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: { family: 'combat_sports', kind: 'combat_boxing_combo', variant: 1, loopSec: 2.0 },
+    motion: {
+      family: 'combat_sports',
+      beats: [
+        [0, 'jab'],
+        [0, 'cross'],
+        [1, 'hook'],
+        [2, 'cross'],
+        [3, 'guard'],
+      ],
+    },
   },
   {
     id: 'boxing_jab_body_cross_combo',
@@ -149,7 +177,15 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['High Jab', 'Knee Drop', 'Body Cross', 'Rise'],
     focusY: 0.92,
     cameraRadius: 4.3,
-    motion: { family: 'combat_sports', kind: 'combat_boxing_combo', variant: 2, loopSec: 2.0 },
+    motion: {
+      family: 'combat_sports',
+      beats: [
+        [0, 'jab'],
+        [1, 'levelFeint'],
+        [2, 'bodyCross'],
+        [3, 'guard'],
+      ],
+    },
   },
   {
     id: 'boxing_jab_body_hook_combo',
@@ -179,7 +215,16 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['1-2 High', 'Hip Dip', 'Body Hook', 'Reset'],
     focusY: 0.92,
     cameraRadius: 4.4,
-    motion: { family: 'combat_sports', kind: 'combat_boxing_combo', variant: 2, loopSec: 2.1 },
+    motion: {
+      family: 'combat_sports',
+      beats: [
+        [0, 'jab'],
+        [0, 'cross'],
+        [1, 'slipLeft'],
+        [2, 'bodyHook'],
+        [3, 'guard'],
+      ],
+    },
   },
   {
     id: 'boxing_lead_hook_cross_combo',
@@ -207,7 +252,15 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Coil', 'Lead Hook', 'Cross Whip', 'Guard'],
     focusY: 0.96,
     cameraRadius: 4.3,
-    motion: { family: 'combat_sports', kind: 'combat_boxing_combo', variant: 1, loopSec: 1.8 },
+    motion: {
+      family: 'combat_sports',
+      beats: [
+        [0, 'slipLeft'],
+        [1, 'hook'],
+        [2, 'cross'],
+        [3, 'guard'],
+      ],
+    },
   },
   {
     id: 'boxing_uppercut_hook_combo',
@@ -235,7 +288,14 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Dip', 'Rear Uppercut', 'Lead Hook', 'Shell'],
     focusY: 0.94,
     cameraRadius: 4.3,
-    motion: { family: 'combat_sports', kind: 'combat_boxing_combo', variant: 2, loopSec: 1.9 },
+    motion: {
+      family: 'combat_sports',
+      beats: [
+        [[0, 1], 'uppercut'],
+        [2, 'hook'],
+        [3, 'guard'],
+      ],
+    },
   },
   {
     id: 'boxing_cross_hook_cross_combo',
@@ -263,7 +323,15 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Cross 1', 'Lead Hook', 'Cross 2', 'Guard'],
     focusY: 0.96,
     cameraRadius: 4.3,
-    motion: { family: 'combat_sports', kind: 'combat_boxing_combo', variant: 1, loopSec: 1.9 },
+    motion: {
+      family: 'combat_sports',
+      beats: [
+        [0, 'cross'],
+        [1, 'hook'],
+        [2, 'cross'],
+        [3, 'guard'],
+      ],
+    },
   },
   {
     id: 'boxing_gazelle_lead_hook',
@@ -291,7 +359,15 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Crouch Load', 'Spring Entry', 'Hook Impact', 'Base Reset'],
     focusY: 0.92,
     cameraRadius: 4.5,
-    motion: { family: 'combat_sports', kind: 'combat_boxing_pivot', span: 1.15, loopSec: 2.0 },
+    motion: {
+      family: 'combat_sports',
+      beats: [
+        [0, 'crouch'],
+        [1, 'leap'],
+        [2, 'hook'],
+        [3, 'guard'],
+      ],
+    },
   },
   {
     id: 'boxing_overhand_right_setup',
@@ -319,7 +395,15 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Low Jab', 'Head Slip', 'Overhand Arc', 'Recover'],
     focusY: 0.94,
     cameraRadius: 4.4,
-    motion: { family: 'combat_sports', kind: 'combat_boxing_combo', variant: 1, loopSec: 2.0 },
+    motion: {
+      family: 'combat_sports',
+      beats: [
+        [0, 'bodyJab'],
+        [1, 'slipLeft'],
+        [2, 'overhand'],
+        [3, 'guard'],
+      ],
+    },
   },
   {
     id: 'boxing_triple_jab_pressure',
@@ -546,7 +630,16 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Shell', 'Shoulder Roll', 'Counter Fire', 'Recover'],
     focusY: 0.96,
     cameraRadius: 4.3,
-    motion: { family: 'combat_sports', kind: 'combat_boxing_combo', variant: 0, loopSec: 2.0 },
+    motion: {
+      family: 'combat_sports',
+      start: 'shell',
+      beats: [
+        [0, 'shell'],
+        [1, 'shoulderRoll'],
+        [2, 'cross'],
+        [3, 'shell'],
+      ],
+    },
   },
   {
     id: 'boxing_parry_jab_return',
@@ -574,7 +667,16 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Guard', 'Rear Parry', 'Return 1-2', 'Reset'],
     focusY: 0.96,
     cameraRadius: 4.3,
-    motion: { family: 'combat_sports', kind: 'combat_boxing_combo', variant: 0, loopSec: 1.9 },
+    motion: {
+      family: 'combat_sports',
+      beats: [
+        [0, 'wait'],
+        [1, 'parry'],
+        [2, 'jab'],
+        [2, 'cross'],
+        [3, 'guard'],
+      ],
+    },
   },
   {
     id: 'boxing_l_step_angle_pivot',
@@ -602,7 +704,16 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Entry Step', 'Lateral Cut', 'Lead Pivot', 'Angle Fire'],
     focusY: 0.94,
     cameraRadius: 4.6,
-    motion: { family: 'combat_sports', kind: 'combat_boxing_pivot', span: 1.15, loopSec: 2.2 },
+    motion: {
+      family: 'combat_sports',
+      beats: [
+        [0, 'stepIn'],
+        [1, 'stepLeft'],
+        [2, { pivot: 50 }],
+        [3, 'jab'],
+        [3, 'cross'],
+      ],
+    },
   },
   {
     id: 'boxing_pendulum_step_rhythm',
@@ -663,7 +774,16 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Anchor Rear', 'Quarter Spin', 'Set Base', 'Counter'],
     focusY: 0.95,
     cameraRadius: 4.5,
-    motion: { family: 'combat_sports', kind: 'combat_boxing_pivot', span: 1.0, loopSec: 2.1 },
+    motion: {
+      family: 'combat_sports',
+      beats: [
+        [0, 'wait'],
+        [1, { pivot: 90, on: 'rear' }],
+        [2, 'guard'],
+        [3, 'jab'],
+        [3, 'cross'],
+      ],
+    },
   },
   {
     id: 'boxing_southpaw_orthodox_switch',
@@ -692,7 +812,15 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Orthodox 1', 'Step Switch', 'Southpaw 2', 'Reset'],
     focusY: 0.95,
     cameraRadius: 4.6,
-    motion: { family: 'combat_sports', kind: 'combat_boxing_pivot', span: 1.1, loopSec: 2.2 },
+    motion: {
+      family: 'combat_sports',
+      beats: [
+        [0, 'jab'],
+        [1, 'stepThrough'],
+        [2, 'cross'],
+        [3, 'guard'],
+      ],
+    },
   },
   {
     id: 'boxing_damato_peekaboo_shift',
@@ -720,7 +848,16 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['High Frame', 'Deep Slip', 'Foot Shift', 'Blind Hook'],
     focusY: 0.9,
     cameraRadius: 4.5,
-    motion: { family: 'combat_sports', kind: 'combat_boxing_pivot', span: 1.15, loopSec: 2.1 },
+    motion: {
+      family: 'combat_sports',
+      start: 'peek',
+      beats: [
+        [0, 'peek'],
+        [1, 'peekSlipLeft'],
+        [2, 'sideShift'],
+        [3, 'hook'],
+      ],
+    },
   },
   {
     id: 'boxing_ring_cutting_step_drag',
@@ -783,10 +920,14 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     cameraRadius: 4.3,
     motion: {
       family: 'combat_sports',
-      kind: 'combat_boxing_combo',
-      equip: 'dumbbells',
-      variant: 0,
-      loopSec: 2.0,
+      gear: 'dumbbells',
+      beats: [
+        [0, 'wait'],
+        [1, 'jab'],
+        [1, 'cross'],
+        [2, 'hook'],
+        [3, 'guard'],
+      ],
     },
   },
   {
@@ -817,10 +958,13 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     cameraRadius: 4.3,
     motion: {
       family: 'combat_sports',
-      kind: 'combat_boxing_combo',
-      equip: 'dumbbells',
-      variant: 2,
-      loopSec: 1.6,
+      gear: 'dumbbells',
+      beats: [
+        [0, 'leadUppercut'],
+        [1, 'guard'],
+        [2, 'uppercut'],
+        [3, 'guard'],
+      ],
     },
   },
   {
@@ -851,10 +995,15 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     cameraRadius: 4.4,
     motion: {
       family: 'combat_sports',
-      kind: 'combat_boxing_combo',
-      equip: 'band_mid',
-      variant: 0,
-      loopSec: 1.7,
+      gear: 'band',
+      beats: [
+        [0, 'wait'],
+        [1, 'jab'],
+        [2, 'cross'],
+        [1, 'jab'],
+        [2, 'cross'],
+        [3, 'guard'],
+      ],
     },
   },
   {
@@ -885,10 +1034,15 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     cameraRadius: 4.4,
     motion: {
       family: 'combat_sports',
-      kind: 'combat_boxing_combo',
-      equip: 'band_mid',
-      variant: 1,
-      loopSec: 1.9,
+      gear: 'band',
+      beats: [
+        [0, 'slipLeft'],
+        [1, 'hook'],
+        [2, 'rearHook'],
+        [1, 'hook'],
+        [2, 'rearHook'],
+        [3, 'guard'],
+      ],
     },
   },
   {
@@ -917,7 +1071,16 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Frame', 'Spin Pivot', 'Exit Hook', 'Range'],
     focusY: 0.95,
     cameraRadius: 4.5,
-    motion: { family: 'combat_sports', kind: 'combat_boxing_pivot', span: 1.05, loopSec: 2.1 },
+    motion: {
+      family: 'combat_sports',
+      beats: [
+        [0, 'frame'],
+        [0, 'frame'],
+        [1, { pivot: 60 }],
+        [2, 'hook'],
+        [3, 'stepOut'],
+      ],
+    },
   },
   {
     id: 'kickboxing_dutch_cross_hook_low',
@@ -945,7 +1108,17 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['High Shell', 'Cross-Hook', 'Finish Cross', 'Check Ready'],
     focusY: 0.96,
     cameraRadius: 4.3,
-    motion: { family: 'combat_sports', kind: 'combat_boxing_combo', variant: 1, loopSec: 1.9 },
+    motion: {
+      family: 'combat_sports',
+      beats: [
+        [0, 'wait'],
+        [1, 'cross'],
+        [1, 'hook'],
+        [2, 'cross'],
+        [3, 'check'],
+        [3, 'touch'],
+      ],
+    },
   },
   {
     id: 'kickboxing_jab_cross_lead_hook_exit',
@@ -973,7 +1146,16 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Blitz Entry', 'Combo', 'Lateral Exit', 'Guard'],
     focusY: 0.95,
     cameraRadius: 4.6,
-    motion: { family: 'combat_sports', kind: 'combat_boxing_pivot', span: 1.2, loopSec: 2.1 },
+    motion: {
+      family: 'combat_sports',
+      beats: [
+        [0, 'stepJab'],
+        [1, 'cross'],
+        [1, 'hook'],
+        [2, 'stepRight'],
+        [3, 'guard'],
+      ],
+    },
   },
   {
     id: 'kickboxing_high_tempo_bob_counter',
@@ -1036,10 +1218,13 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     cameraRadius: 4.5,
     motion: {
       family: 'combat_sports',
-      kind: 'combat_boxing_pivot',
-      equip: 'kettlebell_single',
-      span: 0.95,
-      loopSec: 2.3,
+      gear: 'kettlebell',
+      beats: [
+        [0, 'wait'],
+        [1, 'stepIn'],
+        [2, { pivot: 45 }],
+        [3, 'stepOut'],
+      ],
     },
   },
   {
@@ -1101,7 +1286,15 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Stance', 'Drop Feint', 'Explode 2', 'Reset'],
     focusY: 0.94,
     cameraRadius: 4.4,
-    motion: { family: 'combat_sports', kind: 'combat_boxing_combo', variant: 0, loopSec: 1.8 },
+    motion: {
+      family: 'combat_sports',
+      beats: [
+        [0, 'wait'],
+        [1, 'levelFeint'],
+        [2, 'cross'],
+        [3, 'guard'],
+      ],
+    },
   },
 
   // =========================================================================
@@ -1134,7 +1327,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Chamber', 'Hip Thrust', 'Recoil', 'Stance'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: { family: 'combat_sports', kind: 'combat_teep_kick', loopSec: 1.9 },
+    motion: { family: 'combat_sports', beats: [[[0, 1, 2, 3], 'teepLead']] },
   },
   {
     id: 'muay_thai_rear_power_teep',
@@ -1163,7 +1356,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Rear Chamber', 'Power Thrust', 'Retract', 'Base'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: { family: 'combat_sports', kind: 'combat_teep_kick', loopSec: 2.0 },
+    motion: { family: 'combat_sports', beats: [[[0, 1, 2, 3], 'teepRear']] },
   },
   {
     id: 'muay_thai_feint_teep_knee_entry',
@@ -1192,7 +1385,14 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Teep Feint', 'Step Down', 'Spear Knee', 'Reset'],
     focusY: 0.96,
     cameraRadius: 4.5,
-    motion: { family: 'combat_sports', kind: 'combat_knee_strike', loopSec: 2.1 },
+    motion: {
+      family: 'combat_sports',
+      beats: [
+        [[0, 1], 'teepFeint'],
+        [2, 'kneeRear'],
+        [3, 'guard'],
+      ],
+    },
   },
   {
     id: 'muay_thai_switch_body_roundhouse',
@@ -1221,7 +1421,13 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Foot Switch', 'Hip Turn', 'Shin Whip', 'Recover'],
     focusY: 0.96,
     cameraRadius: 4.5,
-    motion: { family: 'combat_sports', kind: 'combat_roundhouse_kick', loopSec: 2.1 },
+    motion: {
+      family: 'combat_sports',
+      beats: [
+        [0, 'switchFeet'],
+        [[1, 2, 2, 3], 'bodyKick'],
+      ],
+    },
   },
   {
     id: 'muay_thai_rear_body_roundhouse',
@@ -1251,7 +1457,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Angle Step', 'Pivot Open', 'Shin Impact', 'Stance'],
     focusY: 0.96,
     cameraRadius: 4.5,
-    motion: { family: 'combat_sports', kind: 'combat_roundhouse_kick', loopSec: 2.0 },
+    motion: { family: 'combat_sports', beats: [[[0, 1, 2, 3], 'bodyKick']] },
   },
   {
     id: 'muay_thai_inside_low_kick',
@@ -1280,7 +1486,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Weight Shift', 'Snap Low', 'Recoil', 'Base'],
     focusY: 0.94,
     cameraRadius: 4.4,
-    motion: { family: 'combat_sports', kind: 'combat_roundhouse_kick', loopSec: 1.8 },
+    motion: { family: 'combat_sports', beats: [[[0, 1, 2, 3], 'insideKick']] },
   },
   {
     id: 'muay_thai_outside_calf_kick',
@@ -1309,7 +1515,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Compact Step', 'Low Whip', 'Snap Back', 'Guard'],
     focusY: 0.94,
     cameraRadius: 4.4,
-    motion: { family: 'combat_sports', kind: 'combat_roundhouse_kick', loopSec: 1.8 },
+    motion: { family: 'combat_sports', beats: [[[0, 1, 1, 2, 3], 'calfKick']] },
   },
   {
     id: 'muay_thai_high_head_kick',
@@ -1338,7 +1544,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Deep Pivot', 'High Chamber', 'Head Arc', 'Control'],
     focusY: 0.98,
     cameraRadius: 4.5,
-    motion: { family: 'combat_sports', kind: 'combat_roundhouse_kick', loopSec: 2.1 },
+    motion: { family: 'combat_sports', beats: [[[0, 1, 2, 3], 'headKick']] },
   },
   {
     id: 'kickboxing_question_mark_kick',
@@ -1367,7 +1573,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Front Feint', 'Hip Flip', 'Arc Down', 'Stance'],
     focusY: 0.98,
     cameraRadius: 4.5,
-    motion: { family: 'combat_sports', kind: 'combat_roundhouse_kick', loopSec: 2.1 },
+    motion: { family: 'combat_sports', beats: [[[0, 1, 2, 3], 'questionKick']] },
   },
   {
     id: 'muay_thai_shin_check_return_kick',
@@ -1396,7 +1602,15 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Shin Check', 'Touch Base', 'Return Kick', 'Guard'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: { family: 'combat_sports', kind: 'combat_check_counter', loopSec: 2.0 },
+    motion: {
+      family: 'combat_sports',
+      beats: [
+        [0, 'checkRear'],
+        [1, 'touch'],
+        [2, 'bodyKick'],
+        [3, 'guard'],
+      ],
+    },
   },
   {
     id: 'muay_thai_cross_shin_check_counter',
@@ -1425,7 +1639,15 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Cross Lift', 'Seal Ribs', 'Plant', 'Counter'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: { family: 'combat_sports', kind: 'combat_check_counter', loopSec: 2.0 },
+    motion: {
+      family: 'combat_sports',
+      beats: [
+        [0, 'crossCheck'],
+        [1, 'crossCheck'],
+        [2, 'touch'],
+        [3, 'bodyKick'],
+      ],
+    },
   },
   {
     id: 'karate_mae_geri_front_snap_kick',
@@ -1454,7 +1676,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['High Chamber', 'Snap Extend', 'Re-Chamber', 'Set Down'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: { family: 'combat_sports', kind: 'combat_teep_kick', loopSec: 1.7 },
+    motion: { family: 'combat_sports', beats: [[[0, 1, 2, 3], 'snapKick']] },
   },
   {
     id: 'karate_yoko_geri_side_thrust_kick',
@@ -1483,7 +1705,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Side Chamber', 'Heel Thrust', 'Re-Chamber', 'Stance'],
     focusY: 0.96,
     cameraRadius: 4.5,
-    motion: { family: 'combat_sports', kind: 'combat_side_kick', loopSec: 2.0 },
+    motion: { family: 'combat_sports', beats: [[[0, 1, 2, 3], 'sideKick']] },
   },
   {
     id: 'tkd_skip_lead_side_kick',
@@ -1512,7 +1734,13 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Glide Skip', 'Chamber', 'Thrust', 'Recover'],
     focusY: 0.96,
     cameraRadius: 4.6,
-    motion: { family: 'combat_sports', kind: 'combat_side_kick', span: 1.15, loopSec: 2.0 },
+    motion: {
+      family: 'combat_sports',
+      beats: [
+        [0, 'skipIn'],
+        [[1, 2, 3, 3], 'sideKick'],
+      ],
+    },
   },
   {
     id: 'tkd_ushiro_geri_spinning_back_kick',
@@ -1541,7 +1769,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Spot Spin', 'Tight Pass', 'Heel Piston', 'Stance'],
     focusY: 0.96,
     cameraRadius: 4.6,
-    motion: { family: 'combat_sports', kind: 'combat_side_kick', span: 1.1, loopSec: 2.2 },
+    motion: { family: 'combat_sports', beats: [[[0, 1, 2, 3], 'spinBackKick']] },
   },
   {
     id: 'tkd_spinning_hook_kick',
@@ -1570,7 +1798,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Spin Spot', 'Extend Past', 'Heel Whip', 'Land'],
     focusY: 0.96,
     cameraRadius: 4.6,
-    motion: { family: 'combat_sports', kind: 'combat_roundhouse_kick', span: 1.1, loopSec: 2.2 },
+    motion: { family: 'combat_sports', beats: [[[0, 1, 2, 3], 'spinHook']] },
   },
   {
     id: 'tkd_downward_axe_kick',
@@ -1599,7 +1827,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Arc Lift', 'Peak Height', 'Heel Chop', 'Stance'],
     focusY: 0.98,
     cameraRadius: 4.5,
-    motion: { family: 'combat_sports', kind: 'combat_teep_kick', loopSec: 2.0 },
+    motion: { family: 'combat_sports', beats: [[[0, 1, 2, 3], 'axeKick']] },
   },
   {
     id: 'muay_thai_plum_clinch_skip_knee',
@@ -1627,7 +1855,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Clinch Pull', 'Left Knee', 'Skip Switch', 'Right Knee'],
     focusY: 0.96,
     cameraRadius: 4.3,
-    motion: { family: 'combat_sports', kind: 'combat_knee_strike', loopSec: 1.5 },
+    motion: { family: 'combat_sports', beats: [[[0, 1, 2, 3], 'skipKnees']] },
   },
   {
     id: 'muay_thai_linear_spear_knee',
@@ -1656,7 +1884,14 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Lead Step', 'Rise Toe', 'Hip Spear', 'Stance'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: { family: 'combat_sports', kind: 'combat_knee_strike', loopSec: 1.9 },
+    motion: {
+      family: 'combat_sports',
+      beats: [
+        [0, 'stepIn'],
+        [[1, 2], 'kneeRear'],
+        [3, 'guard'],
+      ],
+    },
   },
   {
     id: 'muay_thai_step_up_flying_knee_prep',
@@ -1685,7 +1920,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Lift Knee', 'Air Switch', 'Spear Peak', 'Soft Land'],
     focusY: 1.0,
     cameraRadius: 4.5,
-    motion: { family: 'combat_sports', kind: 'combat_knee_strike', loopSec: 2.0 },
+    motion: { family: 'combat_sports', beats: [[[0, 1, 2, 3], 'flyingKnee']] },
   },
   {
     id: 'muay_thai_horizontal_slashing_elbow',
@@ -1714,7 +1949,14 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Guard', 'Hip Turn', 'Elbow Slash', 'Reset'],
     focusY: 0.96,
     cameraRadius: 4.3,
-    motion: { family: 'combat_sports', kind: 'combat_elbow_strike', loopSec: 1.8 },
+    motion: {
+      family: 'combat_sports',
+      beats: [
+        [0, 'wait'],
+        [[1, 2], 'elbow'],
+        [3, 'guard'],
+      ],
+    },
   },
   {
     id: 'muay_thai_upward_rising_elbow',
@@ -1742,7 +1984,14 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Step In', 'Leg Drive', 'Rising Slice', 'Guard'],
     focusY: 0.96,
     cameraRadius: 4.3,
-    motion: { family: 'combat_sports', kind: 'combat_elbow_strike', loopSec: 1.9 },
+    motion: {
+      family: 'combat_sports',
+      beats: [
+        [0, 'stepIn'],
+        [[1, 2], 'risingElbow'],
+        [3, 'guard'],
+      ],
+    },
   },
   {
     id: 'muay_thai_downward_chopping_elbow',
@@ -1770,7 +2019,13 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Elevate', 'Drop Weight', 'Chop Point', 'Guard'],
     focusY: 0.96,
     cameraRadius: 4.3,
-    motion: { family: 'combat_sports', kind: 'combat_elbow_strike', loopSec: 1.9 },
+    motion: {
+      family: 'combat_sports',
+      beats: [
+        [[0, 2], 'dropElbow'],
+        [3, 'guard'],
+      ],
+    },
   },
   {
     id: 'muay_thai_spinning_back_elbow',
@@ -1798,7 +2053,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Cross Step', 'Head Spot', 'Spin Elbow', 'Stance'],
     focusY: 0.96,
     cameraRadius: 4.5,
-    motion: { family: 'combat_sports', kind: 'combat_elbow_strike', span: 1.15, loopSec: 2.1 },
+    motion: { family: 'combat_sports', beats: [[[0, 1, 2, 3], 'spinElbow']] },
   },
   {
     id: 'muay_thai_catch_teep_sweep_drill',
@@ -1827,7 +2082,16 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Absorb Step', 'Scoop Catch', 'Entry Step', 'Sweep'],
     focusY: 0.95,
     cameraRadius: 4.5,
-    motion: { family: 'combat_sports', kind: 'combat_check_counter', loopSec: 2.2 },
+    motion: {
+      family: 'combat_sports',
+      beats: [
+        [0, 'stepRight'],
+        [1, 'scoop'],
+        [1, 'scoop'],
+        [2, 'stepIn'],
+        [3, 'sweep'],
+      ],
+    },
   },
   {
     id: 'capoeira_basic_ginga_flow',
@@ -1855,7 +2119,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Parallel Base', 'Step Back L', 'Center Pass', 'Step Back R'],
     focusY: 0.88,
     cameraRadius: 4.5,
-    motion: { family: 'combat_sports', kind: 'combat_capoeira_ginga', span: 1.0, loopSec: 2.2 },
+    motion: { family: 'combat_sports', scene: 'ginga' },
   },
   {
     id: 'capoeira_esquiva_lateral_evasion',
@@ -1883,7 +2147,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Ginga', 'Lateral Drop', 'Shield Hold', 'Rise Flow'],
     focusY: 0.82,
     cameraRadius: 4.5,
-    motion: { family: 'combat_sports', kind: 'combat_capoeira_ginga', span: 1.15, loopSec: 2.3 },
+    motion: { family: 'combat_sports', scene: 'esquiva' },
   },
   {
     id: 'capoeira_bencao_front_push_kick',
@@ -1912,7 +2176,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Ginga Back', 'Knee Lift', 'Sole Thrust', 'Flow Back'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: { family: 'combat_sports', kind: 'combat_teep_kick', loopSec: 2.0 },
+    motion: { family: 'combat_sports', scene: 'bencao' },
   },
   {
     id: 'capoeira_meia_lua_de_frente',
@@ -1941,7 +2205,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Ginga Base', 'Outside Arc', 'Sweep Cross', 'Flow Back'],
     focusY: 0.96,
     cameraRadius: 4.5,
-    motion: { family: 'combat_sports', kind: 'combat_roundhouse_kick', loopSec: 2.1 },
+    motion: { family: 'combat_sports', beats: [[[0, 1, 2, 3], 'halfMoon']] },
   },
   {
     id: 'capoeira_queixada_sweep_kick',
@@ -1970,7 +2234,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Cross Coil', 'Unwind', 'Outward Arc', 'Ginga'],
     focusY: 0.96,
     cameraRadius: 4.5,
-    motion: { family: 'combat_sports', kind: 'combat_roundhouse_kick', span: 1.05, loopSec: 2.1 },
+    motion: { family: 'combat_sports', scene: 'queixada' },
   },
   {
     id: 'capoeira_negativa_role_transition',
@@ -1998,7 +2262,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Negativa', 'Palm Shift', 'Hip Spin', 'Rise Base'],
     focusY: 0.66,
     cameraRadius: 4.5,
-    motion: { family: 'combat_sports', kind: 'combat_technical_standup', loopSec: 2.5 },
+    motion: { family: 'combat_sports', scene: 'negativaRole' },
   },
   {
     id: 'capoeira_au_cartwheel_prep_transfer',
@@ -2060,7 +2324,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Level Drop', 'Lead Step', 'Knee Touch', 'Trail Drive'],
     focusY: 0.78,
     cameraRadius: 4.5,
-    motion: { family: 'combat_sports', kind: 'combat_penetration_step', loopSec: 2.0 },
+    motion: { family: 'combat_sports', scene: 'doubleLeg' },
   },
   {
     id: 'wrestling_single_leg_sweep_entry',
@@ -2089,7 +2353,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Drop', 'Outside Step', 'Corner Cut', 'Drive Up'],
     focusY: 0.78,
     cameraRadius: 4.6,
-    motion: { family: 'combat_sports', kind: 'combat_penetration_step', span: 1.1, loopSec: 2.1 },
+    motion: { family: 'combat_sports', scene: 'sweepSingle' },
   },
   {
     id: 'wrestling_high_crotch_level_change',
@@ -2118,7 +2382,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Stance', 'Deep Drop', 'Penetrate', 'Turn Corner'],
     focusY: 0.78,
     cameraRadius: 4.5,
-    motion: { family: 'combat_sports', kind: 'combat_penetration_step', loopSec: 2.0 },
+    motion: { family: 'combat_sports', scene: 'highCrotch' },
   },
   {
     id: 'wrestling_ankle_pick_reach_drop',
@@ -2175,7 +2439,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Elbow Lift', 'Hip Drop', 'Clear Under', 'Surge Back'],
     focusY: 0.82,
     cameraRadius: 4.5,
-    motion: { family: 'combat_sports', kind: 'combat_penetration_step', span: 1.05, loopSec: 2.0 },
+    motion: { family: 'combat_sports', scene: 'duckUnder' },
   },
   {
     id: 'wrestling_snap_down_front_headlock',
@@ -2231,7 +2495,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Grip Pull', 'Hip Clear', 'Outside Step', 'Back Angle'],
     focusY: 0.88,
     cameraRadius: 4.6,
-    motion: { family: 'combat_sports', kind: 'combat_judo_entry', loopSec: 2.0 },
+    motion: { family: 'combat_sports', scene: 'armDrag' },
   },
   {
     id: 'wrestling_low_single_shoot_step',
@@ -2260,7 +2524,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Ultra Drop', 'Skim Shoot', 'Cup Heel', 'Drive Up'],
     focusY: 0.72,
     cameraRadius: 4.5,
-    motion: { family: 'combat_sports', kind: 'combat_penetration_step', span: 1.15, loopSec: 2.1 },
+    motion: { family: 'combat_sports', scene: 'lowSingle' },
   },
   {
     id: 'wrestling_blast_double_drive_burst',
@@ -2288,7 +2552,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Coil', 'Explode In', 'Chop Drive', 'Reset'],
     focusY: 0.82,
     cameraRadius: 4.6,
-    motion: { family: 'combat_sports', kind: 'combat_penetration_step', span: 1.2, loopSec: 1.9 },
+    motion: { family: 'combat_sports', scene: 'blastDouble' },
   },
   {
     id: 'wrestling_firemans_carry_level_drop',
@@ -2316,7 +2580,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Arm Pull', 'Deep Drop', 'Shelf Load', 'Dump Turn'],
     focusY: 0.76,
     cameraRadius: 4.5,
-    motion: { family: 'combat_sports', kind: 'combat_penetration_step', loopSec: 2.2 },
+    motion: { family: 'combat_sports', scene: 'firemans' },
   },
   {
     id: 'mma_sprawl_to_single_leg_reshoot',
@@ -2345,7 +2609,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Kick Back', 'Hip Drop', 'Pop Base', 'Reshoot'],
     focusY: 0.68,
     cameraRadius: 4.5,
-    motion: { family: 'combat_sports', kind: 'combat_penetration_step', span: 1.15, loopSec: 2.0 },
+    motion: { family: 'combat_sports', scene: 'sprawlReshoot' },
   },
   {
     id: 'mma_heavy_hip_chest_sprawl_burst',
@@ -2401,7 +2665,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Base', 'Sit Through', 'Hip Heist', 'Face Base'],
     focusY: 0.62,
     cameraRadius: 4.4,
-    motion: { family: 'combat_sports', kind: 'combat_sit_out', loopSec: 2.1 },
+    motion: { family: 'combat_sports', scene: 'sitOut' },
   },
   {
     id: 'wrestling_tripod_standup_escape',
@@ -2429,7 +2693,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Seated Base', 'Tripod Lift', 'Clear Leg', 'Stance'],
     focusY: 0.68,
     cameraRadius: 4.4,
-    motion: { family: 'combat_sports', kind: 'combat_technical_standup', loopSec: 2.2 },
+    motion: { family: 'combat_sports', scene: 'tripodStandup' },
   },
   {
     id: 'wrestling_granby_shoulder_roll_prep',
@@ -2486,7 +2750,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Ref Base', 'Inside Step', 'Hip Drive', 'Cut Away'],
     focusY: 0.72,
     cameraRadius: 4.4,
-    motion: { family: 'combat_sports', kind: 'combat_technical_standup', loopSec: 2.0 },
+    motion: { family: 'combat_sports', scene: 'refereeStandup' },
   },
   {
     id: 'bjj_technical_standup_with_frame',
@@ -2515,7 +2779,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Seated Frame', 'Hip Lift', 'Leg Thread', 'Combat Stance'],
     focusY: 0.68,
     cameraRadius: 4.5,
-    motion: { family: 'combat_sports', kind: 'combat_technical_standup', loopSec: 2.3 },
+    motion: { family: 'combat_sports', scene: 'technicalStandup' },
   },
   {
     id: 'bjj_continuous_mat_shrimp_drill',
@@ -2628,7 +2892,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Pass Stance', 'Inside Step', 'Knee Slice', 'Pop Reset'],
     focusY: 0.78,
     cameraRadius: 4.5,
-    motion: { family: 'combat_sports', kind: 'combat_penetration_step', loopSec: 2.1 },
+    motion: { family: 'combat_sports', scene: 'kneeCut' },
   },
   {
     id: 'bjj_toreando_bullfighter_pass_step',
@@ -2656,7 +2920,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Pin Grips', 'Arc Burst L', 'Hip Drop', 'Arc Burst R'],
     focusY: 0.86,
     cameraRadius: 4.6,
-    motion: { family: 'combat_sports', kind: 'combat_judo_entry', span: 1.15, loopSec: 2.0 },
+    motion: { family: 'combat_sports', scene: 'toreando' },
   },
   {
     id: 'judo_ippon_seoi_nage_uchikomi',
@@ -2684,7 +2948,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Kuzushi Pull', 'Lead Step', '180 Pivot', 'Low Load'],
     focusY: 0.88,
     cameraRadius: 4.5,
-    motion: { family: 'combat_sports', kind: 'combat_judo_entry', loopSec: 2.0 },
+    motion: { family: 'combat_sports', scene: 'ipponSeoi' },
   },
   {
     id: 'judo_morote_seoi_nage_drop_entry',
@@ -2712,7 +2976,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Lapel Pull', 'Spin Under', 'Deep Load', 'Spring Up'],
     focusY: 0.84,
     cameraRadius: 4.5,
-    motion: { family: 'combat_sports', kind: 'combat_judo_entry', span: 1.05, loopSec: 2.1 },
+    motion: { family: 'combat_sports', scene: 'moroteSeoi' },
   },
   {
     id: 'judo_osoto_gari_reap_step_fitin',
@@ -2741,7 +3005,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Kuzushi', 'Deep Step', 'High Swing', 'Power Reap'],
     focusY: 0.94,
     cameraRadius: 4.5,
-    motion: { family: 'combat_sports', kind: 'sport_soccer_drill', loopSec: 2.0 },
+    motion: { family: 'combat_sports', scene: 'osotoGari' },
   },
   {
     id: 'judo_uchi_mata_hop_turn_uchikomi',
@@ -2770,7 +3034,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Pull Open', 'Center Pivot', 'High Sweep', 'Recover'],
     focusY: 0.92,
     cameraRadius: 4.6,
-    motion: { family: 'combat_sports', kind: 'combat_judo_entry', span: 1.15, loopSec: 2.2 },
+    motion: { family: 'combat_sports', scene: 'uchiMata' },
   },
   {
     id: 'judo_ouchi_gari_inside_trip_entry',
@@ -2800,7 +3064,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Close Step', 'Hook Low', 'Circle Reap', 'Drive'],
     focusY: 0.92,
     cameraRadius: 4.5,
-    motion: { family: 'combat_sports', kind: 'sport_soccer_drill', loopSec: 2.0 },
+    motion: { family: 'combat_sports', scene: 'ouchiGari' },
   },
   {
     id: 'judo_tai_otoshi_body_drop_footwork',
@@ -2828,7 +3092,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Pull High', 'Pivot Step', 'Wide Block', 'Reset'],
     focusY: 0.88,
     cameraRadius: 4.6,
-    motion: { family: 'combat_sports', kind: 'combat_judo_entry', span: 1.15, loopSec: 2.1 },
+    motion: { family: 'combat_sports', scene: 'taiOtoshi' },
   },
   {
     id: 'judo_harai_goshi_hip_sweep_uchikomi',
@@ -2857,7 +3121,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Kuzushi', 'Deep Turn', 'Hip Sweep', 'Return'],
     focusY: 0.9,
     cameraRadius: 4.5,
-    motion: { family: 'combat_sports', kind: 'combat_judo_entry', span: 1.1, loopSec: 2.1 },
+    motion: { family: 'combat_sports', scene: 'haraiGoshi' },
   },
   {
     id: 'judo_de_ashi_barai_timing_sweep',
@@ -2886,7 +3150,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Side Glide', 'Cup Sole', 'Sweep Turn', 'Reset'],
     focusY: 0.92,
     cameraRadius: 4.5,
-    motion: { family: 'combat_sports', kind: 'sport_soccer_drill', loopSec: 1.9 },
+    motion: { family: 'combat_sports', scene: 'deAshiBarai' },
   },
 
   // =========================================================================
@@ -2920,12 +3184,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Approach', 'Drop Plant', 'Inside Chop', 'Exit Burst'],
     focusY: 0.9,
     cameraRadius: 4.8,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_45deg_plant_and_cut',
-      variant: 0,
-      loopSec: 2.4,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'soccerInside' },
   },
   {
     id: 'soccer_outside_cut_breakaway',
@@ -2953,12 +3212,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Feint Dip', 'Inside Push', 'Outside Cut', 'Accelerate'],
     focusY: 0.9,
     cameraRadius: 4.8,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_45deg_plant_and_cut',
-      variant: 1,
-      loopSec: 2.4,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'soccerOutside' },
   },
   {
     id: 'soccer_cruyff_turn_footwork',
@@ -2986,7 +3240,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Strike Fake', 'Behind Tuck', '180 Spin', 'Burst Away'],
     focusY: 0.92,
     cameraRadius: 4.6,
-    motion: { family: 'combat_sports', kind: 'sport_soccer_drill', loopSec: 2.0 },
+    motion: { family: 'combat_sports', scene: 'cruyff' },
   },
   {
     id: 'soccer_step_over_feint_burst',
@@ -3014,7 +3268,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Low Approach', 'Circle Feint', 'Plant Load', 'Explode'],
     focusY: 0.92,
     cameraRadius: 4.6,
-    motion: { family: 'combat_sports', kind: 'sport_soccer_drill', loopSec: 1.9 },
+    motion: { family: 'combat_sports', scene: 'stepOver' },
   },
   {
     id: 'soccer_standing_vertical_header_jump',
@@ -3168,7 +3422,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Back Load', 'Stride', 'Hip Whip', 'Follow Thru'],
     focusY: 0.95,
     cameraRadius: 4.5,
-    motion: { family: 'combat_sports', kind: 'sport_throw_mechanics', loopSec: 2.1 },
+    motion: { family: 'combat_sports', scene: 'pitcher' },
   },
   {
     id: 'baseball_lead_leg_block_throw',
@@ -3197,7 +3451,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Stride', 'Lead Brace', 'Trunk Whip', 'Decel'],
     focusY: 0.95,
     cameraRadius: 4.5,
-    motion: { family: 'combat_sports', kind: 'sport_throw_mechanics', loopSec: 2.0 },
+    motion: { family: 'combat_sports', scene: 'legBlock' },
   },
   {
     id: 'baseball_crow_hop_outfield_throw',
@@ -3226,7 +3480,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Approach', 'Low Gather', 'Plant Load', 'Throw Whip'],
     focusY: 0.96,
     cameraRadius: 4.6,
-    motion: { family: 'combat_sports', kind: 'sport_throw_mechanics', span: 1.15, loopSec: 2.1 },
+    motion: { family: 'combat_sports', scene: 'crowHop' },
   },
   {
     id: 'baseball_catcher_pop_time_burst',
@@ -3254,7 +3508,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Crouch', 'Foot Replace', 'Inline Load', 'Release'],
     focusY: 0.88,
     cameraRadius: 4.5,
-    motion: { family: 'combat_sports', kind: 'sport_throw_mechanics', loopSec: 1.9 },
+    motion: { family: 'combat_sports', scene: 'catcherPop' },
   },
   {
     id: 'baseball_step_behind_med_ball_throw',
@@ -3312,12 +3566,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Rear Load', 'Hip Snap', 'Shot-Put Drive', 'Decel'],
     focusY: 0.95,
     cameraRadius: 4.5,
-    motion: {
-      family: 'combat_sports',
-      kind: 'sport_throw_mechanics',
-      equip: 'medicine_ball',
-      loopSec: 2.0,
-    },
+    motion: { family: 'combat_sports', scene: 'shotPut' },
   },
   {
     id: 'golf_xfactor_pelvis_thorax_separation',
@@ -3412,13 +3661,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Split Hinge', 'Back Coil', 'Hip Clear', 'Toss'],
     focusY: 0.92,
     cameraRadius: 4.5,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_rotational_medball_scoop_catch',
-      equip: 'medicine_ball',
-      variant: 0,
-      loopSec: 2.3,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'golfToss' },
   },
   {
     id: 'golf_banded_downswing_acceleration',
@@ -3482,7 +3725,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Tempo Steps', 'Penultimate', 'Block Launch', 'Soft Land'],
     focusY: 1.0,
     cameraRadius: 4.7,
-    motion: { family: 'combat_sports', kind: 'sport_volleyball_drill', span: 1.15, loopSec: 2.2 },
+    motion: { family: 'combat_sports', scene: 'spike' },
   },
   {
     id: 'volleyball_penetrating_net_block_jump',
@@ -3510,7 +3753,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Quick Dip', 'Straight Launch', 'Press Reach', 'Absorb'],
     focusY: 1.0,
     cameraRadius: 4.5,
-    motion: { family: 'combat_sports', kind: 'sport_volleyball_drill', span: 0.7, loopSec: 2.0 },
+    motion: { family: 'combat_sports', scene: 'block' },
   },
   {
     id: 'volleyball_crossover_pin_block',
@@ -3538,7 +3781,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Open Step', 'Crossover', 'Brake Plant', 'Square Block'],
     focusY: 1.0,
     cameraRadius: 4.8,
-    motion: { family: 'combat_sports', kind: 'sport_volleyball_drill', span: 1.25, loopSec: 2.2 },
+    motion: { family: 'combat_sports', scene: 'crossoverBlock' },
   },
   {
     id: 'volleyball_split_step_platform_shuffle',
@@ -3627,12 +3870,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Gather', 'Step Cut L', 'Cross Bound R', 'Rise Finish'],
     focusY: 0.92,
     cameraRadius: 4.8,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_lateral_bound_deadstop_stick',
-      variant: 0,
-      loopSec: 2.3,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'euroStep' },
   },
   {
     id: 'basketball_jab_step_first_step_burst',
@@ -3819,7 +4057,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Prone Paddle', 'Rib Press', 'Foot Whip', 'Low Stance'],
     focusY: 0.72,
     cameraRadius: 4.5,
-    motion: { family: 'combat_sports', kind: 'sport_surf_popup', loopSec: 2.1 },
+    motion: { family: 'combat_sports', scene: 'surfPopup' },
   },
   {
     id: 'alpine_ski_mogul_lateral_hops',
@@ -3847,7 +4085,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Absorb L', 'Spring Across', 'Absorb R', 'Rebound'],
     focusY: 0.88,
     cameraRadius: 4.6,
-    motion: { family: 'combat_sports', kind: 'sport_ski_mogul', span: 1.05, loopSec: 1.8 },
+    motion: { family: 'combat_sports', scene: 'mogulHops' },
   },
   {
     id: 'alpine_ski_edge_carve_squat_shift',
@@ -3875,7 +4113,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Left Edge', 'Center Pass', 'Right Edge', 'Center Pass'],
     focusY: 0.84,
     cameraRadius: 4.5,
-    motion: { family: 'combat_sports', kind: 'sport_ski_mogul', span: 0.9, loopSec: 2.2 },
+    motion: { family: 'combat_sports', scene: 'carve' },
   },
   {
     id: 'speed_skater_low_tuck_bounds',
@@ -3959,12 +4197,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Lateral Drive', 'Edge Brake', 'Explode Back', 'Accelerate'],
     focusY: 0.88,
     cameraRadius: 4.9,
-    motion: {
-      family: 'racket_athletic_pro',
-      kind: 'athletic_505_turnaround_brake',
-      variant: 0,
-      loopSec: 2.4,
-    },
+    motion: { family: 'racket_athletic_pro', drill: 'hockeyStop' },
   },
   {
     id: 'kayak_rotational_paddle_pull',
@@ -3992,7 +4225,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Catch L', 'Torso Pull', 'Catch R', 'Torso Pull'],
     focusY: 0.94,
     cameraRadius: 4.4,
-    motion: { family: 'combat_sports', kind: 'sport_paddle_stroke', equip: 'dowel', loopSec: 1.9 },
+    motion: { family: 'combat_sports', scene: 'kayakPaddle' },
   },
   {
     id: 'kayak_banded_sprint_stroke',
@@ -4020,12 +4253,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Forward Catch', 'Explosive Pull', 'Exit Switch', 'Opposite Pull'],
     focusY: 0.94,
     cameraRadius: 4.5,
-    motion: {
-      family: 'combat_sports',
-      kind: 'sport_paddle_stroke',
-      equip: 'band_mid',
-      loopSec: 1.5,
-    },
+    motion: { family: 'combat_sports', scene: 'kayakBand' },
   },
   {
     id: 'sup_catch_to_drive_stroke',
@@ -4053,7 +4281,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Hinge Reach', 'Vertical Catch', 'Hip Drive', 'Recover'],
     focusY: 0.94,
     cameraRadius: 4.5,
-    motion: { family: 'combat_sports', kind: 'sport_paddle_stroke', equip: 'dowel', loopSec: 2.1 },
+    motion: { family: 'combat_sports', scene: 'paddleboard' },
   },
 
   // --- 4E. Track, Running & Parkour (8) ---
@@ -4112,7 +4340,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Knee Attack', 'Clear Bar', 'Snap Down', 'Stride Thru'],
     focusY: 0.96,
     cameraRadius: 4.7,
-    motion: { family: 'combat_sports', kind: 'sport_track_hurdle', loopSec: 1.8 },
+    motion: { family: 'combat_sports', scene: 'leadLeg' },
   },
   {
     id: 'track_trail_leg_hurdle_whip',
@@ -4141,7 +4369,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Approach', 'Flat Clear', 'Knee Whip', 'Front Plant'],
     focusY: 0.96,
     cameraRadius: 4.7,
-    motion: { family: 'combat_sports', kind: 'sport_track_hurdle', loopSec: 1.8 },
+    motion: { family: 'combat_sports', scene: 'trailLeg' },
   },
   {
     id: 'track_speed_bounding_drive',
@@ -4225,7 +4453,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Arm Load', 'Launch Arc', 'Forefoot Catch', 'Freeze Stick'],
     focusY: 0.94,
     cameraRadius: 4.7,
-    motion: { family: 'combat_sports', kind: 'sport_parkour_drill', span: 1.1, loopSec: 2.2 },
+    motion: { family: 'combat_sports', scene: 'precisionJump' },
   },
   {
     id: 'parkour_quadrupedal_kong_vault_prep',
@@ -4281,7 +4509,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Drop', 'Forefoot Touch', 'Quiet Sink', 'Roll Ready'],
     focusY: 0.88,
     cameraRadius: 4.5,
-    motion: { family: 'combat_sports', kind: 'sport_parkour_drill', span: 0.9, loopSec: 2.2 },
+    motion: { family: 'combat_sports', scene: 'softLanding' },
   },
 
   // =========================================================================
@@ -6666,7 +6894,18 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     phaseLabels: ['Guard', 'Punch L', 'Hip Shift', 'Punch R'],
     focusY: 0.96,
     cameraRadius: 4.3,
-    motion: { family: 'combat_sports', kind: 'combat_boxing_combo', variant: 0, loopSec: 1.6 },
+    motion: {
+      family: 'combat_sports',
+      beats: [
+        [0, 'wait'],
+        [1, 'jab'],
+        [2, 'guard'],
+        [3, 'cross'],
+        [2, 'guard'],
+        [1, 'hook'],
+        [3, 'rearHook'],
+      ],
+    },
   },
   {
     id: 'low_impact_side_tap_overhead_press',

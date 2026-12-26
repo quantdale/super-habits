@@ -962,8 +962,13 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     cameraRadius: 4.4,
     motion: {
       family: 'combat_sports',
-      kind: 'combat_roundhouse_kick',
-      loopSec: 1.75,
+      beats: [
+        [0, 'switchFeet'],
+        [1, 'bodyKick'],
+        [2, 'touch'],
+        [2, 'switchFeet'],
+        [3, 'bodyKick'],
+      ],
     },
   },
   {
@@ -1040,11 +1045,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Vertical Knee Feint', 'Late Heel Pivot', 'Over-Top Whip', 'Stance Reset'],
     focusY: 0.94,
     cameraRadius: 4.4,
-    motion: {
-      family: 'combat_sports',
-      kind: 'combat_roundhouse_kick',
-      loopSec: 1.9,
-    },
+    motion: { family: 'combat_sports', beats: [[[0, 1, 2, 3], 'brazilianKick']] },
   },
   {
     id: 'tkd_twit_huryeo_360_wheel_kick_flow',
@@ -1122,10 +1123,14 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     cameraRadius: 4.4,
     motion: {
       family: 'combat_sports',
-      kind: 'combat_boxing_pivot',
-      variant: 1,
-      span: 1.05,
-      loopSec: 2.0,
+      beats: [
+        [0, 'jab'],
+        [0, 'cross'],
+        [1, 'hook'],
+        [1, 'cross'],
+        [2, 'plantLead'],
+        [3, { pivot: 90 }],
+      ],
     },
   },
   {
@@ -1161,9 +1166,13 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     cameraRadius: 4.3,
     motion: {
       family: 'combat_sports',
-      kind: 'combat_boxing_combo',
-      variant: 1,
-      loopSec: 2.0,
+      southpaw: true,
+      beats: [
+        [0, 'jab'],
+        [1, 'cross'],
+        [2, 'hook'],
+        [3, 'cross'],
+      ],
     },
   },
   {
@@ -1199,9 +1208,13 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     cameraRadius: 4.4,
     motion: {
       family: 'combat_sports',
-      kind: 'combat_boxing_pivot',
-      variant: 1,
-      loopSec: 2.1,
+      beats: [
+        [0, 'jab'],
+        [0, 'cross'],
+        [1, 'slipRight'],
+        [2, 'cross'],
+        [3, 'hook'],
+      ],
     },
   },
   {
@@ -1236,10 +1249,13 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     cameraRadius: 4.4,
     motion: {
       family: 'combat_sports',
-      kind: 'combat_boxing_pivot',
-      variant: 0,
-      span: 1.1,
-      loopSec: 2.05,
+      beats: [
+        [0, 'stepJab'],
+        [0, 'jab'],
+        [1, 'cross'],
+        [2, 'hook'],
+        [3, { pivot: 90 }],
+      ],
     },
   },
   {
@@ -1261,7 +1277,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     tags: ['boxing', 'mma-striking', 'body-jab', 'overhand-right', 'bob-and-weave'],
     spatialMotion: 'rotational',
     description:
-      'Explosive level-changing sequence squatting down to stab a belly jab, springing up-and-over with an arcing overhand right, and continuing head momentum straight into a right-to-left under-roll.',
+      'Explosive level-changing sequence squatting down to stab a belly jab, springing up-and-over with an arcing overhand right, and continuing head momentum straight into a left-to-right under-roll.',
     formCues: [
       'Drop hips with a vertical chest on the body jab so your eyes never leave the opponent’s shoulders.',
       'Arc the overhand right over the top while taking your head off centerline toward the lead hip.',
@@ -1276,9 +1292,12 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     cameraRadius: 4.4,
     motion: {
       family: 'combat_sports',
-      kind: 'combat_boxing_pivot',
-      variant: 2,
-      loopSec: 2.0,
+      beats: [
+        [0, 'bodyJab'],
+        [1, 'overhand'],
+        [2, 'rollRight'],
+        [3, 'guard'],
+      ],
     },
   },
   {
@@ -1314,10 +1333,12 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     cameraRadius: 4.4,
     motion: {
       family: 'combat_sports',
-      kind: 'combat_boxing_pivot',
-      variant: 0,
-      span: 0.95,
-      loopSec: 1.95,
+      beats: [
+        [0, 'stepBack'],
+        [1, 'cross'],
+        [2, 'hook'],
+        [3, 'cross'],
+      ],
     },
   },
   {
@@ -1352,10 +1373,14 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     cameraRadius: 4.4,
     motion: {
       family: 'combat_sports',
-      kind: 'combat_boxing_pivot',
-      variant: 0,
-      span: 1.2,
-      loopSec: 1.85,
+      beats: [
+        [0, 'bounce'],
+        [0, 'bounce'],
+        [1, 'stepJab'],
+        [1, 'jab'],
+        [2, 'cross'],
+        [3, 'stepOut'],
+      ],
     },
   },
   {
@@ -1390,9 +1415,12 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     cameraRadius: 4.3,
     motion: {
       family: 'combat_sports',
-      kind: 'combat_boxing_combo',
-      variant: 2,
-      loopSec: 2.1,
+      beats: [
+        [0, 'bodyHook'],
+        [1, 'rearBodyHook'],
+        [2, 'hook'],
+        [3, 'cross'],
+      ],
     },
   },
   {
@@ -1427,10 +1455,13 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     cameraRadius: 4.3,
     motion: {
       family: 'combat_sports',
-      kind: 'combat_boxing_combo',
-      variant: 1,
-      equip: 'band_hands',
-      loopSec: 1.9,
+      gear: 'band',
+      beats: [
+        [0, 'jab'],
+        [1, 'cross'],
+        [2, 'hook'],
+        [3, 'cross'],
+      ],
     },
   },
   {
@@ -1465,10 +1496,14 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     cameraRadius: 4.4,
     motion: {
       family: 'combat_sports',
-      kind: 'combat_boxing_pivot',
-      variant: 0,
-      equip: 'band_hands',
-      loopSec: 2.0,
+      gear: 'band',
+      beats: [
+        [0, 'jab'],
+        [0, 'cross'],
+        [1, { pivot: 50 }],
+        [2, 'hook'],
+        [3, 'cross'],
+      ],
     },
   },
   {
@@ -1505,9 +1540,13 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     cameraRadius: 4.4,
     motion: {
       family: 'combat_sports',
-      kind: 'combat_boxing_pivot',
-      variant: 1,
-      loopSec: 1.95,
+      start: 'shell',
+      beats: [
+        [0, 'shell'],
+        [1, 'shoulderRoll'],
+        [2, 'cross'],
+        [3, 'hook'],
+      ],
     },
   },
   {
@@ -1542,10 +1581,14 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     cameraRadius: 4.4,
     motion: {
       family: 'combat_sports',
-      kind: 'combat_boxing_pivot',
-      variant: 2,
-      span: 1.1,
-      loopSec: 1.9,
+      start: 'peek',
+      beats: [
+        [0, 'peek'],
+        [1, 'peekSlipRight'],
+        [1, 'peekSlipLeft'],
+        [2, 'leadUppercut'],
+        [3, 'hook'],
+      ],
     },
   },
   {
@@ -1580,10 +1623,13 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     cameraRadius: 4.4,
     motion: {
       family: 'combat_sports',
-      kind: 'combat_boxing_pivot',
-      variant: 2,
-      span: 1.2,
-      loopSec: 2.0,
+      start: 'peek',
+      beats: [
+        [0, 'crouch'],
+        [1, 'sideShift'],
+        [2, 'bodyHook'],
+        [3, 'hook'],
+      ],
     },
   },
   {
@@ -1618,10 +1664,13 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     cameraRadius: 4.4,
     motion: {
       family: 'combat_sports',
-      kind: 'combat_boxing_pivot',
-      variant: 0,
-      span: 1.15,
-      loopSec: 1.95,
+      beats: [
+        [0, 'plantLead'],
+        [1, { pivot: 90, hook: true }],
+        [2, 'cross'],
+        [3, 'jab'],
+        [3, 'stepOut'],
+      ],
     },
   },
   {
@@ -1658,8 +1707,13 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     cameraRadius: 4.4,
     motion: {
       family: 'combat_sports',
-      kind: 'combat_roundhouse_kick',
-      loopSec: 2.0,
+      beats: [
+        [0, 'jab'],
+        [0, 'cross'],
+        [1, 'hook'],
+        [2, 'lowKick'],
+        [3, 'guard'],
+      ],
     },
   },
   {
@@ -1694,8 +1748,12 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     cameraRadius: 4.4,
     motion: {
       family: 'combat_sports',
-      kind: 'combat_roundhouse_kick',
-      loopSec: 1.95,
+      beats: [
+        [0, 'cross'],
+        [1, 'hook'],
+        [2, 'bodyKick'],
+        [3, 'guard'],
+      ],
     },
   },
   {
@@ -1731,8 +1789,12 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     cameraRadius: 4.4,
     motion: {
       family: 'combat_sports',
-      kind: 'combat_roundhouse_kick',
-      loopSec: 1.9,
+      beats: [
+        [0, 'jab'],
+        [1, 'cross'],
+        [2, 'insideKick'],
+        [3, 'guard'],
+      ],
     },
   },
   {
@@ -1767,8 +1829,12 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     cameraRadius: 4.4,
     motion: {
       family: 'combat_sports',
-      kind: 'combat_teep_kick',
-      loopSec: 2.05,
+      beats: [
+        [0, 'jab'],
+        [1, 'teepRear'],
+        [2, 'switchFeet'],
+        [3, 'bodyKick'],
+      ],
     },
   },
   {
@@ -1805,8 +1871,12 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     cameraRadius: 4.4,
     motion: {
       family: 'combat_sports',
-      kind: 'combat_check_counter',
-      loopSec: 2.0,
+      beats: [
+        [0, 'check'],
+        [1, 'cross'],
+        [2, 'hook'],
+        [3, 'lowKick'],
+      ],
     },
   },
   {
@@ -1841,8 +1911,12 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     cameraRadius: 4.4,
     motion: {
       family: 'combat_sports',
-      kind: 'combat_check_counter',
-      loopSec: 1.85,
+      beats: [
+        [0, 'wait'],
+        [1, 'check'],
+        [2, 'touchBack'],
+        [3, 'leadBodyKick'],
+      ],
     },
   },
   {
@@ -1877,8 +1951,13 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     cameraRadius: 4.4,
     motion: {
       family: 'combat_sports',
-      kind: 'combat_knee_strike',
-      loopSec: 2.05,
+      beats: [
+        [0, 'jab'],
+        [0, 'cross'],
+        [1, 'kneeRear'],
+        [2, 'stepBack'],
+        [3, 'lowKick'],
+      ],
     },
   },
   {
@@ -1914,8 +1993,13 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     cameraRadius: 4.4,
     motion: {
       family: 'combat_sports',
-      kind: 'combat_roundhouse_kick',
-      loopSec: 1.95,
+      southpaw: true,
+      beats: [
+        [0, 'jab'],
+        [1, 'cross'],
+        [2, 'openStep'],
+        [3, 'bodyKick'],
+      ],
     },
   },
   {
@@ -1951,8 +2035,14 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     cameraRadius: 4.4,
     motion: {
       family: 'combat_sports',
-      kind: 'combat_roundhouse_kick',
-      loopSec: 2.2,
+      beats: [
+        [0, 'cross'],
+        [1, 'switchFeet'],
+        [1, 'bodyKick'],
+        [2, 'switchFeet'],
+        [2, 'hook'],
+        [3, 'bodyKick'],
+      ],
     },
   },
   {
@@ -1988,8 +2078,12 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     cameraRadius: 4.4,
     motion: {
       family: 'combat_sports',
-      kind: 'combat_roundhouse_kick',
-      loopSec: 2.05,
+      beats: [
+        [0, 'scoop'],
+        [1, 'cross'],
+        [2, 'hook'],
+        [3, 'lowKick'],
+      ],
     },
   },
   {
@@ -2024,8 +2118,13 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     cameraRadius: 4.3,
     motion: {
       family: 'combat_sports',
-      kind: 'combat_elbow_strike',
-      loopSec: 2.0,
+      beats: [
+        [0, 'stepJab'],
+        [0, 'cross'],
+        [1, 'frame'],
+        [2, 'leadElbow'],
+        [3, 'kneeRear'],
+      ],
     },
   },
   {
@@ -2060,8 +2159,14 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     cameraRadius: 4.4,
     motion: {
       family: 'combat_sports',
-      kind: 'combat_knee_strike',
-      loopSec: 1.95,
+      beats: [
+        [0, 'switchFeet'],
+        [1, 'kneeRear'],
+        [2, 'switchFeet'],
+        [2, 'cross'],
+        [3, 'hook'],
+        [3, 'stepRight'],
+      ],
     },
   },
 
@@ -2333,12 +2438,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Lateral Glide', 'Catch Rhythm', 'Horizontal Sole Sweep', 'Upright Reset'],
     focusY: 0.9,
     cameraRadius: 4.4,
-    motion: {
-      family: 'combat_sports',
-      kind: 'combat_judo_entry',
-      span: 1.15,
-      loopSec: 1.8,
-    },
+    motion: { family: 'combat_sports', scene: 'okuriAshiBarai' },
   },
   {
     id: 'judo_chain_kouchi_to_ippon_seoi_nage',
@@ -2713,11 +2813,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Quad-Pod Pop', 'Wrist-to-Pocket', 'Vertical Rise', '90-Deg Cut'],
     focusY: 0.68,
     cameraRadius: 4.3,
-    motion: {
-      family: 'combat_sports',
-      kind: 'combat_technical_standup',
-      loopSec: 1.9,
-    },
+    motion: { family: 'combat_sports', scene: 'quadPod' },
   },
   {
     id: 'wrestling_mat_tripod_post_seal_hold',
@@ -2787,11 +2883,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Collar-Tricep Tie', 'Full-Body Snap', 'Heavy Shoulder Block', 'Spin Go-Behind'],
     focusY: 0.84,
     cameraRadius: 4.4,
-    motion: {
-      family: 'combat_sports',
-      kind: 'combat_penetration_step',
-      loopSec: 1.85,
-    },
+    motion: { family: 'combat_sports', scene: 'snapDown' },
   },
   {
     id: 'wrestling_chain_level_feint_snap_ankle_pick',
@@ -2823,11 +2915,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Level Feint', 'Collar Pull-Circle', 'Vertical Drop', 'Push-Scoop Finish'],
     focusY: 0.82,
     cameraRadius: 4.4,
-    motion: {
-      family: 'combat_sports',
-      kind: 'combat_penetration_step',
-      loopSec: 1.95,
-    },
+    motion: { family: 'combat_sports', scene: 'anklePick' },
   },
   {
     id: 'wrestling_chain_elbow_pass_duck_under_lift',
@@ -2859,11 +2947,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Pop Elbow Up', 'Vertical Level Drop', 'Corner Penetration', 'Hips-In Lift'],
     focusY: 0.84,
     cameraRadius: 4.4,
-    motion: {
-      family: 'combat_sports',
-      kind: 'combat_penetration_step',
-      loopSec: 1.95,
-    },
+    motion: { family: 'combat_sports', scene: 'duckUnderLift' },
   },
   {
     id: 'wrestling_chain_russian_two_on_one_go_behind',
@@ -2896,11 +2980,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Peel to 2-on-1', 'Shoulder Pressure', 'Arm-Across Shuck', 'Tight Go-Behind'],
     focusY: 0.88,
     cameraRadius: 4.4,
-    motion: {
-      family: 'combat_sports',
-      kind: 'combat_judo_entry',
-      loopSec: 1.9,
-    },
+    motion: { family: 'combat_sports', scene: 'russianGoBehind' },
   },
   {
     id: 'wrestling_chain_russian_tie_to_single_leg',
@@ -2932,11 +3012,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['2-on-1 Clamp', 'Downward Arm Yank', 'Penetration Shot', 'Single-Leg Drive'],
     focusY: 0.84,
     cameraRadius: 4.4,
-    motion: {
-      family: 'combat_sports',
-      kind: 'combat_penetration_step',
-      loopSec: 1.95,
-    },
+    motion: { family: 'combat_sports', scene: 'russianToSingle' },
   },
   {
     id: 'wrestling_chain_underhook_throw_by_knee_tap',
@@ -2970,11 +3046,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['High Underhook Jack', 'Throw-By Feint', 'Far-Knee Block', 'Diagonal Drive'],
     focusY: 0.84,
     cameraRadius: 4.4,
-    motion: {
-      family: 'combat_sports',
-      kind: 'combat_penetration_step',
-      loopSec: 1.95,
-    },
+    motion: { family: 'combat_sports', scene: 'kneeTap' },
   },
   {
     id: 'wrestling_chain_high_crotch_crackdown_double',
@@ -3008,11 +3080,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Level Change', 'Hi-C Penetration', '90-Deg Corner Swing', 'Double-Leg Drive'],
     focusY: 0.82,
     cameraRadius: 4.4,
-    motion: {
-      family: 'combat_sports',
-      kind: 'combat_penetration_step',
-      loopSec: 2.0,
-    },
+    motion: { family: 'combat_sports', scene: 'highCrotchCrackdown' },
   },
   {
     id: 'wrestling_chain_downblock_reattack_double',
@@ -3045,11 +3113,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Stance Motion', 'Leg-Back Down-Block', 'Zero-Pause Rebound', 'Re-Attack Shot'],
     focusY: 0.82,
     cameraRadius: 4.4,
-    motion: {
-      family: 'combat_sports',
-      kind: 'combat_penetration_step',
-      loopSec: 1.8,
-    },
+    motion: { family: 'combat_sports', scene: 'downBlock' },
   },
 
   // =========================================================================
@@ -3169,7 +3233,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Right Cross-Coil', 'Right Queixada', 'Left Cross-Coil', 'Left Queixada'],
     focusY: 0.95,
     cameraRadius: 4.5,
-    motion: { family: 'combat_sports', kind: 'combat_capoeira_ginga', span: 1.2, loopSec: 2.0 },
+    motion: { family: 'combat_sports', scene: 'queixadaAlternating' },
   },
   {
     id: 'capoeira_seq_esquiva_lateral_to_martelo',
@@ -3201,12 +3265,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Ginga Base', 'Esquiva-Lateral Sink', 'Explosive Rise', 'Martelo Snap'],
     focusY: 0.88,
     cameraRadius: 4.5,
-    motion: {
-      family: 'combat_sports',
-      kind: 'combat_capoeira_ginga',
-      span: 1.15,
-      loopSec: 2.0,
-    },
+    motion: { family: 'combat_sports', scene: 'esquivaMartelo' },
   },
   {
     id: 'capoeira_seq_negativa_role_to_ginga_rise',
@@ -3390,13 +3449,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Male 45-Left', 'Apex Pass', 'Female 45-Back', 'Opposite Diagonal'],
     focusY: 0.94,
     cameraRadius: 4.4,
-    motion: {
-      family: 'combat_sports',
-      kind: 'combat_boxing_pivot',
-      variant: 0,
-      span: 1.15,
-      loopSec: 1.9,
-    },
+    motion: { family: 'combat_sports', scene: 'hourglass' },
   },
   {
     id: 'kali_eskrima_hubud_lubud_trap_flow',
@@ -3429,7 +3482,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Forearm Block', 'Downward Pass', 'Live-Hand Check', 'Switch Feed'],
     focusY: 0.96,
     cameraRadius: 4.3,
-    motion: { family: 'combat_sports', kind: 'combat_elbow_strike', loopSec: 2.0 },
+    motion: { family: 'combat_sports', scene: 'hubud' },
   },
   {
     id: 'kali_eskrima_weighted_sinawali_endurance',
@@ -3537,11 +3590,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Low Sweep Squat', 'Right-Lat Absorb', '45-Deg Palm Slap', 'Seated Guard Frame'],
     focusY: 0.56,
     cameraRadius: 4.2,
-    motion: {
-      family: 'combat_sports',
-      kind: 'combat_sit_out',
-      loopSec: 2.3,
-    },
+    motion: { family: 'combat_sports', scene: 'sideBreakfall' },
   },
   {
     id: 'ukemi_recovery_ushiro_rock_to_tech_standup',
@@ -3574,11 +3623,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     phaseLabels: ['Chin-Tuck Rock', 'Post & High Frame', 'Hip-Lift Thread', 'Fighting Stance'],
     focusY: 0.68,
     cameraRadius: 4.3,
-    motion: {
-      family: 'combat_sports',
-      kind: 'combat_technical_standup',
-      loopSec: 2.3,
-    },
+    motion: { family: 'combat_sports', scene: 'rockToStandup' },
   },
   {
     id: 'ukemi_recovery_mae_mawari_kneeling_shoulder_roll',

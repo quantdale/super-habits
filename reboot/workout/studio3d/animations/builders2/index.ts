@@ -17,6 +17,7 @@ import {
   type YogaPilatesSpec,
 } from '@/reboot/workout/studio3d/animations/builders2/yogaPilatesMotion';
 import {
+  combatSportsSeconds,
   createCombatSportsEvaluator,
   type CombatSportsSpec,
 } from '@/reboot/workout/studio3d/animations/builders2/combatMartialSportsMotion';
@@ -83,7 +84,7 @@ export function defaultLoopSecondsFor2(spec: MotionBuilderSpec2): number | undef
     case 'yoga_pilates':
       return spec.isHold ? 4.4 : 3.6;
     case 'combat_sports':
-      return 2.2;
+      return combatSportsSeconds(spec);
     case 'kb_strongman_gym':
       return spec.kind === 'strongman_yoke_walk' ? 1.8 : 3.2;
     case 'rehab_primal':
