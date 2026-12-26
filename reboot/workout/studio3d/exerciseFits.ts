@@ -3196,11 +3196,6 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   heel_elevated_cossack_squat: {
     footL: [0, 0.008, 0],
   },
-  med_ball_3d_lunge_matrix: {
-    chest: [0, 0, -0.031],
-    handL: [0, 0, -0.001],
-    handR: [-0.008, 0, -0.001],
-  },
   dumbbell_transverse_rotational_lunge: {
     handR: [0, 0, 0.06],
     handL: [0, 0, -0.023],
@@ -3332,19 +3327,6 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
   },
   chair_supported_tandem_stance_squat: {
     elbowR: [-0.31, 0, 0],
-  },
-  pilates_roll_up_dowel: {
-    chest: [0, -0.06, -0.015],
-  },
-  pilates_single_leg_stretch_ball: {
-    footL: [0.03, 0, -0.053],
-    footR: [-0.03, 0, -0.06],
-    kneeL: [0.6, 0, 0],
-    kneeR: [-0.6, 0, 0],
-    elbowL: [0, -0.23, 0],
-    elbowR: [0, -0.23, 0],
-    pelvis: [0, -0.038, 0],
-    chest: [0, -0.008, 0],
   },
   pilates_side_bend_classical: {
     kneeR: [0, 0.6, 0],

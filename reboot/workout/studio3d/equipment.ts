@@ -157,6 +157,20 @@ import {
   type StallBarsProp,
   type WristCuffsProp,
 } from '@/reboot/workout/studio3d/equipmentPullMore';
+import {
+  buildBalletBarre,
+  buildFloorSliders,
+  buildMiniOverball,
+  buildPilatesRing,
+  buildSuspensionFootStraps,
+  buildYogaStrap,
+  type BalletBarreProp,
+  type FloorSlidersProp,
+  type MiniOverballProp,
+  type PilatesRingProp,
+  type SuspensionFootStrapsProp,
+  type YogaStrapProp,
+} from '@/reboot/workout/studio3d/equipmentYogaProps';
 
 /** Where the hips rest on `inclineBench`; its low and high settings turn about this point. */
 export const INCLINE_HIP = { y: 0.472, z: 0.145 } as const;
@@ -242,6 +256,12 @@ export type LazyStations = {
   hangboard: HangboardProp;
   wristCuffs: WristCuffsProp;
   clothTails: ClothTailsProp;
+  pilatesRing: PilatesRingProp;
+  floorSliders: FloorSlidersProp;
+  balletBarre: BalletBarreProp;
+  yogaStrap: YogaStrapProp;
+  miniOverball: MiniOverballProp;
+  suspensionFootStraps: SuspensionFootStrapsProp;
 };
 
 export type LazyStationKey = keyof LazyStations;
@@ -389,6 +409,12 @@ const ALL_LAZY_KEYS: readonly LazyStationKey[] = [
   'hangboard',
   'wristCuffs',
   'clothTails',
+  'pilatesRing',
+  'floorSliders',
+  'balletBarre',
+  'yogaStrap',
+  'miniOverball',
+  'suspensionFootStraps',
 ];
 
 function createLazyStation<K extends LazyStationKey>(
@@ -541,6 +567,18 @@ function createLazyStation<K extends LazyStationKey>(
       return buildWristCuffs(m) as LazyStations[K];
     case 'clothTails':
       return buildClothTails(m) as LazyStations[K];
+    case 'pilatesRing':
+      return buildPilatesRing(m) as LazyStations[K];
+    case 'floorSliders':
+      return buildFloorSliders(m) as LazyStations[K];
+    case 'balletBarre':
+      return buildBalletBarre(m) as LazyStations[K];
+    case 'yogaStrap':
+      return buildYogaStrap(m) as LazyStations[K];
+    case 'miniOverball':
+      return buildMiniOverball(m) as LazyStations[K];
+    case 'suspensionFootStraps':
+      return buildSuspensionFootStraps(m) as LazyStations[K];
   }
 }
 
@@ -2492,6 +2530,32 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
         hurdle.position.set(0, 0, 0);
         hurdle.rotation.set(0, 0, 0);
       }
+    }
+    if (lazyCache.pilatesRing) {
+      lazyCache.pilatesRing.ring.scale.set(1, 1, 1);
+      lazyCache.pilatesRing.root.quaternion.identity();
+    }
+    if (lazyCache.floorSliders) {
+      lazyCache.floorSliders.discL.visible = true;
+      lazyCache.floorSliders.discR.visible = true;
+      lazyCache.floorSliders.discL.position.set(0, 0, 0);
+      lazyCache.floorSliders.discR.position.set(0, 0, 0);
+    }
+    if (lazyCache.yogaStrap) {
+      for (const seg of lazyCache.yogaStrap.segments) {
+        seg.visible = false;
+        seg.position.set(0, 0, 0);
+        seg.rotation.set(0, 0, 0);
+        seg.scale.set(1, 1, 1);
+      }
+    }
+    if (lazyCache.suspensionFootStraps) {
+      lazyCache.suspensionFootStraps.strapL.visible = false;
+      lazyCache.suspensionFootStraps.strapR.visible = false;
+      lazyCache.suspensionFootStraps.cradleL.visible = true;
+      lazyCache.suspensionFootStraps.cradleR.visible = true;
+      lazyCache.suspensionFootStraps.cradleL.position.set(0, 0, 0);
+      lazyCache.suspensionFootStraps.cradleR.position.set(0, 0, 0);
     }
   };
   hideAll();
