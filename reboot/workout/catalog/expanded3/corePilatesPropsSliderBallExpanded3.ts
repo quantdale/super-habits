@@ -36,7 +36,13 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     phaseLabels: ['Clamp Ankles', 'Curl & Extend', 'Inhale 5 Beats', 'Exhale 5 Beats'],
     focusY: 0.36,
     cameraRadius: 3.2,
-    motion: { family: 'yoga_pilates', kind: 'pilates_hundred', rom: 1 },
+    motion: {
+      family: 'yoga_pilates',
+      kind: 'pilates_hundred',
+      rom: 1,
+      prop: 'magic_circle_ankles',
+      subStyle: 'hundred_45',
+    },
   },
   {
     id: 'pilates_magic_circle_hundred_hand_pulse',
@@ -69,7 +75,12 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     phaseLabels: ['Set Tabletop', 'Curl Upper Back', '5 Squeeze Inhale', '5 Squeeze Exhale'],
     focusY: 0.36,
     cameraRadius: 3.1,
-    motion: { family: 'yoga_pilates', kind: 'pilates_hundred', rom: 1.05 },
+    motion: {
+      family: 'yoga_pilates',
+      kind: 'pilates_hundred',
+      rom: 1.05,
+      prop: 'magic_circle_hands',
+    },
   },
   {
     id: 'pilates_magic_circle_roll_up_hand_squeeze',
@@ -102,7 +113,7 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     phaseLabels: ['Float Ring Up', 'Peel Spine Up', 'Hollow C-Curve', 'Articulate Down'],
     focusY: 0.36,
     cameraRadius: 3.2,
-    motion: { family: 'yoga_pilates', kind: 'pilates_roll_up', rom: 1 },
+    motion: { family: 'yoga_pilates', kind: 'pilates_roll_up', rom: 1, prop: 'magic_circle_hands' },
   },
   {
     id: 'pilates_magic_circle_half_roll_back_press',
@@ -166,7 +177,7 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     phaseLabels: ['Prepare Supine', 'Peel to Teaser', 'Reach Ring Parallel', 'Articulate Down'],
     focusY: 0.44,
     cameraRadius: 3.2,
-    motion: { family: 'yoga_pilates', kind: 'pilates_teaser', rom: 1 },
+    motion: { family: 'yoga_pilates', kind: 'pilates_teaser', rom: 1, prop: 'magic_circle_hands' },
   },
   {
     id: 'pilates_magic_circle_crisscross_halo_press',
@@ -200,7 +211,12 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     phaseLabels: ['Curl & Squeeze', 'Rotate to Left', 'Pass Center High', 'Rotate to Right'],
     focusY: 0.36,
     cameraRadius: 3.1,
-    motion: { family: 'yoga_pilates', kind: 'pilates_crisscross', rom: 1 },
+    motion: {
+      family: 'yoga_pilates',
+      kind: 'pilates_crisscross',
+      rom: 1,
+      prop: 'magic_circle_hands',
+    },
   },
   {
     id: 'pilates_magic_circle_double_leg_stretch_ankle',
@@ -234,7 +250,13 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     phaseLabels: ['Clamp Ankles In', 'Shoot 45° Long', 'Sweep Arms Wide', 'Tuck & Hollow'],
     focusY: 0.36,
     cameraRadius: 3.2,
-    motion: { family: 'yoga_pilates', kind: 'pilates_leg_stretch', rom: 0.92 },
+    motion: {
+      family: 'yoga_pilates',
+      kind: 'pilates_leg_stretch',
+      rom: 0.92,
+      subStyle: 'double_leg_stretch',
+      prop: 'magic_circle_ankles',
+    },
   },
   {
     id: 'pilates_magic_circle_supine_tabletop_thigh_pulse',
@@ -369,7 +391,12 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     phaseLabels: ['Center Sacrum', 'Exhale Float Left', 'Tap Quietly', 'Exhale Float Right'],
     focusY: 0.3,
     cameraRadius: 3.1,
-    motion: { family: 'pilates_suspension', kind: 'pilates_roller_supine_march', variant: 0 },
+    motion: {
+      family: 'pilates_suspension',
+      kind: 'pilates_roller_supine_march',
+      variant: 0,
+      prop: 'mini_overball',
+    },
   },
   {
     id: 'pilates_overball_midback_thoracic_ab_curl',
@@ -442,6 +469,7 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
       kind: 'pilates_ring_thigh_squeeze',
       variant: 0,
       rom: 0.9,
+      prop: 'mini_overball',
     },
   },
   {
@@ -481,7 +509,7 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     ],
     focusY: 0.44,
     cameraRadius: 3.2,
-    motion: { family: 'yoga_pilates', kind: 'pilates_teaser', rom: 1 },
+    motion: { family: 'yoga_pilates', kind: 'pilates_teaser', rom: 1, prop: 'overball_ankles' },
   },
   {
     id: 'pilates_overball_lumbar_wedge_oblique_twist',
@@ -515,7 +543,12 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     phaseLabels: ['Lean Into Scoop', 'Rotate Left Ribs', 'Center Scoop', 'Rotate Right Ribs'],
     focusY: 0.38,
     cameraRadius: 3.1,
-    motion: { family: 'yoga_pilates', kind: 'pilates_saw_twist', rom: 0.8 },
+    motion: {
+      family: 'yoga_pilates',
+      kind: 'pilates_saw_twist',
+      rom: 0.8,
+      prop: 'overball_lumbar',
+    },
   },
   {
     id: 'reformer_band_hundred_with_arm_straps',
@@ -1074,7 +1107,12 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     ],
     focusY: 0.3,
     cameraRadius: 3.1,
-    motion: { family: 'pilates_suspension', kind: 'pilates_roller_supine_march', variant: 0 },
+    motion: {
+      family: 'pilates_suspension',
+      kind: 'pilates_roller_supine_march',
+      variant: 0,
+      prop: 'foam_roller_long',
+    },
   },
   {
     id: 'pilates_roller_longitudinal_floating_arms_march',
@@ -1108,7 +1146,12 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     phaseLabels: ['Reach Arms Up', 'Unweight Left Foot', 'Hold Clean 90/90', 'Switch Right Foot'],
     focusY: 0.34,
     cameraRadius: 3.1,
-    motion: { family: 'pilates_suspension', kind: 'pilates_roller_supine_march', variant: 1 },
+    motion: {
+      family: 'pilates_suspension',
+      kind: 'pilates_roller_supine_march',
+      variant: 1,
+      prop: 'foam_roller_long',
+    },
   },
   {
     id: 'pilates_roller_longitudinal_alternating_toe_tap',
@@ -1146,6 +1189,7 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
       kind: 'pilates_roller_supine_march',
       variant: 1,
       rom: 0.95,
+      prop: 'foam_roller_long',
     },
   },
   {
@@ -1220,6 +1264,7 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
       kind: 'pilates_roller_supine_march',
       variant: 1,
       rom: 0.75,
+      prop: 'foam_roller_long',
     },
   },
   {
@@ -1292,7 +1337,7 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     phaseLabels: ['Center on Roller', 'Curl & Zip Legs', 'Pump 5 Inhale', 'Pump 5 Exhale'],
     focusY: 0.36,
     cameraRadius: 3.2,
-    motion: { family: 'yoga_pilates', kind: 'pilates_hundred', rom: 0.85 },
+    motion: { family: 'yoga_pilates', kind: 'pilates_hundred', rom: 0.85, prop: 'roller_long' },
   },
   {
     id: 'pilates_roller_transverse_sacral_leg_lower',
@@ -1331,6 +1376,7 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
       kind: 'pilates_reformer_footwork',
       variant: 0,
       rom: 0.85,
+      prop: 'foam_roller_trans',
     },
   },
   {
@@ -1370,6 +1416,7 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
       kind: 'pilates_reformer_footwork',
       variant: 1,
       rom: 0.85,
+      prop: 'foam_roller_trans',
     },
   },
   {
@@ -1404,7 +1451,12 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     phaseLabels: ['Split Sagittal', 'Sweep Wide Arc', 'Cross Opposite', 'Rejoin Vertical'],
     focusY: 0.38,
     cameraRadius: 3.2,
-    motion: { family: 'yoga_pilates', kind: 'pilates_leg_circles', rom: 0.95 },
+    motion: {
+      family: 'yoga_pilates',
+      kind: 'pilates_leg_circles',
+      rom: 0.95,
+      prop: 'roller_sacrum',
+    },
   },
   {
     id: 'pilates_spine_arc_barrel_supported_ab_curl',
@@ -1583,7 +1635,7 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     phaseLabels: ['Set Sacrum Well', 'Peel Off Barrel', 'Hold V-Teaser', 'Melt Onto Slope'],
     focusY: 0.44,
     cameraRadius: 3.2,
-    motion: { family: 'yoga_pilates', kind: 'pilates_teaser', rom: 0.95 },
+    motion: { family: 'yoga_pilates', kind: 'pilates_teaser', rom: 0.95, prop: 'roller_sacrum' },
   },
   {
     id: 'pilates_spine_arc_barrel_leg_scissors',
@@ -1617,7 +1669,13 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     phaseLabels: ['Perch Sacrum Apex', 'Scissor Left Low', 'Switch Vertical', 'Scissor Right Low'],
     focusY: 0.38,
     cameraRadius: 3.2,
-    motion: { family: 'yoga_pilates', kind: 'pilates_leg_stretch', rom: 1 },
+    motion: {
+      family: 'yoga_pilates',
+      kind: 'pilates_leg_stretch',
+      rom: 1,
+      subStyle: 'scissors',
+      prop: 'roller_sacrum',
+    },
   },
   {
     id: 'pilates_spine_arc_barrel_side_sit_up',
@@ -1652,7 +1710,7 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     phaseLabels: ['Stack Side Hip', 'Drape Over Barrel', 'Lift Long Diagonal', 'Control Return'],
     focusY: 0.42,
     cameraRadius: 3.1,
-    motion: { family: 'yoga_pilates', kind: 'pilates_mermaid', rom: 1.05 },
+    motion: { family: 'yoga_pilates', kind: 'pilates_mermaid', rom: 1.05, prop: 'roller_side' },
   },
   {
     id: 'pilates_spine_arc_barrel_prone_swimming',
@@ -1686,7 +1744,7 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     phaseLabels: ['Balance Pelvis Apex', 'Hover Long Line', 'Flutter 5 Inhale', 'Flutter 5 Exhale'],
     focusY: 0.3,
     cameraRadius: 3.2,
-    motion: { family: 'yoga_pilates', kind: 'pilates_swimming', rom: 0.9 },
+    motion: { family: 'yoga_pilates', kind: 'pilates_swimming', rom: 0.9, prop: 'roller_prone' },
   },
   {
     id: 'pilates_spine_arc_barrel_roll_up_from_arch',
@@ -1720,7 +1778,7 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     phaseLabels: ['Open Over Barrel', 'Nod & Peel Spine', 'Hollow Forward C', 'Unroll Over Apex'],
     focusY: 0.36,
     cameraRadius: 3.2,
-    motion: { family: 'yoga_pilates', kind: 'pilates_roll_up', rom: 1.05 },
+    motion: { family: 'yoga_pilates', kind: 'pilates_roll_up', rom: 1.05, prop: 'roller_sacrum' },
   },
 
   // =========================================================================
@@ -2245,7 +2303,13 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     phaseLabels: ['Set Pad Side Plank', 'Lower Hip Hover', 'Drive Oblique Arch', 'Stabilize Top'],
     focusY: 0.44,
     cameraRadius: 3.2,
-    motion: { family: 'pilates_suspension', kind: 'trx_side_plank_dip', variant: 1, rom: 0.9 },
+    motion: {
+      family: 'pilates_suspension',
+      kind: 'trx_side_plank_dip',
+      variant: 1,
+      rom: 0.9,
+      prop: 'balance_pad',
+    },
   },
   {
     id: 'balance_pad_quadruped_bird_dog_reach',
@@ -2383,7 +2447,7 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     phaseLabels: ['Center Sit-Bones', 'Float Shins Up', 'Lift Proud Sternum', 'Hold Pad Still'],
     focusY: 0.44,
     cameraRadius: 3.1,
-    motion: { family: 'yoga_pilates', kind: 'pilates_teaser', isHold: true },
+    motion: { family: 'yoga_pilates', kind: 'pilates_teaser', isHold: true, prop: 'balance_pad' },
   },
   {
     id: 'balance_pad_seated_oblique_torso_twist',
@@ -2417,7 +2481,7 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     phaseLabels: ['Set Pad Hinge', 'Rotate Left Ribs', 'Center Even Sink', 'Rotate Right Ribs'],
     focusY: 0.42,
     cameraRadius: 3.1,
-    motion: { family: 'yoga_pilates', kind: 'pilates_saw_twist', rom: 0.85 },
+    motion: { family: 'yoga_pilates', kind: 'pilates_saw_twist', rom: 0.85, prop: 'balance_pad' },
   },
   {
     id: 'balance_pad_half_kneeling_band_pallof',
@@ -2560,7 +2624,13 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     phaseLabels: ['Hover Free Foot', 'Glide Single Disc', 'Hold Square Hips', 'Pull Back Center'],
     focusY: 0.36,
     cameraRadius: 3.3,
-    motion: { family: 'pilates_suspension', kind: 'slider_body_saw', variant: 0, rom: 0.9 },
+    motion: {
+      family: 'pilates_suspension',
+      kind: 'slider_body_saw',
+      variant: 0,
+      rom: 0.9,
+      subStyle: 'single_leg_saw',
+    },
   },
   {
     id: 'floor_slider_high_plank_hand_glide_saw',
@@ -2594,7 +2664,13 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     phaseLabels: ['Anchor Feet Firm', 'Glide Palms Out', 'Hold Hollow Line', 'Drag Discs Under'],
     focusY: 0.38,
     cameraRadius: 3.3,
-    motion: { family: 'pilates_suspension', kind: 'slider_body_saw', variant: 0, rom: 0.85 },
+    motion: {
+      family: 'pilates_suspension',
+      kind: 'slider_body_saw',
+      variant: 0,
+      rom: 0.85,
+      subStyle: 'hand_glide_saw',
+    },
   },
   {
     id: 'floor_slider_alternating_hand_reach_plank',
@@ -2667,7 +2743,13 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     phaseLabels: ['Tuck Kneeling Hip', 'Glide Dual Discs', 'Pause Hollow Line', 'Sweep Discs Back'],
     focusY: 0.38,
     cameraRadius: 3.3,
-    motion: { family: 'pilates_suspension', kind: 'slider_body_saw', variant: 0, rom: 0.95 },
+    motion: {
+      family: 'pilates_suspension',
+      kind: 'slider_body_saw',
+      variant: 0,
+      rom: 0.95,
+      subStyle: 'kneeling_fallout',
+    },
   },
   {
     id: 'floor_slider_tempo_mountain_climber',
@@ -2837,7 +2919,13 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     ],
     focusY: 0.44,
     cameraRadius: 3.2,
-    motion: { family: 'pilates_suspension', kind: 'trx_atomic_pike', variant: 0, rom: 0.85 },
+    motion: {
+      family: 'pilates_suspension',
+      kind: 'trx_atomic_pike',
+      variant: 0,
+      rom: 0.85,
+      prop: 'floor_sliders',
+    },
   },
   {
     id: 'floor_slider_straight_leg_plank_pike',
@@ -2870,7 +2958,13 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     phaseLabels: ['Lock Hollow Plank', 'Drag Toes to Pike', 'Hold High Fold', '3s Glide to Plank'],
     focusY: 0.48,
     cameraRadius: 3.3,
-    motion: { family: 'pilates_suspension', kind: 'trx_atomic_pike', variant: 0, rom: 1.05 },
+    motion: {
+      family: 'pilates_suspension',
+      kind: 'trx_atomic_pike',
+      variant: 0,
+      rom: 1.05,
+      prop: 'floor_sliders',
+    },
   },
   {
     id: 'floor_slider_pike_to_pushup_atomic_combo',
@@ -2903,7 +2997,13 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     phaseLabels: ['Strict Disc Push-Up', 'Press to Lockout', 'Scoop Into Pike', 'Glide to Plank'],
     focusY: 0.46,
     cameraRadius: 3.3,
-    motion: { family: 'pilates_suspension', kind: 'trx_atomic_pike', variant: 1, rom: 0.95 },
+    motion: {
+      family: 'pilates_suspension',
+      kind: 'trx_atomic_pike',
+      variant: 1,
+      rom: 0.95,
+      prop: 'floor_sliders',
+    },
   },
   {
     id: 'floor_slider_side_plank_bottom_knee_glide',
@@ -2938,7 +3038,13 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     phaseLabels: ['Anchor Top Foot', 'Shoot Bottom Disc', 'Hold High Hip', 'Glide Back Under'],
     focusY: 0.44,
     cameraRadius: 3.2,
-    motion: { family: 'pilates_suspension', kind: 'trx_side_plank_dip', variant: 1, rom: 0.9 },
+    motion: {
+      family: 'pilates_suspension',
+      kind: 'trx_side_plank_dip',
+      variant: 1,
+      rom: 0.9,
+      prop: 'floor_sliders',
+    },
   },
   {
     id: 'floor_slider_reverse_plank_heel_tuck',
@@ -2988,6 +3094,7 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
       kind: 'trx_hamstring_runner',
       variant: 1,
       rom: 0.85,
+      prop: 'floor_sliders',
     },
   },
   {
@@ -3889,6 +3996,7 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
       kind: 'pilates_ring_thigh_squeeze',
       variant: 0,
       rom: 0.9,
+      prop: 'none',
     },
   },
   {
@@ -4119,7 +4227,14 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     ],
     focusY: 0.4,
     cameraRadius: 3.1,
-    motion: { family: 'pilates_suspension', kind: 'trx_side_plank_dip', variant: 0, rom: 0.75 },
+    motion: {
+      family: 'pilates_suspension',
+      kind: 'trx_side_plank_dip',
+      variant: 0,
+      rom: 0.75,
+      prop: 'none',
+      subStyle: 'knee_side_bridge',
+    },
   },
   {
     id: 'postpartum_staggered_foot_exhale_side_plank',

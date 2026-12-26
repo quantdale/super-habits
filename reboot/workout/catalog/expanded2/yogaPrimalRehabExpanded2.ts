@@ -239,7 +239,14 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
     breathingCue: 'Inhale to broaden the collarbones; exhale to fold inside the front leg.',
     commonMistake: 'Letting the front hip flare sideways and collapsing the back arch.',
     phaseLabels: ['Clasp Behind Back', 'Bow Inside Thigh', 'Lift Knuckles', 'Press Up to Rise'],
-    motion: { family: 'yoga_pilates', kind: 'yoga_side_angle', isHold: true, rom: 1, variant: 1 },
+    motion: {
+      family: 'yoga_pilates',
+      kind: 'yoga_side_angle',
+      isHold: true,
+      rom: 1,
+      variant: 1,
+      subStyle: 'humble_warrior',
+    },
   },
   {
     id: 'yoga_warrior_2_virabhadrasana',
@@ -384,7 +391,14 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       'Elevate Rear Leg',
       'Hold Level Balance',
     ],
-    motion: { family: 'yoga_pilates', kind: 'yoga_warrior_3', isHold: true, rom: 0.92, variant: 1 },
+    motion: {
+      family: 'yoga_pilates',
+      kind: 'yoga_warrior_3',
+      isHold: true,
+      rom: 0.92,
+      variant: 1,
+      subStyle: 'airplane',
+    },
   },
   {
     id: 'yoga_extended_side_angle',
@@ -779,6 +793,7 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       isHold: false,
       rom: 0.95,
       variant: 0,
+      subStyle: 'open_twist',
     },
   },
   {
@@ -816,6 +831,7 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       isHold: true,
       rom: 0.95,
       variant: 1,
+      subStyle: 'revolved_lunge',
     },
   },
   {
@@ -1079,7 +1095,7 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
     secondaryMuscles: ['calves', 'shoulders', 'adductors'],
     difficulty: 'Intermediate',
     tempo: 'Hold 20-35s',
-    isHold: true,
+    isHold: false,
     unilateral: true,
     tags: ['yoga', 'asana', 'balance', 'side bend', 'proprioception'],
     description:
@@ -1098,7 +1114,14 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       'Arc Top Arm Over',
       'Hold Swaying Balance',
     ],
-    motion: { family: 'yoga_pilates', kind: 'yoga_tree', isHold: false, rom: 1, variant: 0 },
+    motion: {
+      family: 'yoga_pilates',
+      kind: 'yoga_tree',
+      isHold: false,
+      rom: 1,
+      variant: 0,
+      subStyle: 'swaying',
+    },
   },
   {
     id: 'yoga_eagle_pose_garudasana',
@@ -1162,7 +1185,14 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       'Lower Elbows to Knee',
       'Hold Compact Balance',
     ],
-    motion: { family: 'yoga_pilates', kind: 'yoga_eagle', isHold: false, rom: 1, variant: 1 },
+    motion: {
+      family: 'yoga_pilates',
+      kind: 'yoga_eagle',
+      isHold: true,
+      rom: 1,
+      variant: 1,
+      subStyle: 'sleeping_eagle',
+    },
   },
   {
     id: 'yoga_dancer_pose_natarajasana',
@@ -1621,7 +1651,14 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       'Extend Arms Forward',
       'Hold Tall Chest',
     ],
-    motion: { family: 'yoga_pilates', kind: 'yoga_boat', isHold: true, rom: 0.78, variant: 0 },
+    motion: {
+      family: 'yoga_pilates',
+      kind: 'yoga_boat',
+      isHold: true,
+      rom: 0.78,
+      variant: 0,
+      subStyle: 'bent_boat',
+    },
   },
   {
     id: 'yoga_full_boat_paripurna_navasana',
@@ -1678,7 +1715,14 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
     breathingCue: 'Take short, controlled lateral rib breaths while holding abdominal tension.',
     commonMistake: 'Allowing the lower back to arch off the mat when extending the legs.',
     phaseLabels: ['Press Lumbar Flat', 'Hover Heels', 'Lift Shoulder Blades', 'Hold Low Boat'],
-    motion: { family: 'yoga_pilates', kind: 'yoga_boat', isHold: true, rom: 0.55, variant: 1 },
+    motion: {
+      family: 'yoga_pilates',
+      kind: 'yoga_boat',
+      isHold: true,
+      rom: 0.55,
+      variant: 1,
+      subStyle: 'low_boat',
+    },
   },
   {
     id: 'yoga_high_to_low_boat_flow',
@@ -1703,7 +1747,14 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
     breathingCue: 'Exhale slowly to lower into Low Boat; inhale cleanly to rise into High Boat.',
     commonMistake: 'Using jerky leg momentum to fling back up instead of controlled core flexion.',
     phaseLabels: ['Start High Boat', 'Lower to Hover', 'Pause Low Boat', 'Rise to V-Sit'],
-    motion: { family: 'yoga_pilates', kind: 'yoga_boat', isHold: false, rom: 1, variant: 0 },
+    motion: {
+      family: 'yoga_pilates',
+      kind: 'yoga_boat',
+      isHold: false,
+      rom: 1,
+      variant: 0,
+      subStyle: 'high_low_boat',
+    },
   },
   {
     id: 'yoga_bridge_pose_setu_bandha',
@@ -1770,9 +1821,10 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
     motion: {
       family: 'yoga_pilates',
       kind: 'pilates_bridge_march',
-      isHold: false,
+      isHold: true,
       rom: 1,
       variant: 0,
+      subStyle: 'bridge_kick',
     },
   },
   {
@@ -1837,7 +1889,14 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
     breathingCue: 'Breathe smoothly into the side ribs; never hold your breath at peak extension.',
     commonMistake: 'Turning toes wide outward and compressing the sacrum.',
     phaseLabels: ['Set Hands & Feet', 'Press to Crown', 'Extend Arms Full', 'Tuck Chin & Lower'],
-    motion: { family: 'yoga_pilates', kind: 'yoga_wheel_bridge', isHold: true, rom: 1, variant: 1 },
+    motion: {
+      family: 'yoga_pilates',
+      kind: 'yoga_wheel_bridge',
+      isHold: true,
+      rom: 1,
+      variant: 1,
+      subStyle: 'wheel_full',
+    },
   },
   {
     id: 'yoga_one_legged_wheel_eka_pada',
@@ -1872,9 +1931,10 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
     motion: {
       family: 'yoga_pilates',
       kind: 'yoga_wheel_bridge',
-      isHold: false,
+      isHold: true,
       rom: 1,
       variant: 1,
+      subStyle: 'wheel_one_leg',
     },
   },
   {
@@ -1902,7 +1962,14 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
     breathingCue: 'Inhale to lift the breastbone higher; exhale to settle into the gentle arch.',
     commonMistake: 'Sitting the hips backward toward the heels instead of keeping thighs vertical.',
     phaseLabels: ['Kneel Tall', 'Press Hips Forward', 'Reach One Heel', 'Sweep Opposite Arm'],
-    motion: { family: 'yoga_pilates', kind: 'yoga_camel', isHold: true, rom: 0.85, variant: 0 },
+    motion: {
+      family: 'yoga_pilates',
+      kind: 'yoga_camel',
+      isHold: true,
+      rom: 0.85,
+      variant: 0,
+      subStyle: 'half_camel',
+    },
   },
   {
     id: 'yoga_full_camel_ustrasana',
@@ -1961,7 +2028,14 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
     breathingCue: 'Inhale to broaden the lifted shoulder; exhale to soften the glute and hip.',
     commonMistake: 'Rolling off the opposite hip bone to grab the foot.',
     phaseLabels: ['Prop Opposite Arm', 'Grip Rear Ankle', 'Kick Into Palm', 'Hold Open Bow'],
-    motion: { family: 'yoga_pilates', kind: 'yoga_bow', isHold: true, rom: 0.78, variant: 0 },
+    motion: {
+      family: 'yoga_pilates',
+      kind: 'yoga_bow',
+      isHold: true,
+      rom: 0.78,
+      variant: 0,
+      subStyle: 'half_bow',
+    },
   },
   {
     id: 'yoga_full_bow_dhanurasana',
@@ -2148,6 +2222,7 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       isHold: true,
       rom: 0.9,
       variant: 1,
+      subStyle: 'seal',
     },
   },
   {
@@ -2180,7 +2255,14 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       'Broaden Collarbones',
       'Hold Active Arch',
     ],
-    motion: { family: 'yoga_pilates', kind: 'yoga_updog_sphinx', isHold: true, rom: 1, variant: 1 },
+    motion: {
+      family: 'yoga_pilates',
+      kind: 'yoga_updog_sphinx',
+      isHold: true,
+      rom: 1,
+      variant: 1,
+      subStyle: 'updog',
+    },
   },
   {
     id: 'yoga_gate_pose_parighasana',
@@ -2272,6 +2354,7 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       isHold: true,
       rom: 0.7,
       variant: 0,
+      subStyle: 'staff',
     },
   },
   {
@@ -2400,7 +2483,14 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
     breathingCue: 'Breathe steadily into the outer hips and open upper chest.',
     commonMistake: 'Leaning onto one hip bone and forcing the head forward into the top forearm.',
     phaseLabels: ['Stack Knees Evenly', 'Anchor Sit-Bones', 'Bind Behind Back', 'Hold Upright'],
-    motion: { family: 'yoga_pilates', kind: 'yoga_seated_asana', isHold: true, rom: 1, variant: 1 },
+    motion: {
+      family: 'yoga_pilates',
+      kind: 'yoga_seated_asana',
+      isHold: true,
+      rom: 1,
+      variant: 1,
+      subStyle: 'cow_face',
+    },
   },
   {
     id: 'yoga_half_lord_of_fishes',
@@ -2583,6 +2673,7 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       isHold: true,
       rom: 0.8,
       variant: 0,
+      subStyle: 'hero',
     },
   },
   {
@@ -2797,6 +2888,7 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       isHold: true,
       rom: 0.9,
       variant: 1,
+      subStyle: 'ear_pressure',
     },
   },
   {
@@ -5468,6 +5560,7 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       isHold: true,
       rom: 0.78,
       variant: 0,
+      subStyle: 'hero',
     },
   },
   {

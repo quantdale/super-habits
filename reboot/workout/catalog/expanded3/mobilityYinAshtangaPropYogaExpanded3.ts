@@ -538,6 +538,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       kind: 'yoga_janu_sirsasana',
       isHold: true,
       rom: 0.32,
+      subStyle: 'half_saddle',
     },
   },
   {
@@ -622,6 +623,8 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       isHold: true,
       useYogaBlock: true,
       rom: 0.72,
+      subStyle: 'saddle_recline',
+      prop: 'block_thoracic',
     },
   },
   {
@@ -663,6 +666,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       isHold: true,
       variant: 1,
       rom: 0.88,
+      prop: 'none',
     },
   },
   {
@@ -705,6 +709,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       kind: 'yoga_camel',
       isHold: true,
       rom: 0.35,
+      subStyle: 'seiza_lean',
     },
   },
 
@@ -821,7 +826,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     motion: {
       family: 'yoga_pilates',
       kind: 'pilates_mermaid',
-      isHold: false,
+      isHold: true,
       rom: 0.65,
     },
   },
@@ -1064,6 +1069,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       isHold: true,
       useYogaBlock: true,
       rom: 0.85,
+      prop: 'block_forehead',
     },
   },
   {
@@ -1231,7 +1237,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     motion: {
       family: 'yoga_pilates',
       kind: 'pilates_mermaid',
-      isHold: false,
+      isHold: true,
       rom: 0.72,
     },
   },
@@ -1480,6 +1486,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       isHold: true,
       variant: 0,
       rom: 0.65,
+      subStyle: 'bananasana',
     },
   },
   {
@@ -1523,6 +1530,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       isHold: true,
       variant: 0,
       rom: 0.85,
+      subStyle: 'bananasana',
     },
   },
   {
@@ -1682,6 +1690,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       kind: 'yoga_wide_fold',
       isHold: true,
       rom: 0.75,
+      subStyle: 'ragdoll',
     },
   },
   {
@@ -2073,7 +2082,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Distinctly Yin interpretation of Sphinx sliding elbows slightly ahead of shoulders and turning glutes 100-percent off to restore natural lordotic curve with mild compression.',
     formCues: [
       'Slide elbows an inch forward of the shoulders so upper-body weight rests on bone structure rather than muscle.',
-      'Release all gluteal and hamstring clenching so a dull, therapeutic warmth settles across the sacrum.',
+      'Release gluteal and hamstring clenching so a gentle, relaxed extension settles across the lower back.',
       'Allow the shoulders to settle comfortably or rest chin in cupped palms if neck extensors tire.',
     ],
     breathingCue:
@@ -2300,6 +2309,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       kind: 'yoga_side_angle',
       isHold: true,
       rom: 1,
+      subStyle: 'revolved_lunge',
     },
   },
   {
@@ -2382,6 +2392,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       kind: 'yoga_wide_fold',
       isHold: true,
       rom: 0.92,
+      subStyle: 'hands_waist',
     },
   },
   {
@@ -2423,6 +2434,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       kind: 'yoga_wide_fold',
       isHold: true,
       rom: 0.98,
+      subStyle: 'hands_behind',
     },
   },
   {
@@ -2550,6 +2562,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       isHold: true,
       variant: 0,
       rom: 0.95,
+      subStyle: 'big_toe_front',
     },
   },
   {
@@ -2592,6 +2605,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       isHold: true,
       variant: 1,
       rom: 0.95,
+      subStyle: 'big_toe_side',
     },
   },
   {
@@ -2678,6 +2692,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       kind: 'yoga_eagle',
       isHold: true,
       rom: 0.95,
+      subStyle: 'half_lotus_fold',
     },
   },
   {
@@ -3336,6 +3351,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       kind: 'yoga_crow',
       isHold: true,
       rom: 0.75,
+      subStyle: 'lolasana',
     },
   },
 
@@ -3535,6 +3551,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       kind: 'yoga_crow',
       isHold: true,
       rom: 0.72,
+      subStyle: 'lolasana',
     },
   },
   {
@@ -3695,6 +3712,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       kind: 'yoga_boat',
       isHold: true,
       rom: 0.95,
+      subStyle: 'straddle_boat',
     },
   },
   {
@@ -3734,7 +3752,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     motion: {
       family: 'yoga_pilates',
       kind: 'pilates_saw_twist',
-      isHold: false,
+      isHold: true,
       rom: 0.85,
     },
   },
@@ -3778,6 +3796,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       isHold: true,
       variant: 1,
       rom: 0.9,
+      subStyle: 'wide_plow',
     },
   },
   {
@@ -3867,6 +3886,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       isHold: true,
       variant: 1,
       rom: 0.92,
+      subStyle: 'supta_b',
     },
   },
   {
@@ -3947,6 +3967,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       kind: 'yoga_boat',
       isHold: true,
       rom: 0.9,
+      subStyle: 'pike_boat',
     },
   },
   {
@@ -3987,6 +4008,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       kind: 'yoga_boat',
       isHold: true,
       rom: 1,
+      subStyle: 'pike_boat',
     },
   },
   {
@@ -4154,6 +4176,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       kind: 'yoga_crow',
       isHold: true,
       rom: 0.68,
+      subStyle: 'lolasana',
     },
   },
 
@@ -4241,6 +4264,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       kind: 'yoga_boat',
       isHold: true,
       rom: 0.88,
+      subStyle: 'heron',
     },
   },
   {
@@ -4282,6 +4306,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       kind: 'yoga_locust',
       isHold: true,
       rom: 0.95,
+      subStyle: 'chaturanga_locust',
     },
   },
   {
@@ -4319,6 +4344,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       kind: 'yoga_bow',
       isHold: true,
       rom: 0.92,
+      subStyle: 'frog_press',
     },
   },
   {
@@ -4433,7 +4459,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     motion: {
       family: 'yoga_pilates',
       kind: 'yoga_camel',
-      isHold: true,
+      isHold: false,
       rom: 0.92,
     },
   },
@@ -4477,6 +4503,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       kind: 'yoga_camel',
       isHold: true,
       rom: 1,
+      subStyle: 'wall_backbend',
     },
   },
   {
@@ -4519,6 +4546,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       isHold: true,
       variant: 0,
       rom: 0.85,
+      prop: 'none',
     },
   },
   {
@@ -4597,6 +4625,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       isHold: true,
       variant: 0,
       rom: 0.55,
+      subStyle: 'sage_twist',
     },
   },
   {
@@ -4725,6 +4754,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       kind: 'yoga_seated_asana',
       isHold: true,
       rom: 0.88,
+      subStyle: 'cow_face',
     },
   },
   {
@@ -4764,7 +4794,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     motion: {
       family: 'yoga_pilates',
       kind: 'pilates_mermaid',
-      isHold: false,
+      isHold: true,
       rom: 0.9,
     },
   },
@@ -5010,6 +5040,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       kind: 'yoga_seated_fold',
       isHold: true,
       rom: 0.8,
+      subStyle: 'bound_fold',
     },
   },
   {
@@ -5132,6 +5163,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       kind: 'yoga_crow',
       isHold: true,
       rom: 0.82,
+      subStyle: 'lolasana',
     },
   },
 
@@ -5306,6 +5338,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       useYogaBlock: true,
       variant: 0,
       rom: 1,
+      prop: 'block_hands',
     },
   },
   {
@@ -5567,6 +5600,8 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       useYogaBlock: true,
       variant: 0,
       rom: 0.9,
+      prop: 'block_hands',
+      subStyle: 'half_split_flow',
     },
   },
   {
@@ -5609,6 +5644,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       isHold: true,
       useYogaBlock: true,
       rom: 0.55,
+      prop: 'block_sacrum',
     },
   },
   {
@@ -5652,6 +5688,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       useYogaBlock: true,
       variant: 0,
       rom: 0.95,
+      prop: 'block_thighs',
     },
   },
   {
@@ -5739,6 +5776,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       useYogaBlock: true,
       variant: 0,
       rom: 0.95,
+      prop: 'block_palms',
     },
   },
   {
@@ -5915,6 +5953,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       isHold: true,
       useYogaBlock: true,
       rom: 0.65,
+      subStyle: 'staff_press',
     },
   },
 
@@ -6083,6 +6122,8 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       isHold: true,
       variant: 0,
       rom: 0.85,
+      prop: 'yoga_strap',
+      subStyle: 'strap_janu',
     },
   },
   {
@@ -6126,6 +6167,8 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       isHold: true,
       variant: 0,
       rom: 0.92,
+      prop: 'yoga_strap',
+      subStyle: 'strap_heron',
     },
   },
   {
@@ -6213,6 +6256,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       isHold: true,
       variant: 1,
       rom: 0.5,
+      subStyle: 'wall_dog',
     },
   },
   {
@@ -6295,6 +6339,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       kind: 'yoga_warrior_3',
       isHold: true,
       rom: 0.94,
+      prop: 'wall_heel',
     },
   },
   {
@@ -6306,7 +6351,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'planar wall half moon yoga',
     ],
     bodyPart: 'mobility',
-    equipment: 'bodyweight',
+    equipment: 'yoga block',
     trainingStyle: 'Stability',
     movementPattern: 'Balance & Coordination',
     primaryMuscles: ['glutes', 'hamstrings', 'obliques'],
@@ -6338,6 +6383,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       isHold: true,
       useYogaBlock: true,
       rom: 0.94,
+      prop: 'wall_back',
     },
   },
   {
@@ -6382,6 +6428,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       isHold: true,
       variant: 0,
       rom: 0.88,
+      prop: 'wall_back',
     },
   },
   {
@@ -6514,6 +6561,8 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       isHold: true,
       variant: 0,
       rom: 0.88,
+      subStyle: 'big_toe_front',
+      prop: 'wall_front',
     },
   },
   {
@@ -6679,6 +6728,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       kind: 'pilates_bridge_march',
       isHold: false,
       rom: 0.72,
+      prop: 'wall_feet',
     },
   },
   {
@@ -6721,6 +6771,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       kind: 'yoga_dancer',
       isHold: true,
       rom: 0.88,
+      prop: 'wall_front',
     },
   },
 
@@ -7026,6 +7077,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       isHold: false,
       variant: 0,
       rom: 0.78,
+      subStyle: 'goddess',
     },
   },
   {
@@ -7247,6 +7299,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       isHold: false,
       variant: 1,
       rom: 0.82,
+      subStyle: 'low_lunge',
     },
   },
   {
@@ -7546,6 +7599,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       isHold: true,
       variant: 0,
       rom: 0.92,
+      subStyle: 'goddess',
     },
   },
   {
@@ -7594,6 +7648,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       isHold: true,
       variant: 0,
       rom: 0.65,
+      subStyle: 'five_star',
     },
   },
   {
@@ -7677,6 +7732,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       isHold: false,
       variant: 0,
       rom: 0.9,
+      subStyle: 'low_lunge',
     },
   },
   {
@@ -7883,6 +7939,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       isHold: false,
       variant: 1,
       rom: 0.85,
+      subStyle: 'low_lunge',
     },
   },
   {
@@ -8006,6 +8063,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       isHold: true,
       useYogaBlock: true,
       rom: 0.5,
+      prop: 'block_sacrum',
     },
   },
   {

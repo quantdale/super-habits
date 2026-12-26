@@ -3155,6 +3155,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       archetype: 'hypertrophy_stretch',
       kind: 'ball_hamstring_curl',
       rom: 1,
+      subStyle: 'single_leg_curl',
     },
   },
   {
@@ -3197,6 +3198,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       archetype: 'strength_controlled',
       kind: 'ball_hamstring_curl',
       rom: 0.95,
+      subStyle: 'single_leg_curl',
     },
   },
   {
@@ -3768,6 +3770,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       kind: 'ball_wall_squat',
       equip: 'none',
       rom: 0.96,
+      subStyle: 'b_stance',
     },
   },
   // =========================================================================

@@ -2402,6 +2402,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
       family: 'pilates_suspension',
       kind: 'slider_lateral_lunge',
       equip: 'none',
+      prop: 'none',
     },
   },
   {
@@ -2443,6 +2444,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
       kind: 'slider_lateral_lunge',
       equip: 'none',
       isHold: true,
+      prop: 'none',
     },
   },
   {
@@ -2482,6 +2484,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
       family: 'pilates_suspension',
       kind: 'slider_lateral_lunge',
       equip: 'kettlebell_goblet',
+      prop: 'none',
     },
   },
   {
@@ -2520,6 +2523,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
       family: 'pilates_suspension',
       kind: 'slider_lateral_lunge',
       equip: 'medicine_ball',
+      prop: 'none',
     },
   },
   {

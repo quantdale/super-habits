@@ -565,6 +565,7 @@ export const LEGS_EXPANDED2_SPECS = [
       family: 'yoga_pilates',
       kind: 'yoga_locust',
       rom: 0.65,
+      subStyle: 'single_leg_prone',
     },
   },
   {
@@ -4069,6 +4070,7 @@ export const LEGS_EXPANDED2_SPECS = [
       kind: 'slider_lateral_lunge',
       equip: 'landmine',
       rom: 0.96,
+      prop: 'none',
     },
   },
   {
@@ -4692,6 +4694,7 @@ export const LEGS_EXPANDED2_SPECS = [
       kind: 'slider_lateral_lunge',
       equip: 'kettlebell_goblet',
       rom: 0.95,
+      prop: 'none',
     },
   },
   {
@@ -4729,6 +4732,7 @@ export const LEGS_EXPANDED2_SPECS = [
       kind: 'slider_lateral_lunge',
       equip: 'medicine_ball',
       rom: 0.95,
+      prop: 'none',
     },
   },
   {
@@ -5863,6 +5867,7 @@ export const LEGS_EXPANDED2_SPECS = [
       kind: 'trx_hamstring_runner',
       variant: 0,
       rom: 0.95,
+      prop: 'floor_sliders',
     },
   },
   {

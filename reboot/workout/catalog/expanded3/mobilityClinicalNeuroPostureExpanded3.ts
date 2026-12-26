@@ -1209,7 +1209,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
     isHold: true,
     tags: ['spinal stenosis', 'neurogenic claudication', 'walking break', 'flexion', 'relief'],
     description:
-      'Clinical walking-interval recovery posture bowing comfortably forward with forearm support on thighs to rapidly resolve neurogenic-claudication calf and buttock aching.',
+      'Seated supported forward-lean posture resting forearms comfortably on the thighs to flex and unload the lower back during walking-interval rests.',
     formCues: [
       'Sit securely with feet wide and brace forearms or palms on the thighs to support upper-body mass.',
       'Allow the lumbar spine to round gently into comfortable unloaded flexion.',
@@ -5164,7 +5164,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
     ],
     breathingCue: 'Exhale gently as arms arc back so abdominal tone keeps ribs calm.',
     commonMistake:
-      'Curling the head and shoulders up into a crunch (contraindicated in osteoporosis!).',
+      'Curling the head and shoulders up into a loaded spinal crunch instead of keeping the torso neutral.',
     phaseLabels: [
       'Keep Head Grounded',
       'Float Arms Skyward',
@@ -5196,7 +5196,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
     tempo: '3-1-3-1',
     tags: ['osteoporosis-safe', 'crunch-free core', 'neutral spine', 'bone safe', 'stability'],
     description:
-      'Replaces contraindicated sit-ups and crunches in osteoporosis programs with head-down, neutral-spine alternating knee marches that train deep abdominal stability safely.',
+      'Head-down, neutral-spine alternating knee marches that train deep abdominal stability while avoiding loaded spinal flexion.',
     formCues: [
       'Keep head, shoulders, and ribcage resting 100% flat on the mat—ZERO neck or trunk curl-up.',
       'Brace lower abs 25% around a neutral spine and float one bent knee up to 90° tabletop.',

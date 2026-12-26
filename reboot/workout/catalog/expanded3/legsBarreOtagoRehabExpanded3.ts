@@ -897,6 +897,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       useBarre: true,
       variant: 1,
       rom: 0.9,
+      subStyle: 'derriere',
     },
   },
   {
@@ -1022,6 +1023,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       useBarre: true,
       variant: 1,
       rom: 1.05,
+      subStyle: 'derriere',
     },
   },
   {
@@ -1155,6 +1157,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       useBarre: true,
       variant: 0,
       rom: 0.9,
+      subStyle: 'en_dedans',
     },
   },
   {
@@ -5106,7 +5109,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     unilateral: true,
     tags: ['clinical-pt', 'glute-med', 'clamshell', 'mini-band', 'pfps', 'itbs-rehab'],
     description:
-      'Looped mini-band clinical clamshell emphasizing a two-second peak contraction and four-second resisted eccentric close for patellofemoral pain and IT-band syndrome hip rehabilitation.',
+      'Looped mini-band side-lying clamshell emphasizing a two-second peak contraction and four-second resisted eccentric close to build glute-medius strength and knee-tracking control.',
     formCues: [
       'Place a flat loop band just above both kneecaps and keep inner heels sealed together',
       'Press the top knee smoothly against band tension without letting the top waist collapse',
@@ -5129,6 +5132,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       variant: 0,
       rom: 1.0,
       loopSec: 4.2,
+      prop: 'band_thighs',
     },
   },
   {
@@ -5192,20 +5196,19 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     unilateral: true,
     tags: ['clinical-pt', 'isometric', 'gluteal-tendinopathy', 'gtps', 'clamshell', 'bands'],
     description:
-      'Analgesic clinical isometric clamshell hold for greater trochanteric pain syndrome (gluteal tendinopathy), sustaining mid-to-top external abduction tension without compressive adduction crossing.',
+      'Isometric banded side-lying clamshell hold sustaining mid-to-top external rotation and abduction tension without letting the pelvis roll backward or the top thigh cross midline.',
     formCues: [
       'Open against light-to-moderate band tension to forty degrees without rolling the pelvis backward',
       'Keep the bottom waist long so zero compressive pinch occurs on the downside trochanter',
       'Hold steady isometric tension for thirty to forty-five calm seconds',
     ],
-    breathingCue:
-      'Take slow, relaxed diaphragmatic breaths throughout the forty-five-second analgesic hold.',
+    breathingCue: 'Take slow, relaxed diaphragmatic breaths throughout the steady isometric hold.',
     commonMistake: 'Opening past neutral pelvic control and dumping load into the lower back.',
     phaseLabels: [
       'Stack Neutral Pelvis',
       'Open to 40 Degrees',
       'Verify Zero Roll',
-      '45-Sec Analgesic Hold',
+      '45-Sec Isometric Hold',
     ],
     motion: {
       family: 'pilates_suspension',
@@ -5213,6 +5216,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       isHold: true,
       variant: 0,
       rom: 1.0,
+      prop: 'band_thighs',
     },
   },
   {
@@ -5319,7 +5323,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     unilateral: true,
     tags: ['clinical-pt', 'isometric', 'gluteal-tendinopathy', 'hip-abduction', 'runner-rehab'],
     description:
-      'Non-compressive clinical isometric side-lying hip abduction holding the straight top leg parallel-to-thirty-degrees above hip level to calm lateral hip tendon pain and build stance-phase endurance.',
+      'Non-compressive isometric side-lying hip abduction holding the straight top leg parallel to thirty degrees above hip level to build lateral hip and stance-phase endurance.',
     formCues: [
       'Never let the top leg drop below hip-parallel where the IT band compresses over the greater trochanter',
       'Hold at twenty-five to thirty degrees of clean abduction with toes angled neutral-to-slightly-down',
@@ -5381,6 +5385,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       kind: 'pilates_side_kick',
       variant: 1,
       rom: 0.85,
+      subStyle: 'side_kick_circles',
     },
   },
   {
@@ -5466,6 +5471,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       kind: 'pilates_side_kick',
       variant: 0,
       rom: 1.0,
+      subStyle: 'side_kick_bicycle',
     },
   },
   {
@@ -6911,6 +6917,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       kind: 'pilates_ring_thigh_squeeze',
       variant: 1,
       rom: 0.65,
+      prop: 'none',
     },
   },
   {
