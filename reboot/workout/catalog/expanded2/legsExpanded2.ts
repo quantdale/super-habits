@@ -2092,13 +2092,9 @@ export const LEGS_EXPANDED2_SPECS = [
     commonMistake:
       'Relaxing the core or rocking backward on the box so the bar drifts forward off center.',
     phaseLabels: ['Active Lockout', 'Controlled Descent', 'Crisp Box Touch', 'Vertical Drive'],
-    motion: {
-      family: 'kb_strongman_gym',
-      archetype: 'strength_controlled',
-      kind: 'oly_snatch_balance',
-      equip: 'barbell',
-      rom: 1.0,
-    },
+    focusY: 0.98,
+    cameraRadius: 3.48,
+    motion: { family: 'kb_strongman_gym', kind: 'overhead_box_squat' },
   },
   {
     id: 'heaving_snatch_balance',
@@ -2129,13 +2125,9 @@ export const LEGS_EXPANDED2_SPECS = [
     commonMistake:
       'Letting the torso pitch forward during the dip so the bar drifts in front of the crown.',
     phaseLabels: ['Planted Dip', 'Vertical Heave', 'Locked Catch', 'Overhead Stand'],
-    motion: {
-      family: 'kb_strongman_gym',
-      archetype: 'explosive_ballistic',
-      kind: 'oly_snatch_balance',
-      equip: 'barbell',
-      rom: 0.96,
-    },
+    focusY: 0.98,
+    cameraRadius: 3.47,
+    motion: { family: 'kb_strongman_gym', kind: 'heaving_snatch_balance' },
   },
   {
     id: 'pressing_snatch_balance',
@@ -2161,13 +2153,9 @@ export const LEGS_EXPANDED2_SPECS = [
       'Inhale and brace before pushing under; exhale smoothly while driving up from the hole.',
     commonMistake: 'Pressing the bar completely overhead before beginning the squat descent.',
     phaseLabels: ['Active Press Under', 'Synchronized Descent', 'Deep Lockout Catch', 'Tall Stand'],
-    motion: {
-      family: 'kb_strongman_gym',
-      archetype: 'strength_controlled',
-      kind: 'oly_snatch_balance',
-      equip: 'barbell',
-      rom: 0.95,
-    },
+    focusY: 0.98,
+    cameraRadius: 3.47,
+    motion: { family: 'kb_strongman_gym', kind: 'pressing_snatch_balance' },
   },
   {
     id: 'drop_snatch_squat',
@@ -2194,13 +2182,9 @@ export const LEGS_EXPANDED2_SPECS = [
     commonMistake:
       'Sneaking in a knee-bend dip before dropping, turning the drill into a snatch balance.',
     phaseLabels: ['Still Start', 'Instant Drop', 'Snappy Catch', 'Overhead Ascent'],
-    motion: {
-      family: 'kb_strongman_gym',
-      archetype: 'explosive_ballistic',
-      kind: 'oly_snatch_balance',
-      equip: 'barbell',
-      rom: 1.02,
-    },
+    focusY: 0.98,
+    cameraRadius: 3.47,
+    motion: { family: 'kb_strongman_gym', kind: 'drop_snatch' },
   },
   {
     id: 'narrow_grip_overhead_squat',
@@ -3066,13 +3050,9 @@ export const LEGS_EXPANDED2_SPECS = [
     commonMistake:
       'Trying to curl the bag upward with the arms instead of driving it with violent hip pop.',
     phaseLabels: ['Deep Lap Pinch', 'Explosive Hip Pop', 'Shoulder Catch', 'Controlled Drop'],
-    motion: {
-      family: 'kb_strongman_gym',
-      archetype: 'explosive_ballistic',
-      kind: 'strongman_sandbag_load',
-      equip: 'sandbag',
-      rom: 1.0,
-    },
+    focusY: 0.82,
+    cameraRadius: 2.95,
+    motion: { family: 'kb_strongman_gym', kind: 'sandbag_lap_to_shoulder' },
   },
   {
     id: 'sandbag_ground_to_shoulder_load',
@@ -3103,13 +3083,9 @@ export const LEGS_EXPANDED2_SPECS = [
     commonMistake:
       'Leaving the sandbag far out in front of the shins and pulling with a rounded lower back.',
     phaseLabels: ['Floor Pick', 'Quick Lap Set', 'Triple-Extension Heave', 'Tall Shoulder Hold'],
-    motion: {
-      family: 'kb_strongman_gym',
-      archetype: 'explosive_ballistic',
-      kind: 'strongman_sandbag_load',
-      equip: 'sandbag',
-      rom: 1.04,
-    },
+    focusY: 0.8,
+    cameraRadius: 3.02,
+    motion: { family: 'kb_strongman_gym', kind: 'sandbag_ground_to_shoulder' },
   },
   {
     id: 'sandbag_ground_to_chest_stone_load',
@@ -3135,13 +3111,9 @@ export const LEGS_EXPANDED2_SPECS = [
       'Inhale deeply into the belly on the lap; exhale forcefully as you extend to chest height.',
     commonMistake: 'Letting the sandbag slip low down toward the belt line during hip extension.',
     phaseLabels: ['Pick to Lap', 'High Chest Wrap', 'Atlas Hip Extension', 'Controlled Return'],
-    motion: {
-      family: 'kb_strongman_gym',
-      archetype: 'strength_controlled',
-      kind: 'strongman_sandbag_load',
-      equip: 'sandbag',
-      rom: 0.96,
-    },
+    focusY: 0.8,
+    cameraRadius: 3.06,
+    motion: { family: 'kb_strongman_gym', kind: 'sandbag_ground_to_chest' },
   },
   {
     id: 'sandbag_over_shoulder_load',
@@ -3172,13 +3144,9 @@ export const LEGS_EXPANDED2_SPECS = [
       'Explosive Extension',
       'Over-Shoulder Clear',
     ],
-    motion: {
-      family: 'kb_strongman_gym',
-      archetype: 'explosive_ballistic',
-      kind: 'strongman_sandbag_load',
-      equip: 'sandbag',
-      rom: 1.05,
-    },
+    focusY: 0.76,
+    cameraRadius: 3.16,
+    motion: { family: 'kb_strongman_gym', kind: 'sandbag_over_shoulder_slow' },
   },
   {
     id: 'sandbag_bear_hug_box_squat',
@@ -3335,13 +3303,9 @@ export const LEGS_EXPANDED2_SPECS = [
     commonMistake:
       'Over-striding with heavy heel strikes that set the yoke swinging violently fore and aft.',
     phaseLabels: ['Braced Pick', 'Quick Short Stride', 'Zero-Bounce Glide', 'Strong Finish'],
-    motion: {
-      family: 'kb_strongman_gym',
-      archetype: 'plyo_rhythmic',
-      kind: 'strongman_yoke_walk',
-      equip: 'barbell',
-      rom: 1.0,
-    },
+    focusY: 0.8,
+    cameraRadius: 2.86,
+    motion: { family: 'kb_strongman_gym', kind: 'yoke_walk' },
   },
   {
     id: 'strongman_yoke_high_knee_march',
@@ -3369,13 +3333,9 @@ export const LEGS_EXPANDED2_SPECS = [
     commonMistake:
       'Allowing the stance hip to sag sideways or rocking shoulders to lift the heavy leg.',
     phaseLabels: ['Heavy Pick', 'Left High March', 'Single-Leg Lock', 'Right High March'],
-    motion: {
-      family: 'kb_strongman_gym',
-      archetype: 'strength_controlled',
-      kind: 'strongman_yoke_walk',
-      equip: 'barbell',
-      rom: 1.0,
-    },
+    focusY: 0.78,
+    cameraRadius: 2.94,
+    motion: { family: 'kb_strongman_gym', kind: 'yoke_march' },
   },
   {
     id: 'strongman_yoke_pick_and_hold',
@@ -3433,13 +3393,9 @@ export const LEGS_EXPANDED2_SPECS = [
     commonMistake:
       'Leaning far backward at the waist and hyperextending the lumbar spine to hold the bar.',
     phaseLabels: ['Zercher Pick', 'Tight Rib Pin', 'Brisk Turf Stride', 'Controlled Setdown'],
-    motion: {
-      family: 'kb_strongman_gym',
-      archetype: 'plyo_rhythmic',
-      kind: 'strongman_yoke_walk',
-      equip: 'barbell',
-      rom: 0.95,
-    },
+    focusY: 0.8,
+    cameraRadius: 2.9,
+    motion: { family: 'kb_strongman_gym', kind: 'zercher_yoke_walk' },
   },
   {
     id: 'heavy_kettlebell_turf_duck_walk',
@@ -5182,13 +5138,9 @@ export const LEGS_EXPANDED2_SPECS = [
     breathingCue: 'Exhale forcefully on the loaded step-up drive; inhale smoothly lowering down.',
     commonMistake: 'Plopping off the box recklessly on the descent instead of lowering slowly.',
     phaseLabels: ['Shoulder Anchor', 'Heavy Box Drive', 'Tall Top Stand', 'Controlled Lower'],
-    motion: {
-      family: 'kb_strongman_gym',
-      archetype: 'strength_controlled',
-      kind: 'strongman_sandbag_load',
-      equip: 'sandbag',
-      rom: 0.88,
-    },
+    focusY: 0.96,
+    cameraRadius: 3.54,
+    motion: { family: 'kb_strongman_gym', kind: 'sandbag_step_up' },
   },
   {
     id: 'dumbbell_crossover_box_step_up',

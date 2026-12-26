@@ -39,6 +39,10 @@ import {
   sealRowRecipe,
   tBarRecipe,
 } from '@/reboot/workout/studio3d/animations/builders/pullRows';
+import {
+  createPullMove,
+  type PullMove,
+} from '@/reboot/workout/studio3d/animations/builders/pull/moves';
 import type { HeldEquipKind, SideMode } from '@/reboot/workout/studio3d/animations/builders/common';
 
 export type PullPosture =
@@ -164,7 +168,11 @@ export type PullMotionSpec = {
   assistLow?: boolean;
 };
 
-export function createPullEvaluator(spec: PullMotionSpec): ExerciseEvaluator {
+/** `move` picks a variation from `pull/`, which decides everything the other options would. */
+export type PullSpec = PullMotionSpec & { move?: PullMove };
+
+export function createPullEvaluator(spec: PullSpec): ExerciseEvaluator {
+  if (spec.move) return createPullMove(spec.move);
   const recipe = RECIPES[spec.posture]?.(spec);
   if (recipe) return (ctx) => runRecipe(recipe, ctx);
 

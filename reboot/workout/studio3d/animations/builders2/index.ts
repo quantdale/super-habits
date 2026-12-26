@@ -23,6 +23,7 @@ import {
 } from '@/reboot/workout/studio3d/animations/builders2/combatMartialSportsMotion';
 import {
   createKbStrongmanGymEvaluator,
+  kbStrongmanGymLoopSeconds,
   type KbStrongmanGymSpec,
 } from '@/reboot/workout/studio3d/animations/builders2/kettlebellStrongmanGymnasticsMotion';
 import {
@@ -86,7 +87,7 @@ export function defaultLoopSecondsFor2(spec: MotionBuilderSpec2): number | undef
     case 'combat_sports':
       return combatSportsSeconds(spec);
     case 'kb_strongman_gym':
-      return spec.kind === 'strongman_yoke_walk' ? 1.8 : 3.2;
+      return kbStrongmanGymLoopSeconds(spec);
     case 'rehab_primal':
       return spec.kind.startsWith('animal_') ? 3.0 : 3.4;
     default:

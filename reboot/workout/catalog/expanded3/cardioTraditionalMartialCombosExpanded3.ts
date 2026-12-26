@@ -3371,14 +3371,9 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     breathingCue: 'Inhale around the rear halo recovery and exhale sharply through the front whip.',
     commonMistake: 'Arching the lower back excessively as the dowel circles behind the head.',
     phaseLabels: ['Front Guard', 'Overhead Halo Loop', 'Diagonal Redondo Whip', 'Circular Carry'],
-    focusY: 0.96,
-    cameraRadius: 4.4,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'mace_360',
-      equip: 'dowel',
-      loopSec: 2.2,
-    },
+    focusY: 0.9,
+    cameraRadius: 3.26,
+    motion: { family: 'kb_strongman_gym', kind: 'stick_redondo' },
   },
   {
     id: 'kali_eskrima_cinco_teros_five_angles_dowel',
@@ -3513,14 +3508,9 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     commonMistake:
       'Using overly heavy weights that strain the rotator cuff and ruin circular smoothness.',
     phaseLabels: ['High Chamber', 'Right Circular Mill', 'Cross-Body Weave', 'Left Circular Mill'],
-    focusY: 0.96,
-    cameraRadius: 4.3,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'club_mill',
-      equip: 'dumbbells',
-      loopSec: 2.2,
-    },
+    focusY: 0.8,
+    cameraRadius: 2.9,
+    motion: { family: 'kb_strongman_gym', kind: 'dumbbell_sinawali' },
   },
   {
     id: 'ukemi_recovery_ushiro_back_rock_to_combat_base',
@@ -3551,13 +3541,9 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     commonMistake:
       'Slapping with elbows locked at 90 degrees wide or posting hands backward under your wrists.',
     phaseLabels: ['Low Squat Tuck', 'Rounded Back Roll', '45-Deg Mat Slap', 'Rock to Base'],
-    focusY: 0.48,
-    cameraRadius: 4.2,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'gym_candlestick',
-      loopSec: 2.4,
-    },
+    focusY: 0.66,
+    cameraRadius: 2.92,
+    motion: { family: 'kb_strongman_gym', kind: 'back_rock_to_base' },
   },
   {
     id: 'ukemi_recovery_yoko_side_breakfall_rock_r',

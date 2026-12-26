@@ -92,13 +92,13 @@ const TURF = 0.004;
  * Hips, trunk and legs of a walk over the scrolling turf. The heel lands first and the foot
  * rolls over the toes as it leaves.
  */
-function walk(eq: EquipmentSet, cycle01: number): RigPose {
-  scrollTurf(eq, -STRIDE * cycle01);
+export function walk(eq: EquipmentSet, cycle01: number, stride = STRIDE): RigPose {
+  scrollTurf(eq, -stride * cycle01);
   const height = 0.845 + 0.014 * Math.cos((cycle01 - 0.3) * Math.PI * 4);
   const pose = trunk(vec(0, height, 0), vec(0, 1, 0.02), { gaze: vec(0, -0.05, 1) });
   for (const side of SIDES) {
     const c = (cycle01 + (side === 'L' ? 0 : 0.5)) % 1;
-    const { travel, lift } = step(c, 0, STRIDE, 0.07);
+    const { travel, lift } = step(c, 0, stride, 0.07);
     const pitch = keyframes(c, [
       [0, -0.28],
       [0.1, 0],
@@ -130,7 +130,7 @@ const marched = (c: number) =>
  * A slow march: each knee comes up to hip height and waits there before the foot steps ahead.
  * In place, the foot comes down where it left and the turf does not move.
  */
-function march(eq: EquipmentSet, cycle01: number, inPlace = false): RigPose {
+export function march(eq: EquipmentSet, cycle01: number, inPlace = false): RigPose {
   if (!inPlace) scrollTurf(eq, -STRIDE * marched(cycle01));
   const pose = trunk(vec(0, 0.852, 0), vec(0, 1, 0), { gaze: vec(0, -0.05, 1) });
   for (const side of SIDES) {

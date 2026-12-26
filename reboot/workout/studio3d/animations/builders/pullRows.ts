@@ -18,10 +18,10 @@ import {
 } from '@/reboot/workout/studio3d/poseHelpers';
 import type { RigPose } from '@/reboot/workout/studio3d/rigTypes';
 
-type Hinge = { y: number; z: number; lean: number };
+export type Hinge = { y: number; z: number; lean: number };
 
 /** A point `along` the trunk from the pelvis and `gap` in front of its centre line. */
-function onTrunk({ y, z, lean }: Hinge, along: number, gap = 0): { y: number; z: number } {
+export function onTrunk({ y, z, lean }: Hinge, along: number, gap = 0): { y: number; z: number } {
   return {
     y: y + along * Math.cos(lean) - gap * Math.sin(lean),
     z: z + along * Math.sin(lean) + gap * Math.cos(lean),
@@ -31,7 +31,7 @@ function onTrunk({ y, z, lean }: Hinge, along: number, gap = 0): { y: number; z:
 const SHOULDER = 0.418;
 
 /** From a straight arm under the shoulder to the trunk. */
-function rowPath(
+export function rowPath(
   hinge: Hinge,
   opts: { from: number; to: number; along: number; gap?: number; bottomY?: number; reach?: number },
 ): readonly [Vec, Vec] {
@@ -47,7 +47,7 @@ function rowPath(
 
 type Flare = NonNullable<PullMotionSpec['flare']>;
 /** Which way the elbows travel in a hinged row. */
-const ROW_POLES: Record<Flare, readonly [Vec, Vec]> = {
+export const ROW_POLES: Record<Flare, readonly [Vec, Vec]> = {
   wide: [
     [0.85, 0.35, -0.35],
     [0.88, 0.45, -0.2],
@@ -78,7 +78,7 @@ const isBar = (spec: PullMotionSpec) =>
 const sidesOf = (spec: PullMotionSpec) =>
   spec.sideMode === 'right' ? (['R'] as const) : (['L', 'R'] as const);
 
-const HAND_ON_THIGH = { flat: true, pole: [0.8, 0.35, -0.45] } as const;
+export const HAND_ON_THIGH = { flat: true, pole: [0.8, 0.35, -0.45] } as const;
 
 // ---------------------------------------------------------------------------
 // Bent-over rows
@@ -196,14 +196,14 @@ export function bentOverRecipe(spec: PullMotionSpec): PullRecipe {
 }
 
 /** Lever arc of a landmine whose floor pivot sits behind the lifter. */
-function landmineArc(pivotZ: number, along: number, up: number) {
+export function landmineArc(pivotZ: number, along: number, up: number) {
   return (angle: number) => ({
     y: 0.08 + along * Math.sin(angle) + up * Math.cos(angle),
     z: pivotZ + along * Math.cos(angle) - up * Math.sin(angle),
   });
 }
 
-function placeLandmine(eq: EquipmentSet, x: number, pivotZ: number, angle: number) {
+export function placeLandmine(eq: EquipmentSet, x: number, pivotZ: number, angle: number) {
   const station = eq.use('landmine');
   station.root.position.set(x, 0, pivotZ - station.basePos.z);
   positionLandmineTo(

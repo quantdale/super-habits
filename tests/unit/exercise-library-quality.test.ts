@@ -223,6 +223,7 @@ describe('workout exercise library quality, athleticism & 3D biomechanical fidel
         !eq.barbell.visible &&
         !eq.built.smithRack?.root.visible &&
         !eq.built.camberedBar?.root.visible &&
+        !eq.built.axleBar?.root.visible &&
         !(eq.built.pressKit?.root.visible && eq.built.pressKit.camberBar.visible) &&
         !hasOdd('ssb', 'dropBar', 'yoke', 'axle', 'log', 'bambooBar') &&
         !hasSpecialtyBarVisible &&

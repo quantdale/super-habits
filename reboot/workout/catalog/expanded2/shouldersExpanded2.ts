@@ -97,14 +97,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Chasing balance by bending the elbows instead of keeping arms locked and steering with fingers.',
     phaseLabels: ['STACK VERTICAL', 'ELEVATE SCAPULAE', 'MICRO-BALANCE HOLD', 'STEP DOWN'],
-    focusY: 1.0,
-    cameraRadius: 3.6,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'gym_handstand_skill',
-      isHold: true,
-      variant: 0,
-    },
+    focusY: 1.02,
+    cameraRadius: 3.23,
+    motion: { family: 'kb_strongman_gym', kind: 'handstand_hold', isHold: true },
   },
   {
     id: 'freestanding_straddle_handstand_hold',
@@ -135,14 +130,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Letting the hips pike backward when splitting the legs, dumping excessive load into the wrists.',
     phaseLabels: ['INVERT STACK', 'OPEN STRADDLE', 'HOLD WIDE BALANCE', 'CLOSE & EXIT'],
-    focusY: 1.0,
-    cameraRadius: 3.6,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'gym_handstand_skill',
-      isHold: true,
-      variant: 1,
-    },
+    focusY: 0.96,
+    cameraRadius: 3.03,
+    motion: { family: 'kb_strongman_gym', kind: 'straddle_handstand_hold', isHold: true },
   },
   {
     id: 'handstand_kick_up_balance_catch',
@@ -172,13 +162,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Throwing the head back or kicking with excessive speed so the heels crash into the wall.',
     phaseLabels: ['HANDS PLANTED', 'CONTROLLED KICK', 'VERTICAL CATCH', 'SOFT STEP DOWN'],
-    focusY: 1.0,
-    cameraRadius: 3.6,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'gym_handstand_skill',
-      variant: 0,
-    },
+    focusY: 1.04,
+    cameraRadius: 4.34,
+    motion: { family: 'kb_strongman_gym', kind: 'handstand_kick_up' },
   },
   {
     id: 'freestanding_handstand_scapular_shrugs',
@@ -209,14 +195,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Bending the elbows or letting the legs swing forward and back during the shrug.',
     phaseLabels: ['TALL HANDSTAND', 'SCAPULAR SINK', 'STRAIGHT-ARM PUSH', 'TOP ELEVATION'],
-    focusY: 1.0,
-    cameraRadius: 3.6,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'gym_handstand_skill',
-      rom: 0.45,
-      variant: 0,
-    },
+    focusY: 1.04,
+    cameraRadius: 3.24,
+    motion: { family: 'kb_strongman_gym', kind: 'handstand_shrugs' },
   },
   {
     id: 'handstand_pirouette_bail_drill',
@@ -246,13 +227,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Collapsing the supporting elbow mid-turn instead of keeping the pivot arm locked straight.',
     phaseLabels: ['WALL HANDSTAND', 'WEIGHT TO PIVOT', 'QUARTER PIROUETTE', 'SOFT FOOT LAND'],
-    focusY: 1.0,
-    cameraRadius: 3.6,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'gym_handstand_skill',
-      variant: 1,
-    },
+    focusY: 1.06,
+    cameraRadius: 3.84,
+    motion: { family: 'kb_strongman_gym', kind: 'handstand_pirouette_bail' },
   },
   {
     id: 'chest_to_wall_straddle_press_negative',
@@ -281,14 +258,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     breathingCue: 'Exhale gradually across the slow four-second straddle descent.',
     commonMistake: 'Failing to compress the pancake angle, causing the feet to crash down early.',
     phaseLabels: ['STRADDLE TOP', 'LEAN & COMPRESS', 'SLOW PANCAKE LOWER', 'SILENT TOE TOUCH'],
-    focusY: 0.98,
-    cameraRadius: 3.6,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'gym_handstand_skill',
-      variant: 1,
-      archetype: 'hypertrophy_stretch',
-    },
+    focusY: 0.9,
+    cameraRadius: 3.61,
+    motion: { family: 'kb_strongman_gym', kind: 'wall_straddle_negative' },
   },
   {
     id: 'box_elevated_straddle_press_lift',
@@ -351,13 +323,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Bending the elbows on lift-off or hopping off the toes instead of pressing straight-armed.',
     phaseLabels: ['STRADDLE BASE', 'STRAIGHT-ARM LIFT', 'SWEEP TO VERTICAL', 'CONTROLLED LOWER'],
-    focusY: 1.0,
-    cameraRadius: 3.6,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'gym_handstand_skill',
-      variant: 1,
-    },
+    focusY: 0.82,
+    cameraRadius: 3.92,
+    motion: { family: 'kb_strongman_gym', kind: 'wall_straddle_press' },
   },
   {
     id: 'bent_arm_frog_stand_hold',
@@ -421,14 +389,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Rounding the lower back or letting the hips sag below shoulder level to shorten the lever.',
     phaseLabels: ['LOCK & PROTRACT', 'EXTEND HIPS BACK', 'FLAT-BACK HOLD', 'CONTROLLED LOWER'],
-    focusY: 0.54,
-    cameraRadius: 3.15,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'gym_parallette_skill',
-      isHold: true,
-      variant: 0,
-    },
+    focusY: 0.64,
+    cameraRadius: 2.5,
+    motion: { family: 'kb_strongman_gym', kind: 'advanced_tuck_planche', isHold: true },
   },
   {
     id: 'elevated_feet_planche_lean_hold',
@@ -531,14 +494,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Bending the elbows to cheat the vertical movement instead of isolating scapular glide.',
     phaseLabels: ['TUCK SUSPENSION', 'SCAPULAR RETRACT', 'DRIVE RAILS DOWN', 'FULL PROTRACTION'],
-    focusY: 0.54,
-    cameraRadius: 3.15,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'gym_parallette_skill',
-      variant: 0,
-      rom: 0.65,
-    },
+    focusY: 0.56,
+    cameraRadius: 2.5,
+    motion: { family: 'kb_strongman_gym', kind: 'tuck_planche_scap' },
   },
   {
     id: 'tuck_planche_to_bent_arm_press',
@@ -569,14 +527,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Letting the feet drop to the floor or flaring the elbows wide during the bottom turnaround.',
     phaseLabels: ['TUCK PLANCHE', 'CONTROLLED LOWER', 'LOW HOVER PAUSE', 'PRESS TO LOCKOUT'],
-    focusY: 0.54,
-    cameraRadius: 3.15,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'gym_parallette_skill',
-      variant: 1,
-      rom: 0.9,
-    },
+    focusY: 0.5,
+    cameraRadius: 2.5,
+    motion: { family: 'kb_strongman_gym', kind: 'tuck_planche_press' },
   },
   {
     id: 'chest_to_wall_strict_hspu',
@@ -707,14 +660,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Shrugging shoulders toward the ears or bracing the forearms inward against the straps.',
     phaseLabels: ['PRESS TO SUPPORT', 'DEPRESS SHOULDERS', 'TURN RINGS OUT', 'STEADY RTO HOLD'],
-    focusY: 1.08,
-    cameraRadius: 3.4,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'gym_ring_skill',
-      isHold: true,
-      variant: 0,
-    },
+    focusY: 1.16,
+    cameraRadius: 2.9,
+    motion: { family: 'kb_strongman_gym', kind: 'ring_support_turned_out', isHold: true },
   },
   // =========================================================================
   // 2. STEEL MACE, INDIAN CLUBS & KETTLEBELL OVERHEAD/ROTATIONAL MASTERY
@@ -743,13 +691,10 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Flaring the ribs and arching the lower back when the heavy globe drops behind the head.',
     phaseLabels: ['FRONT STACK SET', 'CAST OVER SHOULDER', 'DEEP BACK PENDULUM', 'STERNUM CATCH'],
-    focusY: 1.24,
-    cameraRadius: 3.55,
+    focusY: 1.0,
+    cameraRadius: 3.4,
     spatialMotion: 'rotational',
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'mace_360',
-    },
+    motion: { family: 'kb_strongman_gym', kind: 'mace_360' },
   },
   {
     id: 'steel_mace_alternating_360',
@@ -780,13 +725,10 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Rushing the hand swap before stopping the mace momentum, causing the shaft to wobble.',
     phaseLabels: ['RIGHT CAST', 'VERTICAL CATCH', 'HAND STACK SWAP', 'LEFT CAST'],
-    focusY: 1.24,
-    cameraRadius: 3.55,
+    focusY: 0.94,
+    cameraRadius: 3.24,
     spatialMotion: 'rotational',
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'mace_360',
-    },
+    motion: { family: 'kb_strongman_gym', kind: 'alternating_mace_360' },
   },
   {
     id: 'steel_mace_ballistic_360_catch',
@@ -817,14 +759,10 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Letting the mace whip past vertical into the chest or leaning backward to absorb momentum.',
     phaseLabels: ['CAST & ACCELERATE', 'FAST BACK WHIP', 'LAT PULL DRIVE', 'DEAD-STOP CATCH'],
-    focusY: 1.24,
-    cameraRadius: 3.55,
+    focusY: 1.02,
+    cameraRadius: 3.45,
     spatialMotion: 'rotational',
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'mace_360',
-      archetype: 'explosive_ballistic',
-    },
+    motion: { family: 'kb_strongman_gym', kind: 'ballistic_mace_360' },
   },
   {
     id: 'steel_mace_uppercut_360',
@@ -855,13 +793,10 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Over-extending the elbow or twisting the lower back instead of rotating cleanly from the thorax.',
     phaseLabels: ['360 BACK ORBIT', 'GUARD CATCH', 'UPPERCUT DRIVE', 'CENTER RESET'],
-    focusY: 1.22,
-    cameraRadius: 3.55,
+    focusY: 1.06,
+    cameraRadius: 3.57,
     spatialMotion: 'rotational',
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'mace_flow',
-    },
+    motion: { family: 'kb_strongman_gym', kind: 'mace_uppercut_360' },
   },
   {
     id: 'steel_mace_10_to_2_pendulum',
@@ -887,14 +822,10 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Letting the hips sway side-to-side instead of anchoring the pelvis like a statue.',
     phaseLabels: ['10-OCLOCK GUARD', 'CAST BACK RIGHT', '2-OCLOCK GUARD', 'CAST BACK LEFT'],
-    focusY: 1.24,
-    cameraRadius: 3.55,
+    focusY: 0.98,
+    cameraRadius: 3.34,
     spatialMotion: 'rotational',
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'mace_360',
-      archetype: 'plyo_rhythmic',
-    },
+    motion: { family: 'kb_strongman_gym', kind: 'mace_ten_to_two' },
   },
   {
     id: 'steel_mace_offset_overhead_press',
@@ -1028,13 +959,10 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Swinging recklessly with the lower back instead of rotating cleanly through the hips and shoulders.',
     phaseLabels: ['HIP LOAD ANGLE', 'DIAGONAL SCOOP', 'SHOULDER CATCH', 'CONTROLLED LOWER'],
-    focusY: 1.12,
-    cameraRadius: 3.5,
+    focusY: 1.0,
+    cameraRadius: 3.97,
     spatialMotion: 'rotational',
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'mace_flow',
-    },
+    motion: { family: 'kb_strongman_gym', kind: 'gravedigger_scoop' },
   },
   {
     id: 'steel_mace_bayonet_shoulder_press',
@@ -1065,12 +993,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Shrugging the lead shoulder toward the ear or over-rotating the spine at full extension.',
     phaseLabels: ['DIAGONAL GUARD', 'ANGLED THRUST', 'HIGH-ANGLE LOCK', 'GUARD RETRACT'],
-    focusY: 1.18,
-    cameraRadius: 3.5,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'mace_flow',
-    },
+    focusY: 0.92,
+    cameraRadius: 3.17,
+    motion: { family: 'kb_strongman_gym', kind: 'bayonet_press' },
   },
   {
     id: 'steel_mace_prayer_overhead_extension',
@@ -1099,12 +1024,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     breathingCue: 'Inhale setting vertical alignment; exhale pressing straight up overhead.',
     commonMistake: 'Leaning back as the globe rises past eye level instead of bracing ribs down.',
     phaseLabels: ['VERTICAL STERNUM', 'STRAIGHT DRIVE UP', 'PLUMB LOCKOUT', 'CONTROLLED RETURN'],
-    focusY: 1.24,
-    cameraRadius: 3.45,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'mace_flow',
-    },
+    focusY: 1.3,
+    cameraRadius: 4.26,
+    motion: { family: 'kb_strongman_gym', kind: 'prayer_press' },
   },
   {
     id: 'steel_mace_ballistic_hand_switch_flow',
@@ -1134,14 +1056,10 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Chasing the mace with hunched shoulders instead of letting the hips and lats absorb the catch.',
     phaseLabels: ['LEFT GUARD LOAD', 'CENTER POP SWITCH', 'RIGHT GUARD CATCH', 'OVERHEAD SWEEP'],
-    focusY: 1.18,
-    cameraRadius: 3.55,
+    focusY: 1.14,
+    cameraRadius: 3.85,
     spatialMotion: 'rotational',
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'mace_flow',
-      archetype: 'plyo_rhythmic',
-    },
+    motion: { family: 'kb_strongman_gym', kind: 'switch_grip_overhead_flow' },
   },
   {
     id: 'steel_mace_pendulum_rear_delt_pull',
@@ -1172,14 +1090,10 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Thrusting the chin forward or over-arching the lower back as the globe swings behind you.',
     phaseLabels: ['BEHIND-NECK SET', 'SWING LEFT ARC', 'CENTER TRACTION', 'SWING RIGHT ARC'],
-    focusY: 1.24,
-    cameraRadius: 3.5,
+    focusY: 0.82,
+    cameraRadius: 2.88,
     spatialMotion: 'rotational',
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'mace_flow',
-      archetype: 'mobility_flow',
-    },
+    motion: { family: 'kb_strongman_gym', kind: 'mace_back_pendulum' },
   },
   {
     id: 'indian_club_inward_mill',
@@ -1190,7 +1104,7 @@ export const SHOULDERS_EXPANDED2_SPECS = [
       'persian club inside mill',
     ],
     bodyPart: 'shoulders',
-    equipment: 'dumbbells',
+    equipment: 'dowel',
     trainingStyle: 'Mobility',
     movementPattern: 'Rotation',
     primaryMuscles: ['shoulders'],
@@ -1209,15 +1123,10 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Bending the elbow early on the front sweep or collapsing the chest during the rear cast.',
     phaseLabels: ['ORDER POSITION', 'INWARD FRONT ARC', 'BEHIND-BACK CAST', 'ORDER RETURN'],
-    focusY: 1.22,
-    cameraRadius: 3.5,
+    focusY: 1.08,
+    cameraRadius: 3.61,
     spatialMotion: 'rotational',
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'club_mill',
-      equip: 'dumbbells',
-      archetype: 'mobility_flow',
-    },
+    motion: { family: 'kb_strongman_gym', kind: 'inward_mill' },
   },
   {
     id: 'indian_club_outward_mill',
@@ -1228,7 +1137,7 @@ export const SHOULDERS_EXPANDED2_SPECS = [
       'reverse indian club mill',
     ],
     bodyPart: 'shoulders',
-    equipment: 'dumbbells',
+    equipment: 'dowel',
     trainingStyle: 'Mobility',
     movementPattern: 'Rotation',
     primaryMuscles: ['shoulders'],
@@ -1247,15 +1156,10 @@ export const SHOULDERS_EXPANDED2_SPECS = [
       'Inhale opening the chest on the rear cast; exhale smoothly across the front sweep.',
     commonMistake: 'Hunching the upper trap upward as the club arcs behind the shoulder.',
     phaseLabels: ['UPRIGHT ORDER', 'REAR EAR CAST', 'OUTWARD SIDE SWEEP', 'FRONT PULL UP'],
-    focusY: 1.22,
-    cameraRadius: 3.5,
+    focusY: 1.08,
+    cameraRadius: 3.61,
     spatialMotion: 'rotational',
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'club_mill',
-      equip: 'dumbbells',
-      archetype: 'mobility_flow',
-    },
+    motion: { family: 'kb_strongman_gym', kind: 'outward_mill' },
   },
   {
     id: 'indian_club_alternating_mill',
@@ -1266,7 +1170,7 @@ export const SHOULDERS_EXPANDED2_SPECS = [
       'two club alternating mills',
     ],
     bodyPart: 'shoulders',
-    equipment: 'dumbbells',
+    equipment: 'dowel',
     trainingStyle: 'Mobility',
     movementPattern: 'Rotation',
     primaryMuscles: ['shoulders'],
@@ -1285,15 +1189,10 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Speeding up out of panic and losing the half-beat spacing between left and right clubs.',
     phaseLabels: ['RIGHT FRONT SWEEP', 'LEFT REAR CAST', 'LEFT FRONT SWEEP', 'RIGHT REAR CAST'],
-    focusY: 1.22,
-    cameraRadius: 3.5,
+    focusY: 1.1,
+    cameraRadius: 3.67,
     spatialMotion: 'rotational',
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'club_mill',
-      equip: 'dumbbells',
-      archetype: 'plyo_rhythmic',
-    },
+    motion: { family: 'kb_strongman_gym', kind: 'alternating_mill' },
   },
   {
     id: 'indian_club_parallel_double_mill',
@@ -1304,7 +1203,7 @@ export const SHOULDERS_EXPANDED2_SPECS = [
       'double parallel clubbell mill',
     ],
     bodyPart: 'shoulders',
-    equipment: 'dumbbells',
+    equipment: 'dowel',
     trainingStyle: 'Mobility',
     movementPattern: 'Rotation',
     primaryMuscles: ['shoulders'],
@@ -1323,15 +1222,10 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Over-twisting the knees and hips instead of isolating rotation to the shoulders and upper back.',
     phaseLabels: ['PARALLEL SWEEP', 'DUAL REAR CAST', 'CROSS-FRONT ARC', 'UNISON ORDER'],
-    focusY: 1.22,
-    cameraRadius: 3.5,
+    focusY: 1.1,
+    cameraRadius: 3.67,
     spatialMotion: 'rotational',
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'club_mill',
-      equip: 'dumbbells',
-      archetype: 'mobility_flow',
-    },
+    motion: { family: 'kb_strongman_gym', kind: 'parallel_mill' },
   },
   {
     id: 'indian_club_single_arm_shield_cast',
@@ -1342,7 +1236,7 @@ export const SHOULDERS_EXPANDED2_SPECS = [
       'unilateral indian club shield cast',
     ],
     bodyPart: 'shoulders',
-    equipment: 'dumbbells',
+    equipment: 'dowel',
     trainingStyle: 'Strength',
     movementPattern: 'Rotation',
     primaryMuscles: ['shoulders'],
@@ -1362,14 +1256,10 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Letting the club swing far out to the side instead of keeping a tight, controlled halo orbit.',
     phaseLabels: ['ORDER PACK', 'CROSS-CHEST TIP', 'TIGHT HALO ORBIT', 'CRISP ORDER CATCH'],
-    focusY: 1.22,
-    cameraRadius: 3.5,
+    focusY: 0.9,
+    cameraRadius: 3.09,
     spatialMotion: 'rotational',
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'club_mill',
-      equip: 'dumbbell_single',
-    },
+    motion: { family: 'kb_strongman_gym', kind: 'shield_cast' },
   },
   {
     id: 'indian_club_two_hand_shield_cast',
@@ -1399,13 +1289,10 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Ducking the head forward instead of keeping the neck tall and orbiting the club cleanly around it.',
     phaseLabels: ['STERNUM ORDER', 'SHOULDER CAST', 'BACK HALO SWEEP', 'FRONT STOP'],
-    focusY: 1.24,
-    cameraRadius: 3.5,
+    focusY: 0.9,
+    cameraRadius: 3.11,
     spatialMotion: 'rotational',
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'mace_360',
-    },
+    motion: { family: 'kb_strongman_gym', kind: 'heavy_club_circle' },
   },
   {
     id: 'indian_club_inward_heart_circle',
@@ -1416,7 +1303,7 @@ export const SHOULDERS_EXPANDED2_SPECS = [
       'inward heart shoulder circles',
     ],
     bodyPart: 'shoulders',
-    equipment: 'dumbbells',
+    equipment: 'dowel',
     trainingStyle: 'Mobility',
     movementPattern: 'Mobility',
     primaryMuscles: ['shoulders'],
@@ -1435,15 +1322,10 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Rushing the overhead apex with bent wrists instead of letting the clubs extend long.',
     phaseLabels: ['OVERHEAD APEX', 'INWARD CENTER DROP', 'LOW OUTWARD SWEEP', 'SIDE ARC RISE'],
-    focusY: 1.24,
-    cameraRadius: 3.5,
+    focusY: 1.16,
+    cameraRadius: 3.84,
     spatialMotion: 'rotational',
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'club_mill',
-      equip: 'dumbbells',
-      archetype: 'mobility_flow',
-    },
+    motion: { family: 'kb_strongman_gym', kind: 'inward_heart' },
   },
   {
     id: 'indian_club_outward_heart_circle',
@@ -1454,7 +1336,7 @@ export const SHOULDERS_EXPANDED2_SPECS = [
       'outward heart shoulder circles',
     ],
     bodyPart: 'shoulders',
-    equipment: 'dumbbells',
+    equipment: 'dowel',
     trainingStyle: 'Mobility',
     movementPattern: 'Mobility',
     primaryMuscles: ['shoulders'],
@@ -1474,15 +1356,10 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Flaring the ribcage as both clubs reach overhead instead of keeping the core softly engaged.',
     phaseLabels: ['CENTER RISE', 'WIDE OVERHEAD OPEN', 'OUTWARD DESCENT', 'LOW CENTER MEET'],
-    focusY: 1.24,
-    cameraRadius: 3.5,
+    focusY: 1.16,
+    cameraRadius: 3.84,
     spatialMotion: 'rotational',
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'club_mill',
-      equip: 'dumbbells',
-      archetype: 'mobility_flow',
-    },
+    motion: { family: 'kb_strongman_gym', kind: 'outward_heart' },
   },
   {
     id: 'indian_club_back_pendulum_cast',
@@ -1493,7 +1370,7 @@ export const SHOULDERS_EXPANDED2_SPECS = [
       'indian club rear extension cast',
     ],
     bodyPart: 'shoulders',
-    equipment: 'dumbbells',
+    equipment: 'dowel',
     trainingStyle: 'Mobility',
     movementPattern: 'Rotation',
     primaryMuscles: ['shoulders'],
@@ -1512,15 +1389,10 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Dropping the chin toward the chest to make room for the clubs instead of keeping the neck neutral.',
     phaseLabels: ['OVERHEAD TALL', 'REAR SHOULDER DROP', 'BEHIND-BACK CIRCLE', 'EXTEND SKYWARD'],
-    focusY: 1.26,
-    cameraRadius: 3.5,
+    focusY: 1.16,
+    cameraRadius: 3.84,
     spatialMotion: 'rotational',
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'club_mill',
-      equip: 'dumbbells',
-      archetype: 'mobility_flow',
-    },
+    motion: { family: 'kb_strongman_gym', kind: 'back_pendulum_cast' },
   },
   {
     id: 'indian_club_front_pendulum_swipe',
@@ -1531,7 +1403,7 @@ export const SHOULDERS_EXPANDED2_SPECS = [
       'clubbell overhead front swipe',
     ],
     bodyPart: 'shoulders',
-    equipment: 'dumbbells',
+    equipment: 'dowel',
     trainingStyle: 'Conditioning',
     movementPattern: 'Hip Hinge',
     primaryMuscles: ['shoulders'],
@@ -1550,14 +1422,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Squatting with the knees instead of hinging crisply at the hips on the downswing.',
     phaseLabels: ['HIP HINGE HIKE', 'DRIVE OVERHEAD', 'REAR CATCH FOLD', 'PULL TO SWING'],
-    focusY: 1.2,
-    cameraRadius: 3.55,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'club_mill',
-      equip: 'dumbbells',
-      archetype: 'explosive_ballistic',
-    },
+    focusY: 1.0,
+    cameraRadius: 3.38,
+    motion: { family: 'kb_strongman_gym', kind: 'front_swipe' },
   },
   {
     id: 'clubbell_order_to_flag_press',
@@ -1588,12 +1455,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Letting the top of the club tip forward or shrugging the shoulders toward the ears at extension.',
     phaseLabels: ['STERNUM ORDER', 'PRESS TO FLAG', 'VERTICAL LEVER HOLD', 'DRAW TO CHEST'],
-    focusY: 1.2,
-    cameraRadius: 3.45,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'mace_flow',
-    },
+    focusY: 0.86,
+    cameraRadius: 2.99,
+    motion: { family: 'kb_strongman_gym', kind: 'heavy_club_flag_press' },
   },
   {
     id: 'clubbell_gamma_cast_flow',
@@ -1619,13 +1483,10 @@ export const SHOULDERS_EXPANDED2_SPECS = [
       'Exhale crisply on each center catch and inhale smoothly around the behind-neck halo.',
     commonMistake: 'Allowing the club to drift away from the body during the rear pass.',
     phaseLabels: ['RIGHT HALO CAST', 'CENTER CATCH', 'LEFT HALO CAST', 'STERNUM RESET'],
-    focusY: 1.24,
-    cameraRadius: 3.55,
+    focusY: 0.9,
+    cameraRadius: 3.11,
     spatialMotion: 'rotational',
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'mace_360',
-    },
+    motion: { family: 'kb_strongman_gym', kind: 'heavy_club_gamma' },
   },
   {
     id: 'kb_bottoms_up_standing_march',
@@ -1657,13 +1518,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Letting the wrist bend back or leaning sideways to keep the inverted bell from tipping.',
     phaseLabels: ['LOCK INVERTED BELL', 'LEFT KNEE MARCH', 'PACKED BALANCE', 'RIGHT KNEE MARCH'],
-    focusY: 1.24,
-    cameraRadius: 3.45,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'kb_bottoms_up',
-      equip: 'kettlebell_single',
-    },
+    focusY: 1.06,
+    cameraRadius: 3.47,
+    motion: { family: 'kb_strongman_gym', kind: 'inverted_march' },
   },
   {
     id: 'kb_bottoms_up_tall_kneeling_press',
@@ -1767,14 +1624,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Letting the working shoulder shrug up toward the neck or hyperextending the lower back.',
     phaseLabels: ['PRESS TO TOP', 'PACK SHOULDER', 'INVERTED HOLD', 'SAFE LOWER'],
-    focusY: 1.28,
-    cameraRadius: 3.45,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'kb_bottoms_up',
-      equip: 'kettlebell_single',
-      isHold: true,
-    },
+    focusY: 1.04,
+    cameraRadius: 3.5,
+    motion: { family: 'kb_strongman_gym', kind: 'inverted_lockout_hold', isHold: true },
   },
   {
     id: 'kb_bottoms_up_dual_rack_press',
@@ -1843,13 +1695,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Letting the top hip collapse backward or letting the kettlebell drift out of vertical alignment.',
     phaseLabels: ['ROLL TO ARM BAR', 'VERTICAL LOWER', 'OPEN-CHEST PAUSE', 'PRESS TO CEILING'],
-    focusY: 0.48,
-    cameraRadius: 3.25,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'kb_arm_bar',
-      equip: 'kettlebell_single',
-    },
+    focusY: 0.68,
+    cameraRadius: 3.45,
+    motion: { family: 'kb_strongman_gym', kind: 'arm_bar_press' },
   },
   {
     id: 'kb_bent_knee_arm_bar_rotation',
@@ -1881,14 +1729,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Reaching the working shoulder upward off the ribcage instead of packing it down into the socket.',
     phaseLabels: ['SUPINE LOCKOUT', 'BENT-KNEE ROLL', 'DEEP CHEST OPEN', 'ROLL BACK SUPINE'],
-    focusY: 0.46,
-    cameraRadius: 3.25,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'kb_arm_bar',
-      equip: 'kettlebell_single',
-      archetype: 'mobility_flow',
-    },
+    focusY: 0.68,
+    cameraRadius: 3.45,
+    motion: { family: 'kb_strongman_gym', kind: 'bent_knee_arm_bar' },
   },
   {
     id: 'kb_arm_bar_screw_external_rotation',
@@ -1919,14 +1762,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Twisting only the wrist instead of rotating the entire humerus cleanly inside the shoulder socket.',
     phaseLabels: ['STACKED ARM BAR', 'EXTERNAL SCREW', 'CENTRATION PAUSE', 'INTERNAL SCREW'],
-    focusY: 0.48,
-    cameraRadius: 3.25,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'kb_arm_bar',
-      equip: 'kettlebell_single',
-      archetype: 'mobility_flow',
-    },
+    focusY: 0.68,
+    cameraRadius: 3.43,
+    motion: { family: 'kb_strongman_gym', kind: 'arm_bar_corkscrew' },
   },
   {
     id: 'kb_high_windmill_overhead',
@@ -1958,13 +1796,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Bending the torso directly sideways instead of pushing the loaded hip back into a clean hinge.',
     phaseLabels: ['LOCK OVERHEAD', 'HIP PUSH HINGE', 'BOTTOM STACK', 'DRIVE TO STAND'],
-    focusY: 1.18,
-    cameraRadius: 3.55,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'kb_windmill',
-      equip: 'kettlebell_single',
-    },
+    focusY: 0.94,
+    cameraRadius: 3.47,
+    motion: { family: 'kb_strongman_gym', kind: 'high_windmill' },
   },
   {
     id: 'kb_low_windmill_floor_reach',
@@ -1995,14 +1829,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Rounding the upper back downward toward the floor instead of rotating the chest open skyward.',
     phaseLabels: ['ANGLED STANCE', 'LOW BELL HINGE', 'FLOOR TOUCH PAUSE', 'STAND VERTICAL'],
-    focusY: 1.14,
-    cameraRadius: 3.55,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'kb_windmill',
-      equip: 'kettlebell_single',
-      rom: 0.9,
-    },
+    focusY: 0.82,
+    cameraRadius: 3.61,
+    motion: { family: 'kb_strongman_gym', kind: 'low_windmill' },
   },
   {
     id: 'kb_double_windmill_stacked',
@@ -2034,13 +1863,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Letting the top arm drift forward as the bottom bell pulls the ribcage downward.',
     phaseLabels: ['HIGH-LOW STACK', 'CONTROLLED HINGE', 'BOTTOM BALANCE', 'HIP DRIVE STAND'],
-    focusY: 1.18,
-    cameraRadius: 3.55,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'kb_windmill',
-      equip: 'kettlebell_dual',
-    },
+    focusY: 0.9,
+    cameraRadius: 3.61,
+    motion: { family: 'kb_strongman_gym', kind: 'double_windmill' },
   },
   {
     id: 'kb_half_kneeling_windmill',
@@ -2107,13 +1932,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Trying to press the bell sideways away from the body instead of dropping your torso beneath it.',
     phaseLabels: ['HIGH LAT RACK', 'WEDGE & CORKSCREW', 'ARM LOCK UNDER', 'STAND LOCKED OUT'],
-    focusY: 1.18,
-    cameraRadius: 3.55,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'kb_bent_press',
-      equip: 'kettlebell_single',
-    },
+    focusY: 0.94,
+    cameraRadius: 3.46,
+    motion: { family: 'kb_strongman_gym', kind: 'bent_press' },
   },
   {
     id: 'kb_two_hands_anyhow_press',
@@ -2143,13 +1964,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     breathingCue: 'Hold a tight trunk brace through the bottom transition; exhale standing tall.',
     commonMistake: 'Taking your eyes off the top kettlebell while reaching for the second bell.',
     phaseLabels: ['BENT PRESS LOCK', 'FLOOR BELL GRASP', 'DOUBLE STAND UP', 'OVERHEAD FINISH'],
-    focusY: 1.18,
-    cameraRadius: 3.55,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'kb_bent_press',
-      equip: 'kettlebell_single',
-    },
+    focusY: 0.92,
+    cameraRadius: 3.54,
+    motion: { family: 'kb_strongman_gym', kind: 'two_hands_anyhow' },
   },
   {
     id: 'kb_tall_kneeling_halo',
@@ -2257,14 +2074,10 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Swinging the bell wide in front of the face instead of keeping a tight, controlled shoulder path.',
     phaseLabels: ['HORN CLAMP SET', 'SLOW REAR ORBIT', 'BEHIND-HEAD PAUSE', 'SMOOTH RETURN'],
-    focusY: 1.24,
-    cameraRadius: 3.45,
+    focusY: 0.96,
+    cameraRadius: 3.28,
     spatialMotion: 'rotational',
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'kb_halo',
-      equip: 'kettlebell_goblet',
-    },
+    motion: { family: 'kb_strongman_gym', kind: 'halo' },
   },
   {
     id: 'kb_overhead_press_to_windmill',
@@ -2296,13 +2109,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Starting the windmill hinge before the overhead press has fully locked out and stabilized.',
     phaseLabels: ['STRICT PRESS UP', 'LOCK & EYE BELL', 'WINDMILL HINGE', 'STAND & RE-RACK'],
-    focusY: 1.2,
-    cameraRadius: 3.55,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'kb_windmill',
-      equip: 'kettlebell_single',
-    },
+    focusY: 0.94,
+    cameraRadius: 3.48,
+    motion: { family: 'kb_strongman_gym', kind: 'press_to_windmill' },
   },
   // =========================================================================
   // 3. THROWER'S TEN & CLINICAL ROTATOR CUFF / LABRUM / IMPINGEMENT REHAB
@@ -3989,14 +3798,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Reaching the shoulder far off the floor instead of letting the scapula anchor flat and centered.',
     phaseLabels: ['SUPINE VERTICAL', 'ANCHOR SCAPULA', 'CENTRATION HOLD', 'SAFE TWO-HAND LOWER'],
-    focusY: 0.48,
-    cameraRadius: 3.2,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'kb_arm_bar',
-      equip: 'kettlebell_single',
-      isHold: true,
-    },
+    focusY: 0.36,
+    cameraRadius: 2.5,
+    motion: { family: 'kb_strongman_gym', kind: 'supine_bell_hold', isHold: true },
   },
   {
     id: 'prone_blackburn_a_to_y_hold',
@@ -4175,14 +3979,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Dipping forward onto the toes so the barbell travels forward out of the stacked overhead slot.',
     phaseLabels: ['SNATCH-GRIP RACK', 'VERTICAL DIP', 'EXPLOSIVE DRIVE', 'WIDE LOCKOUT'],
-    focusY: 1.24,
-    cameraRadius: 3.5,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'oly_snatch_balance',
-      equip: 'barbell',
-      archetype: 'explosive_ballistic',
-    },
+    focusY: 1.02,
+    cameraRadius: 3.4,
+    motion: { family: 'kb_strongman_gym', kind: 'snatch_grip_push_press' },
   },
   {
     id: 'behind_the_neck_split_jerk',
@@ -4209,14 +4008,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Pressing out with soft elbows or stepping too narrow laterally in the split stance.',
     phaseLabels: ['UPPER-TRAP RACK', 'CRISP DIP-DRIVE', 'SPLIT LOCK CATCH', 'FEET RECOVER'],
-    focusY: 1.24,
-    cameraRadius: 3.55,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'oly_split_jerk',
-      equip: 'barbell',
-      archetype: 'explosive_ballistic',
-    },
+    focusY: 0.96,
+    cameraRadius: 3.73,
+    motion: { family: 'kb_strongman_gym', kind: 'behind_neck_split_jerk' },
   },
   {
     id: 'behind_the_neck_push_jerk',
@@ -4283,14 +4077,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Catching the bar high and slowly riding it down instead of punching crisply into the deep catch.',
     phaseLabels: ['SNATCH-GRIP DIP', 'FAST DROP UNDER', 'DEEP LOCKED CATCH', 'STAND TALL'],
-    focusY: 1.18,
-    cameraRadius: 3.55,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'oly_snatch_balance',
-      equip: 'barbell',
-      archetype: 'explosive_ballistic',
-    },
+    focusY: 0.98,
+    cameraRadius: 3.47,
+    motion: { family: 'kb_strongman_gym', kind: 'snatch_balance' },
   },
   {
     id: 'barbell_squat_jerk_overhead',
@@ -4321,14 +4110,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Letting the torso collapse forward in the bottom overhead squat or failing to push the head through.',
     phaseLabels: ['FRONT-RACK DIP', 'VERTICAL DRIVE', 'DEEP SQUAT CATCH', 'STAND & LOCK'],
-    focusY: 1.24,
-    cameraRadius: 3.55,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'oly_snatch_balance',
-      equip: 'barbell',
-      archetype: 'explosive_ballistic',
-    },
+    focusY: 1.0,
+    cameraRadius: 3.52,
+    motion: { family: 'kb_strongman_gym', kind: 'squat_jerk' },
   },
   {
     id: 'dowel_overhead_snatch_balance_drill',
@@ -4358,13 +4142,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Being sloppy with bar path just because the dowel is weightless; treat it like a loaded bar.',
     phaseLabels: ['DOWEL TRAP SET', 'SNAP UNDER', 'ACTIVE OVERHEAD', 'STAND RESET'],
-    focusY: 1.18,
-    cameraRadius: 3.5,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'oly_snatch_balance',
-      equip: 'dowel',
-    },
+    focusY: 0.9,
+    cameraRadius: 3.22,
+    motion: { family: 'kb_strongman_gym', kind: 'dowel_snatch_balance' },
   },
   {
     id: 'sandbag_clean_and_strict_press',
@@ -4395,13 +4175,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Letting the elbows flare downward at the chest so the sandbag slides forward off your torso.',
     phaseLabels: ['LAP & CLEAN UP', 'CHEST SHELF SET', 'STRICT PRESS UP', 'CONTROLLED LOWER'],
-    focusY: 1.2,
-    cameraRadius: 3.55,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'strongman_overhead',
-      equip: 'sandbag',
-    },
+    focusY: 1.0,
+    cameraRadius: 3.64,
+    motion: { family: 'kb_strongman_gym', kind: 'sandbag_clean_strict_press' },
   },
   {
     id: 'sandbag_clean_and_push_press',
@@ -4431,14 +4207,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Throwing the head backward as the bag leaves the chest instead of driving straight upward.',
     phaseLabels: ['CLEAN TO CHEST', 'QUICK LEG DIP', 'EXPLOSIVE LAUNCH', 'OVERHEAD LOCK'],
-    focusY: 1.2,
-    cameraRadius: 3.55,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'strongman_overhead',
-      equip: 'sandbag',
-      archetype: 'explosive_ballistic',
-    },
+    focusY: 1.0,
+    cameraRadius: 3.64,
+    motion: { family: 'kb_strongman_gym', kind: 'sandbag_clean_push_press' },
   },
   {
     id: 'sandbag_split_jerk_overhead',
@@ -4468,14 +4239,9 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     commonMistake:
       'Catching the sandbag out in front of the forehead where shifting weight pulls you forward.',
     phaseLabels: ['HIGH CHEST RACK', 'VERTICAL DRIVE', 'SPLIT DROP CATCH', 'RECOVER TALL'],
-    focusY: 1.24,
-    cameraRadius: 3.55,
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'oly_split_jerk',
-      equip: 'sandbag',
-      archetype: 'explosive_ballistic',
-    },
+    focusY: 0.96,
+    cameraRadius: 3.75,
+    motion: { family: 'kb_strongman_gym', kind: 'sandbag_split_jerk' },
   },
   {
     id: 'sandbag_seated_z_press',

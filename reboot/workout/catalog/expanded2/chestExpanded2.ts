@@ -28,14 +28,9 @@ export const CHEST_EXPANDED2_SPECS = [
     breathingCue: 'Breathe steadily behind a braced abdominal wall without relaxing elbow lockout.',
     commonMistake: 'Slightly bending the elbows to offload the distal biceps tendon and pecs.',
     phaseLabels: ['LOCK SUPPORT', 'ROTATE 90 RTO', 'HOLD RIGID', 'STEP DOWN'],
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'gym_ring_skill',
-      equip: 'rings',
-      isHold: true,
-      variant: 0,
-      archetype: 'isometric_breathe',
-    },
+    focusY: 1.16,
+    cameraRadius: 2.89,
+    motion: { family: 'kb_strongman_gym', kind: 'ring_support_rto_90', isHold: true },
   },
   {
     id: 'ring_rto_chest_dip',
@@ -176,13 +171,9 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake:
       'Bending the elbows to cheat extra vertical travel instead of isolating the scapulae.',
     phaseLabels: ['CONTROLLED SINK', 'SCAPULAR ELEVATE', 'PRESS TALL', 'DEPRESS HOLD'],
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'gym_ring_skill',
-      equip: 'rings',
-      variant: 0,
-      archetype: 'strength_controlled',
-    },
+    focusY: 1.12,
+    cameraRadius: 3.06,
+    motion: { family: 'kb_strongman_gym', kind: 'ring_support_shrugs' },
   },
   {
     id: 'ring_support_forward_lean_hold',
@@ -209,14 +200,9 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake:
       'Collapsing into a lumbar arch or bending the elbows as the forward lean deepens.',
     phaseLabels: ['RTO SUPPORT', 'PROTRACT & LEAN', 'HOLD FORWARD', 'RETURN VERTICAL'],
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'gym_ring_skill',
-      equip: 'rings',
-      isHold: true,
-      variant: 0,
-      archetype: 'isometric_breathe',
-    },
+    focusY: 1.12,
+    cameraRadius: 2.87,
+    motion: { family: 'kb_strongman_gym', kind: 'ring_planche_lean', isHold: true },
   },
   {
     id: 'ring_fly_to_press_combo',
@@ -368,14 +354,9 @@ export const CHEST_EXPANDED2_SPECS = [
     breathingCue: 'Take short, controlled breaths behind a maximally braced trunk.',
     commonMistake: 'Allowing the elbows to unlock even slightly under the wide lever torque.',
     phaseLabels: ['WIDE SETUP', 'LOCK & TURN OUT', 'HOLD ADDUCTION', 'SAFE RELEASE'],
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'gym_ring_skill',
-      equip: 'rings',
-      isHold: true,
-      variant: 1,
-      archetype: 'isometric_breathe',
-    },
+    focusY: 1.16,
+    cameraRadius: 2.5,
+    motion: { family: 'kb_strongman_gym', kind: 'ring_maltese_lean', isHold: true },
   },
   {
     id: 'ring_iron_cross_chest_press_prep',
@@ -402,13 +383,9 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake:
       'Attempting excessive abduction depth before straight-arm tendon capacity is built.',
     phaseLabels: ['LOCKED OPEN', 'PARTIAL CROSS', 'PEC ADDUCTION', 'TALL SUPPORT'],
-    motion: {
-      family: 'kb_strongman_gym',
-      kind: 'gym_ring_skill',
-      equip: 'rings',
-      variant: 1,
-      archetype: 'strength_controlled',
-    },
+    focusY: 1.3,
+    cameraRadius: 2.5,
+    motion: { family: 'kb_strongman_gym', kind: 'ring_band_cross' },
   },
   {
     id: 'ring_incline_chest_fly',

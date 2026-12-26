@@ -133,6 +133,30 @@ import {
   type CourtLinesProp,
   type RacketProp,
 } from '@/reboot/workout/studio3d/equipmentRacketProps';
+import {
+  buildFlagPole,
+  buildHeavyClub,
+  buildIndianClub,
+  buildSteelMace,
+  buildStrongmanYoke,
+  type FlagPoleProp,
+  type LeverProp,
+  type StrongmanYokeProp,
+} from '@/reboot/workout/studio3d/equipmentStrongman';
+import {
+  buildAxleBar,
+  buildGhdBench,
+  buildClothTails,
+  buildHangboard,
+  buildStallBars,
+  buildWristCuffs,
+  type AxleBarProp,
+  type GhdBenchProp,
+  type ClothTailsProp,
+  type HangboardProp,
+  type StallBarsProp,
+  type WristCuffsProp,
+} from '@/reboot/workout/studio3d/equipmentPullMore';
 
 /** Where the hips rest on `inclineBench`; its low and high settings turn about this point. */
 export const INCLINE_HIP = { y: 0.472, z: 0.145 } as const;
@@ -204,6 +228,20 @@ export type LazyStations = {
   pickleballPaddle: RacketProp;
   hangingRope: RacketProp;
   courtLines: CourtLinesProp;
+  steelMace: LeverProp;
+  /** Second mace, for one in each hand */
+  steelMaceR: LeverProp;
+  heavyClub: LeverProp;
+  indianClubL: LeverProp;
+  indianClubR: LeverProp;
+  strongmanYoke: StrongmanYokeProp;
+  flagPole: FlagPoleProp;
+  axleBar: AxleBarProp;
+  ghdBench: GhdBenchProp;
+  stallBars: StallBarsProp;
+  hangboard: HangboardProp;
+  wristCuffs: WristCuffsProp;
+  clothTails: ClothTailsProp;
 };
 
 export type LazyStationKey = keyof LazyStations;
@@ -338,6 +376,19 @@ const ALL_LAZY_KEYS: readonly LazyStationKey[] = [
   'pickleballPaddle',
   'hangingRope',
   'courtLines',
+  'steelMace',
+  'steelMaceR',
+  'heavyClub',
+  'indianClubL',
+  'indianClubR',
+  'strongmanYoke',
+  'flagPole',
+  'axleBar',
+  'ghdBench',
+  'stallBars',
+  'hangboard',
+  'wristCuffs',
+  'clothTails',
 ];
 
 function createLazyStation<K extends LazyStationKey>(
@@ -466,6 +517,30 @@ function createLazyStation<K extends LazyStationKey>(
       return buildOddProps(m) as LazyStations[K];
     case 'pressArmKit':
       return buildPressArmKit(m) as LazyStations[K];
+    case 'steelMace':
+    case 'steelMaceR':
+      return buildSteelMace(m) as LazyStations[K];
+    case 'heavyClub':
+      return buildHeavyClub(m) as LazyStations[K];
+    case 'indianClubL':
+    case 'indianClubR':
+      return buildIndianClub(m) as LazyStations[K];
+    case 'strongmanYoke':
+      return buildStrongmanYoke(m) as LazyStations[K];
+    case 'flagPole':
+      return buildFlagPole(m) as LazyStations[K];
+    case 'ghdBench':
+      return buildGhdBench(m) as LazyStations[K];
+    case 'axleBar':
+      return buildAxleBar(m) as LazyStations[K];
+    case 'stallBars':
+      return buildStallBars(m) as LazyStations[K];
+    case 'hangboard':
+      return buildHangboard(m) as LazyStations[K];
+    case 'wristCuffs':
+      return buildWristCuffs(m) as LazyStations[K];
+    case 'clothTails':
+      return buildClothTails(m) as LazyStations[K];
   }
 }
 
@@ -2382,8 +2457,10 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
       lazyCache.gymRings.ringL.visible = lazyCache.gymRings.ringR.visible = true;
       lazyCache.gymRings.ringL.position.set(0, 0, 0);
       lazyCache.gymRings.ringL.rotation.set(0, 0, 0);
+      lazyCache.gymRings.ringL.scale.set(1, 1, 1);
       lazyCache.gymRings.ringR.position.set(0, 0, 0);
       lazyCache.gymRings.ringR.rotation.set(0, 0, 0);
+      lazyCache.gymRings.ringR.scale.set(1, 1, 1);
       lazyCache.gymRings.strapL.visible = false;
       lazyCache.gymRings.strapR.visible = false;
     }

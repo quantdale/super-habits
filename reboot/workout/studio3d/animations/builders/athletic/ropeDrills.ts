@@ -381,6 +381,16 @@ export const BATTLE_ROPE_DRILLS: Record<string, () => ExerciseEvaluator> = {
       [0.3, 3],
     ],
   }),
+  // The right arm whips; the left keeps its rope still beside the hip.
+  battle_rope_one_arm_waves: ropes({
+    total: 0.4,
+    hand: (t, side) => (side === 'L' ? [0.3, 0.76, 0.06] : waves(0.4, 0.18)(t, 'L')),
+    phases: [
+      [0, 1],
+      [0.1, 2],
+      [0.3, 1],
+    ],
+  }),
   battle_rope_double_arm_slams: ropes({
     total: slam,
     hand: both(
