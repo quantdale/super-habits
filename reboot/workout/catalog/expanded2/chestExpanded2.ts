@@ -2641,12 +2641,7 @@ export const CHEST_EXPANDED2_SPECS = [
     commonMistake:
       'Standing too upright so the push lifts upward rather than driving horizontally.',
     phaseLabels: ['SPLIT LOAD', '45-DEG LEAN', 'EXPLOSIVE SHOVE', 'STEP & RESET'],
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'sled_push_turf',
-      archetype: 'explosive_ballistic',
-      loopSec: 2.0,
-    },
+    motion: { family: 'spatial_athletic', kind: 'sled_explosive_chest_press_drive' },
   },
   {
     id: 'mace_offset_horizontal_chest_press',

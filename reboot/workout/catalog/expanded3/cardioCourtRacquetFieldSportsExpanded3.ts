@@ -1440,13 +1440,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Split Base', 'Chasse Drive', 'Heel-First Lunge', 'Elastic Push-Back'],
     focusY: 0.89,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'fencing_en_garde_lunge',
-      variant: 0,
-      rom: 1.05,
-      loopSec: 1.95,
-    },
+    motion: { family: 'track_court_martial', kind: 'badminton_forehand_front_corner_chasse_lunge' },
   },
   {
     id: 'badminton_backhand_front_corner_thumb_lunge',
@@ -1480,13 +1474,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Base Split', 'Reach Early', 'Corner Lunge', 'Rebound Base'],
     focusY: 0.89,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'fencing_en_garde_lunge',
-      variant: 1,
-      rom: 1.05,
-      loopSec: 1.95,
-    },
+    motion: { family: 'track_court_martial', kind: 'badminton_backhand_front_corner_thumb_lunge' },
   },
   {
     id: 'badminton_china_jump_forehand_round_line_hop',
@@ -1519,13 +1507,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Split Read', 'Lateral Launch', 'Air Cut-Off', 'Instant Rebound'],
     focusY: 0.94,
     cameraRadius: 4.5,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'plyo_skater_bound',
-      span: 0.9,
-      jumpHeight: 1.05,
-      loopSec: 2.0,
-    },
+    motion: { family: 'spatial_athletic', kind: 'badminton_china_jump_forehand_round_line_hop' },
   },
   {
     id: 'badminton_round_the_head_scissor_jump_smash',
@@ -1559,13 +1541,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Rear Chasse', 'RTH Arch', 'Scissor Whip', 'Forward Recovery'],
     focusY: 0.98,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'racquet_overhead_smash',
-      variant: 0,
-      rom: 1.12,
-      loopSec: 1.95,
-    },
+    motion: { family: 'track_court_martial', kind: 'badminton_round_the_head_scissor_jump_smash' },
   },
   {
     id: 'badminton_forehand_rear_corner_scissor_clear',
@@ -1600,13 +1576,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Pivot Turn', 'Bow-Arrow Rack', 'Scissor Clear', 'Glide Center'],
     focusY: 0.97,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'racquet_overhead_smash',
-      variant: 0,
-      rom: 1.0,
-      loopSec: 2.0,
-    },
+    motion: { family: 'track_court_martial', kind: 'badminton_forehand_rear_corner_scissor_clear' },
   },
   {
     id: 'badminton_lefty_scissor_kick_jump_smash',
@@ -1639,13 +1609,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Side Chasse', 'Left Bow Rack', 'Scissor Snap', 'Center Split'],
     focusY: 0.98,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'racquet_overhead_smash',
-      variant: 1,
-      rom: 1.05,
-      loopSec: 1.95,
-    },
+    motion: { family: 'track_court_martial', kind: 'badminton_lefty_scissor_kick_jump_smash' },
   },
   {
     id: 'badminton_four_corner_shadow_footwork_circuit',
@@ -1679,7 +1643,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Base Split', 'Corner Burst', 'Stroke Plant', 'Chasse Return'],
     focusY: 0.93,
     cameraRadius: 4.8,
-    motion: { family: 'old_spatial_athletic', kind: 'cone_star_touch', span: 0.85, loopSec: 4.2 },
+    motion: { family: 'spatial_athletic', kind: 'badminton_four_corner_shadow_footwork_circuit' },
   },
   {
     id: 'badminton_split_step_flat_drive_defense_crouch',
@@ -1715,10 +1679,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     cameraRadius: 4.3,
     motion: {
       family: 'track_court_martial',
-      kind: 'racquet_split_forehand',
-      variant: 0,
-      rom: 0.82,
-      loopSec: 1.7,
+      kind: 'badminton_split_step_flat_drive_defense_crouch',
     },
   },
   {
@@ -1752,13 +1713,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Wide Crouch', 'Pre-Load Split', 'Lateral Dig', 'Reload Base'],
     focusY: 0.88,
     cameraRadius: 4.3,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'court_triple_threat_jab',
-      variant: 1,
-      rom: 1.0,
-      loopSec: 1.8,
-    },
+    motion: { family: 'track_court_martial', kind: 'badminton_smash_defense_low_dig_split_react' },
   },
   {
     id: 'badminton_net_kill_pounce_split_burst',
@@ -1792,13 +1747,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['High Ready', 'Rear Push', 'Tape Tap', 'Brake Short'],
     focusY: 0.91,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'fencing_en_garde_lunge',
-      variant: 0,
-      rom: 0.95,
-      loopSec: 1.75,
-    },
+    motion: { family: 'track_court_martial', kind: 'badminton_net_kill_pounce_split_burst' },
   },
   {
     id: 'badminton_malaysian_step_backhand_rear_turn',
@@ -1832,13 +1781,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Split Read', 'Deep Pivot', 'Overhead Whip', 'Spin Center'],
     focusY: 0.96,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'racquet_overhead_smash',
-      variant: 1,
-      rom: 1.0,
-      loopSec: 2.0,
-    },
+    motion: { family: 'track_court_martial', kind: 'badminton_malaysian_step_backhand_rear_turn' },
   },
   {
     id: 'badminton_doubles_front_back_rotation_shuttle',
@@ -1870,12 +1813,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Rear Attack', 'Close Net T', 'Guard Tape', 'Retreat Rear'],
     focusY: 0.93,
     cameraRadius: 4.7,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'cone_backpedal_sprint',
-      span: 0.88,
-      loopSec: 3.6,
-    },
+    motion: { family: 'spatial_athletic', kind: 'badminton_doubles_front_back_rotation_shuttle' },
   },
   {
     id: 'badminton_sideline_chasse_dive_recovery_hop',
@@ -1909,7 +1847,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Close Front T', 'Chasse Right', 'Chasse Left', 'Retreat Base'],
     focusY: 0.92,
     cameraRadius: 4.8,
-    motion: { family: 'old_spatial_athletic', kind: 'cone_t_drill', span: 0.88, loopSec: 4.3 },
+    motion: { family: 'spatial_athletic', kind: 'badminton_sideline_chasse_dive_recovery_hop' },
   },
   {
     id: 'badminton_two_foot_vertical_block_jump_smash',
@@ -1942,12 +1880,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Two-Foot Gather', 'Skyward Launch', 'Peak Snap', 'Elastic Land'],
     focusY: 0.98,
     cameraRadius: 4.5,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'plyo_vertical_jump',
-      jumpHeight: 1.05,
-      loopSec: 2.2,
-    },
+    motion: { family: 'spatial_athletic', kind: 'badminton_two_foot_vertical_block_jump_smash' },
   },
   {
     id: 'badminton_deceptive_hold_flick_lunge_pause',
@@ -1982,13 +1915,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Approach', 'Silent Stick', 'Deceptive Hold', 'Heel Rebound'],
     focusY: 0.89,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'fencing_en_garde_lunge',
-      variant: 0,
-      rom: 1.0,
-      loopSec: 2.5,
-    },
+    motion: { family: 'track_court_martial', kind: 'badminton_deceptive_hold_flick_lunge_pause' },
   },
   {
     id: 'badminton_fast_feet_center_base_split_dots',
@@ -2020,7 +1947,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Wide Split', 'Center Touch', 'Forward Split', 'Reverse Hop'],
     focusY: 0.92,
     cameraRadius: 4.4,
-    motion: { family: 'old_spatial_athletic', kind: 'dot_five_pattern', loopSec: 2.6 },
+    motion: { family: 'spatial_athletic', kind: 'badminton_fast_feet_center_base_split_dots' },
   },
   {
     id: 'badminton_mini_hurdle_chasse_step_over',
@@ -2053,12 +1980,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Lift Lead', 'Step Across', 'Clear Trail', 'Reverse Side'],
     focusY: 0.92,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_hurdle_walkover',
-      variant: 0,
-      loopSec: 2.3,
-    },
+    motion: { family: 'track_court_martial', kind: 'badminton_mini_hurdle_chasse_step_over' },
   },
   {
     id: 'badminton_ladder_crossover_rear_court_retreat',
@@ -2090,7 +2012,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Forefoot L', 'Forefoot R', 'Fast Retreat', 'Stay Forward'],
     focusY: 0.93,
     cameraRadius: 4.4,
-    motion: { family: 'old_spatial_athletic', kind: 'ladder_backward_run', loopSec: 1.6 },
+    motion: { family: 'spatial_athletic', kind: 'badminton_ladder_crossover_rear_court_retreat' },
   },
 
   // --- 1D. Squash T-Zone Ghosting, Boast Recovery & Volley-Drop Dryland (16) ---
@@ -2127,13 +2049,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['T Split', 'Corner Approach', 'Low Tin Lunge', 'Clear to T'],
     focusY: 0.89,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'fencing_en_garde_lunge',
-      variant: 0,
-      rom: 1.08,
-      loopSec: 2.0,
-    },
+    motion: { family: 'track_court_martial', kind: 'squash_t_zone_front_forehand_ghosting_lunge' },
   },
   {
     id: 'squash_t_zone_front_backhand_ghosting_lunge',
@@ -2167,13 +2083,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['T Split', 'Early Racquet Prep', 'Deep Lunge', 'Drive to T'],
     focusY: 0.89,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'fencing_en_garde_lunge',
-      variant: 1,
-      rom: 1.08,
-      loopSec: 2.0,
-    },
+    motion: { family: 'track_court_martial', kind: 'squash_t_zone_front_backhand_ghosting_lunge' },
   },
   {
     id: 'squash_back_corner_glass_dig_rotational_lunge',
@@ -2209,10 +2119,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     cameraRadius: 4.4,
     motion: {
       family: 'track_court_martial',
-      kind: 'racquet_two_hand_backhand',
-      variant: 0,
-      rom: 1.05,
-      loopSec: 2.1,
+      kind: 'squash_back_corner_glass_dig_rotational_lunge',
     },
   },
   {
@@ -2246,7 +2153,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['T Split', 'Ghost Corner', 'Low Plant', 'Reclaim T'],
     focusY: 0.93,
     cameraRadius: 4.8,
-    motion: { family: 'old_spatial_athletic', kind: 'cone_star_touch', span: 0.85, loopSec: 4.2 },
+    motion: { family: 'spatial_athletic', kind: 'squash_six_point_star_t_ghosting_intervals' },
   },
   {
     id: 'squash_open_stance_forehand_rail_drive_ghost',
@@ -2280,13 +2187,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['T Split', 'Sidewall Load', 'Tight Rail Cut', 'Step to T'],
     focusY: 0.93,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'racquet_split_forehand',
-      variant: 0,
-      rom: 0.95,
-      loopSec: 1.9,
-    },
+    motion: { family: 'track_court_martial', kind: 'squash_open_stance_forehand_rail_drive_ghost' },
   },
   {
     id: 'squash_closed_stance_backhand_length_drive',
@@ -2321,13 +2222,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['High Prep', 'Cross Step', 'Rail Drive', 'T Recovery'],
     focusY: 0.93,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'racquet_two_hand_backhand',
-      variant: 1,
-      rom: 0.95,
-      loopSec: 2.0,
-    },
+    motion: { family: 'track_court_martial', kind: 'squash_closed_stance_backhand_length_drive' },
   },
   {
     id: 'squash_volley_hunt_high_t_intercept_hop',
@@ -2362,13 +2257,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['High-T Poise', 'Upward Intercept', 'Volley Cut', 'Hold T'],
     focusY: 0.97,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'racquet_overhead_smash',
-      variant: 0,
-      rom: 0.92,
-      loopSec: 1.9,
-    },
+    motion: { family: 'track_court_martial', kind: 'squash_volley_hunt_high_t_intercept_hop' },
   },
   {
     id: 'squash_front_wall_boast_diagonal_sprint_dig',
@@ -2402,7 +2291,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Read Boast', 'Diagonal Sprint', 'Low Scoop Brake', 'Clear Lane'],
     focusY: 0.92,
     cameraRadius: 4.7,
-    motion: { family: 'old_spatial_athletic', kind: 'cone_l_drill', span: 0.88, loopSec: 4.1 },
+    motion: { family: 'spatial_athletic', kind: 'squash_front_wall_boast_diagonal_sprint_dig' },
   },
   {
     id: 'squash_lateral_t_shuffle_hip_drop_ghost',
@@ -2435,12 +2324,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Right Wall Load', 'T-Line Glide', 'Left Wall Load', 'T-Line Glide'],
     focusY: 0.91,
     cameraRadius: 4.6,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'cone_defensive_slide',
-      span: 0.88,
-      loopSec: 3.3,
-    },
+    motion: { family: 'spatial_athletic', kind: 'squash_lateral_t_shuffle_hip_drop_ghost' },
   },
   {
     id: 'squash_lob_retreat_back_corner_overhead_boast',
@@ -2476,10 +2360,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     cameraRadius: 4.5,
     motion: {
       family: 'track_court_martial',
-      kind: 'racquet_overhead_smash',
-      variant: 1,
-      rom: 0.96,
-      loopSec: 2.05,
+      kind: 'squash_lob_retreat_back_corner_overhead_boast',
     },
   },
   {
@@ -2517,10 +2398,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     cameraRadius: 4.5,
     motion: {
       family: 'track_court_martial',
-      kind: 'fencing_en_garde_lunge',
-      variant: 0,
-      rom: 1.15,
-      loopSec: 2.05,
+      kind: 'squash_split_step_nick_pickup_explosive_lunge',
     },
   },
   {
@@ -2555,12 +2433,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Front Sweep', 'Arc Clear', 'Rear Sweep', 'Return T-Arc'],
     focusY: 0.93,
     cameraRadius: 4.8,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'cone_curved_sprint',
-      span: 0.85,
-      loopSec: 4.2,
-    },
+    motion: { family: 'spatial_athletic', kind: 'squash_figure_eight_court_sweep_ghosting' },
   },
   {
     id: 'squash_deceleration_skater_stick_sidewall',
@@ -2624,7 +2497,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Forward Close', 'Lateral Slide', 'Back Retreat', 'Base Slide'],
     focusY: 0.92,
     cameraRadius: 4.7,
-    motion: { family: 'old_spatial_athletic', kind: 'cone_box_drill', span: 0.88, loopSec: 4.2 },
+    motion: { family: 'spatial_athletic', kind: 'squash_service_box_box_drill_ghosting' },
   },
   {
     id: 'squash_hurdle_lateral_t_rebound_hops',
@@ -2656,12 +2529,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Spring Right', 'Clear Hurdle', 'Elastic Rebound', 'Spring Left'],
     focusY: 0.93,
     cameraRadius: 4.4,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'hurdle_lateral_hops',
-      jumpHeight: 0.95,
-      loopSec: 1.75,
-    },
+    motion: { family: 'spatial_athletic', kind: 'squash_hurdle_lateral_t_rebound_hops' },
   },
   {
     id: 'squash_rapid_split_step_dot_mat_reactions',
@@ -2694,7 +2562,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Center Unweight', 'Split Wide', 'Snap Center', 'Diagonal Pop'],
     focusY: 0.92,
     cameraRadius: 4.4,
-    motion: { family: 'old_spatial_athletic', kind: 'dot_split_step_react', loopSec: 2.6 },
+    motion: { family: 'spatial_athletic', kind: 'squash_rapid_split_step_dot_mat_reactions' },
   },
 
   // =========================================================================
@@ -2736,9 +2604,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     cameraRadius: 4.5,
     motion: {
       family: 'track_court_martial',
-      kind: 'court_closeout_chop',
-      variant: 1,
-      loopSec: 2.0,
+      kind: 'basketball_high_hands_stutter_closeout_contest',
     },
   },
   {
@@ -2774,10 +2640,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     cameraRadius: 4.5,
     motion: {
       family: 'track_court_martial',
-      kind: 'court_closeout_chop',
-      variant: 0,
-      rom: 1.05,
-      loopSec: 2.0,
+      kind: 'basketball_short_corner_fly_by_control_closeout',
     },
   },
   {
@@ -2813,10 +2676,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     cameraRadius: 4.6,
     motion: {
       family: 'track_court_martial',
-      kind: 'field_db_backpedal_break',
-      variant: 0,
-      rom: 0.95,
-      loopSec: 2.2,
+      kind: 'basketball_defensive_slide_to_drop_step_hip_turn',
     },
   },
   {
@@ -2851,13 +2711,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Locate Man', 'Forearm Check', 'Reverse-Pivot Seal', 'High Chin Ready'],
     focusY: 0.89,
     cameraRadius: 4.3,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'court_triple_threat_jab',
-      variant: 0,
-      rom: 0.95,
-      loopSec: 2.0,
-    },
+    motion: { family: 'track_court_martial', kind: 'basketball_box_out_forearm_contact_hip_seal' },
   },
   {
     id: 'basketball_triple_threat_cross_jab_rip_through',
@@ -2894,10 +2748,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     cameraRadius: 4.3,
     motion: {
       family: 'track_court_martial',
-      kind: 'court_triple_threat_jab',
-      variant: 0,
-      rom: 1.05,
-      loopSec: 1.85,
+      kind: 'basketball_triple_threat_cross_jab_rip_through',
     },
   },
   {
@@ -2935,10 +2786,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     cameraRadius: 4.3,
     motion: {
       family: 'track_court_martial',
-      kind: 'court_triple_threat_jab',
-      variant: 1,
-      rom: 1.0,
-      loopSec: 1.85,
+      kind: 'basketball_left_pivot_step_back_separation_jab',
     },
   },
   {
@@ -2971,14 +2819,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Hip Pocket', 'Low Med-Ball Rip', 'Jab & Decelerate', 'Reload Pocket'],
     focusY: 0.89,
     cameraRadius: 4.3,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'court_triple_threat_jab',
-      equip: 'medicine_ball',
-      variant: 0,
-      rom: 1.0,
-      loopSec: 1.95,
-    },
+    motion: { family: 'track_court_martial', kind: 'basketball_med_ball_triple_threat_rip_sweep' },
   },
   {
     id: 'basketball_mikan_alternating_inside_foot_finishes',
@@ -3013,10 +2854,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     cameraRadius: 4.4,
     motion: {
       family: 'track_court_martial',
-      kind: 'track_long_jump_pop',
-      variant: 0,
-      rom: 0.95,
-      loopSec: 1.9,
+      kind: 'basketball_mikan_alternating_inside_foot_finishes',
     },
   },
   {
@@ -3050,12 +2888,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Two-Foot Plant', 'Lateral Clear', 'Power Extension', 'Reload Base'],
     focusY: 0.95,
     cameraRadius: 4.4,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'hurdle_lateral_hops',
-      jumpHeight: 1.05,
-      loopSec: 1.85,
-    },
+    motion: { family: 'spatial_athletic', kind: 'basketball_power_mikan_two_foot_rim_rebounds' },
   },
   {
     id: 'basketball_euro_step_wide_lateral_bound_stick',
@@ -3121,12 +2954,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Drive Gather', 'Low Pro-Hop', 'Two-Foot Stick', 'Reset Lane'],
     focusY: 0.93,
     cameraRadius: 4.5,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'plyo_broad_jump',
-      jumpHeight: 0.85,
-      loopSec: 2.2,
-    },
+    motion: { family: 'spatial_athletic', kind: 'basketball_pro_hop_two_foot_paint_split_land' },
   },
   {
     id: 'basketball_veer_step_hip_bump_deceleration',
@@ -3190,12 +3018,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Load Gather', 'Whip 180 Spin', 'Spot Target', 'Square Stick'],
     focusY: 0.95,
     cameraRadius: 4.4,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'plyo_180_jump',
-      jumpHeight: 0.9,
-      loopSec: 2.1,
-    },
+    motion: { family: 'spatial_athletic', kind: 'basketball_spin_move_180_gather_jump_stop' },
   },
   {
     id: 'basketball_ladder_quick_chop_perimeter_feet',
@@ -3227,7 +3050,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['In Left', 'In Right', 'Wide Out L', 'Wide Out R'],
     focusY: 0.92,
     cameraRadius: 4.5,
-    motion: { family: 'old_spatial_athletic', kind: 'ladder_in_in_out_out', loopSec: 1.6 },
+    motion: { family: 'spatial_athletic', kind: 'basketball_ladder_quick_chop_perimeter_feet' },
   },
   {
     id: 'basketball_second_jump_pogo_tip_out_conditioning',
@@ -3261,10 +3084,8 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     focusY: 0.97,
     cameraRadius: 4.4,
     motion: {
-      family: 'old_spatial_athletic',
-      kind: 'plyo_pogo_hops',
-      jumpHeight: 1.05,
-      loopSec: 1.4,
+      family: 'spatial_athletic',
+      kind: 'basketball_second_jump_pogo_tip_out_conditioning',
     },
   },
   {
@@ -3298,11 +3119,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Chin Rebound', 'Load Hips', 'Snap Chest Pass', 'Follow-Through'],
     focusY: 0.93,
     cameraRadius: 4.4,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'plyo_med_ball_chest_pass',
-      loopSec: 1.9,
-    },
+    motion: { family: 'spatial_athletic', kind: 'basketball_outlet_chest_pass_stride_drive' },
   },
 
   // --- 2B. Volleyball Swing-Block, Approach Footwork, Pancake Dig & Setter Dryland (12) ---
@@ -3373,10 +3190,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     cameraRadius: 4.5,
     motion: {
       family: 'track_court_martial',
-      kind: 'track_long_jump_pop',
-      variant: 1,
-      rom: 1.05,
-      loopSec: 2.0,
+      kind: 'volleyball_left_side_goof_foot_slide_approach',
     },
   },
   {
@@ -3410,12 +3224,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Quick Gather', 'Fast Launch', 'High Arm Snap', 'Block Ready'],
     focusY: 0.98,
     cameraRadius: 4.5,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'plyo_vertical_jump',
-      jumpHeight: 1.0,
-      loopSec: 1.9,
-    },
+    motion: { family: 'spatial_athletic', kind: 'volleyball_middle_quick_one_tempo_hop_jump' },
   },
   {
     id: 'volleyball_slide_attack_single_leg_broad_leap',
@@ -3452,10 +3261,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     cameraRadius: 4.5,
     motion: {
       family: 'track_court_martial',
-      kind: 'track_long_jump_pop',
-      variant: 0,
-      rom: 1.08,
-      loopSec: 2.0,
+      kind: 'volleyball_slide_attack_single_leg_broad_leap',
     },
   },
   {
@@ -3491,13 +3297,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Read Tip', 'Max Low Lunge', 'Pancake Reach', 'Pop Up Ready'],
     focusY: 0.88,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'fencing_en_garde_lunge',
-      variant: 0,
-      rom: 1.14,
-      loopSec: 2.0,
-    },
+    motion: { family: 'track_court_martial', kind: 'volleyball_pancake_flat_hand_extension_lunge' },
   },
   {
     id: 'volleyball_setter_base_to_net_release_footwork',
@@ -3532,10 +3332,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     cameraRadius: 4.5,
     motion: {
       family: 'track_court_martial',
-      kind: 'court_closeout_chop',
-      variant: 1,
-      rom: 0.95,
-      loopSec: 2.0,
+      kind: 'volleyball_setter_base_to_net_release_footwork',
     },
   },
   {
@@ -3606,10 +3403,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     cameraRadius: 4.5,
     motion: {
       family: 'track_court_martial',
-      kind: 'racquet_overhead_smash',
-      variant: 0,
-      rom: 0.9,
-      loopSec: 2.0,
+      kind: 'volleyball_jump_float_serve_compact_hop_strike',
     },
   },
   {
@@ -3645,13 +3439,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Endline Stride', 'Airborne Coil', 'Heavy Wrist Snap', 'Court Landing'],
     focusY: 0.98,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'racquet_overhead_smash',
-      variant: 1,
-      rom: 1.12,
-      loopSec: 2.05,
-    },
+    motion: { family: 'track_court_martial', kind: 'volleyball_topspin_jump_serve_broad_approach' },
   },
   {
     id: 'volleyball_libero_perimeter_read_chop_shuffle',
@@ -3686,10 +3474,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     cameraRadius: 4.5,
     motion: {
       family: 'track_court_martial',
-      kind: 'court_closeout_chop',
-      variant: 0,
-      rom: 0.9,
-      loopSec: 1.95,
+      kind: 'volleyball_libero_perimeter_read_chop_shuffle',
     },
   },
   {
@@ -3722,12 +3507,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['High Hands', 'Lateral Hop', 'Vertical Seal', 'Soft Land'],
     focusY: 0.95,
     cameraRadius: 4.4,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'hurdle_lateral_hops',
-      jumpHeight: 1.0,
-      loopSec: 1.85,
-    },
+    motion: { family: 'spatial_athletic', kind: 'volleyball_seam_block_shuffle_eye_work_hops' },
   },
   {
     id: 'volleyball_broad_jump_to_vertical_block_conversion',
@@ -3760,10 +3540,8 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     focusY: 0.94,
     cameraRadius: 4.5,
     motion: {
-      family: 'old_spatial_athletic',
-      kind: 'plyo_broad_jump',
-      jumpHeight: 0.95,
-      loopSec: 2.2,
+      family: 'spatial_athletic',
+      kind: 'volleyball_broad_jump_to_vertical_block_conversion',
     },
   },
 
@@ -3803,10 +3581,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     cameraRadius: 4.5,
     motion: {
       family: 'track_court_martial',
-      kind: 'track_long_jump_pop',
-      variant: 0,
-      rom: 1.08,
-      loopSec: 2.0,
+      kind: 'handball_three_step_backcourt_jump_shot_takeoff',
     },
   },
   {
@@ -3842,13 +3617,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Corner Run-In', 'Crease-Edge Pop', 'Delayed Hang', 'Soft Land'],
     focusY: 0.97,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_long_jump_pop',
-      variant: 0,
-      rom: 1.12,
-      loopSec: 2.1,
-    },
+    motion: { family: 'track_court_martial', kind: 'handball_wing_corner_high_hang_angle_leap' },
   },
   {
     id: 'handball_zero_step_two_foot_power_feint_cut',
@@ -3915,13 +3684,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Catch 8m', 'Hard Weak Feint', 'Sweep Ball Safe', 'Strong-Side Burst'],
     focusY: 0.9,
     cameraRadius: 4.3,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'court_triple_threat_jab',
-      variant: 0,
-      rom: 1.05,
-      loopSec: 1.85,
-    },
+    motion: { family: 'track_court_martial', kind: 'handball_one_two_body_feint_crossover_drive' },
   },
 
   // --- 2D. Netball One-Two Landing Deceleration, Dodge Cuts & Three-Feet Defense (4) ---
@@ -3956,13 +3719,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['First Feint', 'Counter Feint', 'Outside Plant', 'Explode Free'],
     focusY: 0.89,
     cameraRadius: 4.6,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'ice_slideboard_skater',
-      variant: 0,
-      rom: 0.92,
-      loopSec: 2.0,
-    },
+    motion: { family: 'track_court_martial', kind: 'netball_preliminary_double_dodge_lead_sprint' },
   },
   {
     id: 'netball_outside_foot_plant_roll_dodge_turn',
@@ -3997,13 +3754,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Set Mark', 'Jab Drive', 'Roll Pivot', 'Target Hands'],
     focusY: 0.89,
     cameraRadius: 4.3,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'court_triple_threat_jab',
-      variant: 1,
-      rom: 1.0,
-      loopSec: 1.9,
-    },
+    motion: { family: 'track_court_martial', kind: 'netball_outside_foot_plant_roll_dodge_turn' },
   },
   {
     id: 'netball_sprint_to_two_foot_jump_stop_stick',
@@ -4058,7 +3809,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     tags: ['netball', 'court-sports', 'acl-prevention', 'mini-hurdles', 'single-leg-stick'],
     spatialMotion: 'lateral',
     description:
-      'Evidence-based netball neuromuscular knee-protection drill hopping laterally over a mini-hurdle on a single leg and sticking a soft, aligned landing to train high-speed catch-and-stop joint stability.',
+      'Netball single-leg lateral mini-hurdle hop-and-stick drill training soft, aligned landings and high-speed catch-and-stop joint control.',
     formCues: [
       'Absorb every landing softly like a ninja through ankle, knee, and hip flexion—never stiff-kneed.',
       'Keep hip, knee, and second toe stacked in one straight vertical column.',
@@ -4070,13 +3821,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Load Stance', 'Lateral Hop', 'Aligned Stick', 'Return Hop'],
     focusY: 0.93,
     cameraRadius: 4.4,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'hurdle_single_leg',
-      singleLeg: true,
-      jumpHeight: 0.85,
-      loopSec: 2.1,
-    },
+    motion: { family: 'spatial_athletic', kind: 'netball_single_leg_hurdle_hop_and_stick_acl' },
   },
 
   // =========================================================================
@@ -4115,12 +3860,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Low Pedal', 'Read Quarterback', 'T-Step Plant', '45-Deg Break'],
     focusY: 0.9,
     cameraRadius: 4.6,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'field_db_backpedal_break',
-      variant: 0,
-      loopSec: 2.2,
-    },
+    motion: { family: 'track_court_martial', kind: 'gridiron_db_low_backpedal_45_w_break_left' },
   },
   {
     id: 'gridiron_db_low_backpedal_45_w_break_right',
@@ -4154,12 +3894,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Cushion Pedal', 'Spot Hitch', 'Right Plant', 'Downhill Drive'],
     focusY: 0.9,
     cameraRadius: 4.6,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'field_db_backpedal_break',
-      variant: 1,
-      loopSec: 2.2,
-    },
+    motion: { family: 'track_court_martial', kind: 'gridiron_db_low_backpedal_45_w_break_right' },
   },
   {
     id: 'gridiron_db_t_step_90_flat_route_plant_drive',
@@ -4192,13 +3927,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Flat-Back Pedal', '90-Deg T-Plant', 'Snap Hip Open', 'Boundary Burst'],
     focusY: 0.9,
     cameraRadius: 4.6,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'field_db_backpedal_break',
-      variant: 0,
-      rom: 1.08,
-      loopSec: 2.1,
-    },
+    motion: { family: 'track_court_martial', kind: 'gridiron_db_t_step_90_flat_route_plant_drive' },
   },
   {
     id: 'gridiron_ol_three_point_run_block_getoff_right',
@@ -4234,9 +3963,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     cameraRadius: 4.4,
     motion: {
       family: 'track_court_martial',
-      kind: 'field_lineman_getoff',
-      variant: 0,
-      loopSec: 2.0,
+      kind: 'gridiron_ol_three_point_run_block_getoff_right',
     },
   },
   {
@@ -4273,9 +4000,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     cameraRadius: 4.4,
     motion: {
       family: 'track_court_martial',
-      kind: 'track_block_start',
-      variant: 0,
-      loopSec: 2.0,
+      kind: 'gridiron_dl_four_point_sprinter_pass_rush_burst',
     },
   },
   {
@@ -4308,7 +4033,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Lock Frame', 'Drive Left', 'Drive Right', 'Sustain Churn'],
     focusY: 0.88,
     cameraRadius: 4.6,
-    motion: { family: 'old_spatial_athletic', kind: 'sled_push_turf', loopSec: 1.8 },
+    motion: { family: 'spatial_athletic', kind: 'gridiron_lineman_heavy_turf_sled_drive' },
   },
   {
     id: 'gridiron_rb_lateral_jump_cut_hole_shift',
@@ -4376,7 +4101,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['First Burst', 'Low Turn Plant', '90-Deg Corner', 'Finish Sprint'],
     focusY: 0.92,
     cameraRadius: 4.7,
-    motion: { family: 'old_spatial_athletic', kind: 'cone_l_drill', span: 0.9, loopSec: 4.1 },
+    motion: { family: 'spatial_athletic', kind: 'gridiron_rb_three_cone_l_drill_combine_cut' },
   },
   {
     id: 'gridiron_rb_five_ten_five_pro_shuttle_plant',
@@ -4442,13 +4167,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Split Stance', 'Hard Jab Sell', 'Swipe Hands', 'Burst Clean'],
     focusY: 0.89,
     cameraRadius: 4.3,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'court_triple_threat_jab',
-      variant: 0,
-      rom: 1.08,
-      loopSec: 1.8,
-    },
+    motion: { family: 'track_court_martial', kind: 'gridiron_wr_rocker_step_press_release_burst' },
   },
   {
     id: 'gridiron_wr_top_of_route_sink_hips_curl_break',
@@ -4484,10 +4203,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     cameraRadius: 4.5,
     motion: {
       family: 'track_court_martial',
-      kind: 'court_closeout_chop',
-      variant: 0,
-      rom: 1.05,
-      loopSec: 1.95,
+      kind: 'gridiron_wr_top_of_route_sink_hips_curl_break',
     },
   },
   {
@@ -4531,10 +4247,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     cameraRadius: 4.5,
     motion: {
       family: 'track_court_martial',
-      kind: 'track_javelin_crossover',
-      variant: 0,
-      rom: 0.96,
-      loopSec: 2.05,
+      kind: 'gridiron_qb_drop_back_hitch_step_overhand_drive',
     },
   },
 
@@ -4570,13 +4283,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Gate Set', 'Drop Tower', 'Low-to-High Hit', 'Piston Clear'],
     focusY: 0.86,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'field_lineman_getoff',
-      variant: 0,
-      rom: 1.05,
-      loopSec: 2.0,
-    },
+    motion: { family: 'track_court_martial', kind: 'rugby_ruck_clear_out_low_bind_leg_drive' },
   },
   {
     id: 'rugby_scrum_maul_sustained_turf_sled_push',
@@ -4609,7 +4316,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Bind & Set', 'Engage Drive', 'Short Piston L', 'Short Piston R'],
     focusY: 0.88,
     cameraRadius: 4.6,
-    motion: { family: 'old_spatial_athletic', kind: 'sled_push_turf', loopSec: 1.9 },
+    motion: { family: 'spatial_athletic', kind: 'rugby_scrum_maul_sustained_turf_sled_push' },
   },
   {
     id: 'rugby_goose_step_hitch_kick_acceleration',
@@ -4642,12 +4349,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Sprint Approach', 'High Chamber', 'Goose-Step Flick', 'Claw Burst'],
     focusY: 0.95,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_mach_b_skip',
-      variant: 0,
-      loopSec: 1.9,
-    },
+    motion: { family: 'track_court_martial', kind: 'rugby_goose_step_hitch_kick_acceleration' },
   },
   {
     id: 'rugby_in_and_away_evasive_sidestep_bound',
@@ -4714,11 +4416,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Catch Outside', 'Fix Square Hips', 'Thoracic Sweep', 'Point Hands'],
     focusY: 0.93,
     cameraRadius: 4.4,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'plyo_med_ball_rotational',
-      loopSec: 2.0,
-    },
+    motion: { family: 'spatial_athletic', kind: 'rugby_spin_pass_on_the_run_rotational_sweep' },
   },
   {
     id: 'rugby_chop_tackle_penetration_shoulder_drive',
@@ -4784,12 +4482,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Channel Set', 'Zero-Tell Dip', 'Rigid Sky Lift', 'Channel Stick'],
     focusY: 0.98,
     cameraRadius: 4.5,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'plyo_vertical_jump',
-      jumpHeight: 1.05,
-      loopSec: 2.1,
-    },
+    motion: { family: 'spatial_athletic', kind: 'rugby_lineout_jumper_two_foot_sky_extension' },
   },
   {
     id: 'rugby_bronco_turn_shuttle_deceleration_cut',
@@ -4890,12 +4583,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Drive GLE', 'Vertical Tuck', 'Tight 180 Roll', 'Read Slide'],
     focusY: 0.94,
     cameraRadius: 4.4,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'plyo_180_jump',
-      jumpHeight: 0.88,
-      loopSec: 2.05,
-    },
+    motion: { family: 'spatial_athletic', kind: 'lacrosse_roll_dodge_inside_foot_seal_pivot' },
   },
   {
     id: 'lacrosse_face_dodge_jab_step_stick_tuck',
@@ -4930,13 +4618,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Show Threat', 'Across-Face Sweep', 'Diagonal Step', 'Reload Threat'],
     focusY: 0.9,
     cameraRadius: 4.3,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'court_triple_threat_jab',
-      variant: 0,
-      rom: 1.0,
-      loopSec: 1.85,
-    },
+    motion: { family: 'track_court_martial', kind: 'lacrosse_face_dodge_jab_step_stick_tuck' },
   },
   {
     id: 'lacrosse_time_and_room_crow_hop_overhand_crank',
@@ -4972,11 +4654,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     cameraRadius: 4.5,
     motion: {
       family: 'track_court_martial',
-      kind: 'ice_hockey_slapshot',
-      equip: 'dowel',
-      variant: 0,
-      rom: 1.05,
-      loopSec: 2.0,
+      kind: 'lacrosse_time_and_room_crow_hop_overhand_crank',
     },
   },
 
@@ -5013,14 +4691,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Low Pickup', 'Long Drag Coil', 'Front-Leg Block', 'Roof Flick Whip'],
     focusY: 0.91,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'ice_hockey_slapshot',
-      equip: 'dowel',
-      variant: 0,
-      rom: 1.0,
-      loopSec: 2.05,
-    },
+    motion: { family: 'track_court_martial', kind: 'field_hockey_penalty_corner_drag_flick_whip' },
   },
   {
     id: 'field_hockey_left_hand_jab_tackle_poke_lunge',
@@ -5055,13 +4726,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Channel Stance', 'Dart Left Jab', 'Poke Dispossess', 'Snap Back'],
     focusY: 0.89,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'fencing_en_garde_lunge',
-      variant: 1,
-      rom: 0.96,
-      loopSec: 1.85,
-    },
+    motion: { family: 'track_court_martial', kind: 'field_hockey_left_hand_jab_tackle_poke_lunge' },
   },
   {
     id: 'field_hockey_block_tackle_low_wide_crouch_stop',
@@ -5096,10 +4761,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     cameraRadius: 4.5,
     motion: {
       family: 'track_court_martial',
-      kind: 'court_closeout_chop',
-      variant: 0,
-      rom: 1.0,
-      loopSec: 1.95,
+      kind: 'field_hockey_block_tackle_low_wide_crouch_stop',
     },
   },
   {
@@ -5123,7 +4785,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     description:
       'Postural-endurance field-hockey ball-carrying course weaving around L-cones in a sustained flexed-knee semi-crouch with head and eyes lifted to read circle leads while executing rapid forehand-to-reverse pulls.',
     formCues: [
-      'Maintain flexed knees and tall lumbar extension so sustained low stick carry never strains the back.',
+      'Maintain flexed knees and a braced trunk so the sustained low stick carry stays controlled through the hips.',
       'Keep vision 10 meters ahead scanning passes rather than glued down between your shoes.',
       'Accelerate explosively out of the elimination corner cone once the imaginary flat stick is beaten.',
     ],
@@ -5133,7 +4795,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Carry Low', 'Reverse Pull', 'Eliminate Cone', 'Burst Circle'],
     focusY: 0.91,
     cameraRadius: 4.7,
-    motion: { family: 'old_spatial_athletic', kind: 'cone_l_drill', span: 0.88, loopSec: 4.1 },
+    motion: { family: 'spatial_athletic', kind: 'field_hockey_indian_dribble_lateral_low_weave' },
   },
 
   // --- 3E. Cricket Fast-Bowler Front-Foot Brace, Wicketkeeper Squats & Batting Footwork (3) ---
@@ -5171,10 +4833,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     cameraRadius: 4.5,
     motion: {
       family: 'track_court_martial',
-      kind: 'track_javelin_crossover',
-      variant: 0,
-      rom: 1.08,
-      loopSec: 2.05,
+      kind: 'cricket_fast_bowler_delivery_stride_front_brace',
     },
   },
   {
@@ -5243,14 +4902,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Trigger Press', 'High Backlift', 'Stride to Pitch', 'High-Elbow Hold'],
     focusY: 0.92,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'ice_hockey_slapshot',
-      equip: 'dowel',
-      variant: 0,
-      rom: 0.95,
-      loopSec: 2.1,
-    },
+    motion: { family: 'track_court_martial', kind: 'cricket_batter_front_foot_cover_drive_stride' },
   },
 
   // =========================================================================
@@ -5291,12 +4943,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['En-Garde Sit', 'Arm Extends', 'Rear-Leg Drive', 'Recover En-Garde'],
     focusY: 0.9,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'fencing_en_garde_lunge',
-      variant: 0,
-      loopSec: 2.0,
-    },
+    motion: { family: 'track_court_martial', kind: 'fencing_right_hand_en_garde_classical_lunge' },
   },
   {
     id: 'fencing_left_hand_en_garde_classical_lunge',
@@ -5330,12 +4977,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Left En-Garde', 'Point Leads', 'Full Lunge Lock', 'Rear-Knee Pull'],
     focusY: 0.9,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'fencing_en_garde_lunge',
-      variant: 1,
-      loopSec: 2.0,
-    },
+    motion: { family: 'track_court_martial', kind: 'fencing_left_hand_en_garde_classical_lunge' },
   },
   {
     id: 'fencing_balestra_forward_hop_to_explosive_lunge',
@@ -5371,10 +5013,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     cameraRadius: 4.5,
     motion: {
       family: 'track_court_martial',
-      kind: 'track_long_jump_pop',
-      variant: 1,
-      rom: 0.95,
-      loopSec: 1.9,
+      kind: 'fencing_balestra_forward_hop_to_explosive_lunge',
     },
   },
   {
@@ -5408,13 +5047,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Coil En-Garde', 'Extend Point', 'Front-Leg Blitz', 'Sprint Past'],
     focusY: 0.88,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_block_start',
-      variant: 1,
-      rom: 1.0,
-      loopSec: 1.95,
-    },
+    motion: { family: 'track_court_martial', kind: 'fencing_fleche_crossover_sprint_blitz_attack' },
   },
   {
     id: 'fencing_passe_avant_rear_cross_advance_footwork',
@@ -5447,12 +5080,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['En-Garde Base', 'Cross Step', 'Re-Open Base', 'Next Box'],
     focusY: 0.92,
     cameraRadius: 4.5,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'ladder_crossover',
-      lateral: true,
-      loopSec: 1.8,
-    },
+    motion: { family: 'spatial_athletic', kind: 'fencing_passe_avant_rear_cross_advance_footwork' },
   },
   {
     id: 'fencing_deep_lunge_eccentric_deceleration_rebound',
@@ -5471,7 +5099,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     difficulty: 'Advanced',
     tempo: '2-1-1-0',
     unilateral: true,
-    tags: ['fencing', 'eccentric-braking', 'injury-prevention', 'deep-lunge', 'glutes'],
+    tags: ['fencing', 'eccentric-braking', 'eccentric-control', 'deep-lunge', 'glutes'],
     spatialMotion: 'linear',
     description:
       'Fencer-specific eccentric braking conditioning absorbing up to 3x-bodyweight front-heel impact smoothly into full 90-degree lunge depth, holding clean posture for one beat, and rebounding all the way back.',
@@ -5488,10 +5116,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     cameraRadius: 4.5,
     motion: {
       family: 'track_court_martial',
-      kind: 'fencing_en_garde_lunge',
-      variant: 0,
-      rom: 1.15,
-      loopSec: 2.4,
+      kind: 'fencing_deep_lunge_eccentric_deceleration_rebound',
     },
   },
   {
@@ -5524,7 +5149,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Probe Half-In', 'Snap Back', 'Lateral Shift', 'Center Guard'],
     focusY: 0.92,
     cameraRadius: 4.4,
-    motion: { family: 'old_spatial_athletic', kind: 'dot_split_step_react', loopSec: 2.5 },
+    motion: { family: 'spatial_athletic', kind: 'fencing_five_dot_en_garde_distance_micro_hops' },
   },
 
   // --- 4B. Kendo Suri-Ashi Sliding Footwork, Fumikomi & Suburi Strike Conditioning (3) ---
@@ -5558,13 +5183,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Chudan Poise', 'Left-Foot Push', 'Skim Glide', 'Snap Left Under'],
     focusY: 0.92,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'martial_zenkutsu_lunge_punch',
-      variant: 0,
-      rom: 0.9,
-      loopSec: 2.0,
-    },
+    motion: { family: 'track_court_martial', kind: 'kendo_ayumi_ashi_suri_ashi_sliding_advance' },
   },
   {
     id: 'kendo_okuri_ashi_fumikomi_men_uchi_strike',
@@ -5598,12 +5217,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Issoku-Itto', 'Raise Overhead', 'Fumikomi & Cut', 'Zanshin Poise'],
     focusY: 0.94,
     cameraRadius: 4.4,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'sport_golf_baseball_swing',
-      equip: 'dowel',
-      loopSec: 1.9,
-    },
+    motion: { family: 'spatial_athletic', kind: 'kendo_okuri_ashi_fumikomi_men_uchi_strike' },
   },
   {
     id: 'kendo_jogeburi_deep_full_arc_shinai_conditioning',
@@ -5639,11 +5253,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     cameraRadius: 4.5,
     motion: {
       family: 'track_court_martial',
-      kind: 'ice_hockey_slapshot',
-      equip: 'dowel',
-      variant: 0,
-      rom: 1.08,
-      loopSec: 2.2,
+      kind: 'kendo_jogeburi_deep_full_arc_shinai_conditioning',
     },
   },
 
@@ -5683,10 +5293,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     cameraRadius: 4.4,
     motion: {
       family: 'track_court_martial',
-      kind: 'racquet_split_forehand',
-      variant: 0,
-      rom: 0.95,
-      loopSec: 1.9,
+      kind: 'baseball_infield_pre_pitch_creep_hop_forehand_break',
     },
   },
   {
@@ -5722,10 +5329,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     cameraRadius: 4.5,
     motion: {
       family: 'track_court_martial',
-      kind: 'track_javelin_crossover',
-      variant: 0,
-      rom: 1.05,
-      loopSec: 2.0,
+      kind: 'baseball_shortstop_backhand_slide_plant_throw',
     },
   },
   {
@@ -5761,13 +5365,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Find Bag', 'Read Flight', 'Full Bag Stretch', 'Pop Off Bag'],
     focusY: 0.89,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'fencing_en_garde_lunge',
-      variant: 1,
-      rom: 1.1,
-      loopSec: 2.15,
-    },
+    motion: { family: 'track_court_martial', kind: 'baseball_first_base_bag_stretch_split_lunge' },
   },
   {
     id: 'baseball_outfield_hip_flip_drop_step_warning_track',
@@ -5802,10 +5400,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     cameraRadius: 4.6,
     motion: {
       family: 'track_court_martial',
-      kind: 'field_db_backpedal_break',
-      variant: 0,
-      rom: 1.0,
-      loopSec: 2.15,
+      kind: 'baseball_outfield_hip_flip_drop_step_warning_track',
     },
   },
   {
@@ -5842,10 +5437,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     cameraRadius: 4.6,
     motion: {
       family: 'track_court_martial',
-      kind: 'ice_slideboard_skater',
-      variant: 0,
-      rom: 0.9,
-      loopSec: 2.05,
+      kind: 'baseball_secondary_lead_two_shuffle_steal_break',
     },
   },
   {
@@ -5880,13 +5472,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Bag Sprinter Set', 'Track Catch', 'Snap Eyes Home', '45-Deg Drive'],
     focusY: 0.86,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_block_start',
-      variant: 1,
-      rom: 1.0,
-      loopSec: 2.0,
-    },
+    motion: { family: 'track_court_martial', kind: 'baseball_tag_up_bag_stance_sprinter_launch' },
   },
   {
     id: 'softball_catcher_block_and_recover_lateral_pop',
@@ -5921,10 +5507,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     cameraRadius: 4.3,
     motion: {
       family: 'track_court_martial',
-      kind: 'court_triple_threat_jab',
-      variant: 1,
-      rom: 1.0,
-      loopSec: 1.85,
+      kind: 'softball_catcher_block_and_recover_lateral_pop',
     },
   },
 ] as const satisfies readonly ExpandedExerciseSpec3[];

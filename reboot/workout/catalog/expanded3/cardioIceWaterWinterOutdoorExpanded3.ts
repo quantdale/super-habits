@@ -34,12 +34,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     phaseLabels: ['Load Edge', 'Lateral Push', 'Low Glide', 'Bumper Catch'],
     focusY: 0.84,
     cameraRadius: 4.6,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'ice_slideboard_skater',
-      variant: 0,
-      loopSec: 2.2,
-    },
+    motion: { family: 'track_court_martial', kind: 'slideboard_short_track_tempo_glides' },
   },
   {
     id: 'slideboard_long_track_aero_tuck_strides',
@@ -72,12 +67,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     phaseLabels: ['Aero Set', 'Full Leg Drive', 'Center Glide', 'Heel Recovery'],
     focusY: 0.82,
     cameraRadius: 4.6,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'ice_slideboard_skater',
-      variant: 1,
-      loopSec: 2.4,
-    },
+    motion: { family: 'track_court_martial', kind: 'slideboard_long_track_aero_tuck_strides' },
   },
   {
     id: 'slideboard_arm_sweep_sprint_intervals',
@@ -109,13 +99,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     phaseLabels: ['Bumper Load', 'Violent Push', 'Fast Glide', 'Snap Catch'],
     focusY: 0.84,
     cameraRadius: 4.7,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'ice_slideboard_skater',
-      variant: 0,
-      rom: 1.05,
-      loopSec: 1.7,
-    },
+    motion: { family: 'track_court_martial', kind: 'slideboard_arm_sweep_sprint_intervals' },
   },
   {
     id: 'slideboard_isometric_90_deg_tuck_freeze',
@@ -148,12 +132,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     phaseLabels: ['Coil Arms', 'Sink 90 Deg', 'Lock Pelvis', 'Endure'],
     focusY: 0.84,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'ice_slideboard_skater',
-      variant: 0,
-      isHold: true,
-    },
+    motion: { family: 'track_court_martial', kind: 'slideboard_isometric_90_deg_tuck_freeze' },
   },
   {
     id: 'off_ice_speed_skater_dry_imitation_swings',
@@ -185,13 +164,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     phaseLabels: ['Center Pass', 'Hip Stack', 'Lateral Extension', 'Draw Under'],
     focusY: 0.82,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'ice_slideboard_skater',
-      variant: 1,
-      rom: 0.85,
-      loopSec: 2.8,
-    },
+    motion: { family: 'track_court_martial', kind: 'off_ice_speed_skater_dry_imitation_swings' },
   },
   {
     id: 'off_ice_short_track_corner_lean_tuck_hold',
@@ -224,13 +197,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     phaseLabels: ['Corner Set', 'Edge Load', 'Lateral Lock', 'Hold Line'],
     focusY: 0.82,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'ice_slideboard_skater',
-      variant: 1,
-      rom: 0.9,
-      isHold: true,
-    },
+    motion: { family: 'track_court_martial', kind: 'off_ice_short_track_corner_lean_tuck_hold' },
   },
   {
     id: 'floor_slider_lateral_skate_push_return',
@@ -300,11 +267,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     phaseLabels: ['Edge Set', 'Cross Over', 'Under-Push', 'Re-Plant'],
     focusY: 0.88,
     cameraRadius: 4.6,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'sprint_carioca',
-      loopSec: 1.7,
-    },
+    motion: { family: 'spatial_athletic', kind: 'off_ice_hockey_crossover_first_three_steps' },
   },
   {
     id: 'off_ice_hockey_left_over_right_blue_line_start',
@@ -338,9 +301,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     cameraRadius: 4.6,
     motion: {
       family: 'track_court_martial',
-      kind: 'track_block_start',
-      variant: 1,
-      loopSec: 2.0,
+      kind: 'off_ice_hockey_left_over_right_blue_line_start',
     },
   },
   {
@@ -375,9 +336,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     cameraRadius: 4.6,
     motion: {
       family: 'track_court_martial',
-      kind: 'track_block_start',
-      variant: 0,
-      loopSec: 2.0,
+      kind: 'off_ice_hockey_right_over_left_breakout_start',
     },
   },
   {
@@ -410,11 +369,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     phaseLabels: ['Outer Plant', 'Cross Box', 'Under-Snap', 'Next Rung'],
     focusY: 0.88,
     cameraRadius: 4.6,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'ladder_crossover',
-      loopSec: 1.75,
-    },
+    motion: { family: 'spatial_athletic', kind: 'off_ice_hockey_ladder_underpush_crossovers' },
   },
   {
     id: 'off_ice_hockey_stick_in_hand_skate_bounds',
@@ -446,12 +401,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     phaseLabels: ['Edge Absorb', 'Elastic Load', '45-Deg Launch', 'Soft Stick'],
     focusY: 0.88,
     cameraRadius: 4.7,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'plyo_skater_bound',
-      span: 1.05,
-      loopSec: 2.1,
-    },
+    motion: { family: 'spatial_athletic', kind: 'off_ice_hockey_stick_in_hand_skate_bounds' },
   },
   {
     id: 'off_ice_hockey_triple_extension_skate_bound',
@@ -483,12 +433,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     phaseLabels: ['Deep Hinge', 'Triple Launch', 'Wide Flight', 'Stabilize Catch'],
     focusY: 0.88,
     cameraRadius: 4.8,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'plyo_skater_bound',
-      span: 1.1,
-      loopSec: 2.2,
-    },
+    motion: { family: 'spatial_athletic', kind: 'off_ice_hockey_triple_extension_skate_bound' },
   },
   {
     id: 'off_ice_defenseman_backpedal_to_mohawk_pivot_r',
@@ -523,9 +468,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     cameraRadius: 4.7,
     motion: {
       family: 'track_court_martial',
-      kind: 'field_db_backpedal_break',
-      variant: 0,
-      loopSec: 2.2,
+      kind: 'off_ice_defenseman_backpedal_to_mohawk_pivot_r',
     },
   },
   {
@@ -561,9 +504,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     cameraRadius: 4.7,
     motion: {
       family: 'track_court_martial',
-      kind: 'field_db_backpedal_break',
-      variant: 1,
-      loopSec: 2.2,
+      kind: 'off_ice_defenseman_backpedal_to_mohawk_pivot_l',
     },
   },
   {
@@ -596,11 +537,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     phaseLabels: ['Athletic Load', '180 Hip Snap', 'Soft Edge Stick', 'Reverse Snap'],
     focusY: 0.88,
     cameraRadius: 4.5,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'plyo_180_jump',
-      loopSec: 2.3,
-    },
+    motion: { family: 'spatial_athletic', kind: 'off_ice_mohawk_180_rotational_edge_switch' },
   },
   {
     id: 'off_ice_gap_control_backpedal_closeout_chop',
@@ -632,12 +569,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     phaseLabels: ['Gap Surge', 'Hip Drop', 'Rapid Chop', 'Retreat Reset'],
     focusY: 0.86,
     cameraRadius: 4.6,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'court_closeout_chop',
-      variant: 0,
-      loopSec: 2.0,
-    },
+    motion: { family: 'track_court_martial', kind: 'off_ice_gap_control_backpedal_closeout_chop' },
   },
   {
     id: 'off_ice_hockey_right_handed_slapshot_drive',
@@ -670,12 +602,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     phaseLabels: ['High Windup', 'Hip Initiate', 'Flex Impact', 'Target Follow-Through'],
     focusY: 0.9,
     cameraRadius: 4.6,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'ice_hockey_slapshot',
-      variant: 0,
-      loopSec: 2.0,
-    },
+    motion: { family: 'track_court_martial', kind: 'off_ice_hockey_right_handed_slapshot_drive' },
   },
   {
     id: 'off_ice_hockey_left_handed_slapshot_drive',
@@ -708,12 +635,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     phaseLabels: ['Coil Left', 'Hip Uncoil', 'Shaft Whip', 'Locked Finish'],
     focusY: 0.9,
     cameraRadius: 4.6,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'ice_hockey_slapshot',
-      variant: 1,
-      loopSec: 2.0,
-    },
+    motion: { family: 'track_court_martial', kind: 'off_ice_hockey_left_handed_slapshot_drive' },
   },
   {
     id: 'off_ice_hockey_banded_wrist_shot_snap_release',
@@ -748,10 +670,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     cameraRadius: 4.6,
     motion: {
       family: 'track_court_martial',
-      kind: 'ice_hockey_slapshot',
-      variant: 0,
-      equip: 'band_mid',
-      loopSec: 1.85,
+      kind: 'off_ice_hockey_banded_wrist_shot_snap_release',
     },
   },
   {
@@ -816,11 +735,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     phaseLabels: ['Left Post Set', 'Crease Push', 'Right Post Square', 'Return Shuffle'],
     focusY: 0.86,
     cameraRadius: 4.7,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'cone_defensive_slide',
-      loopSec: 2.4,
-    },
+    motion: { family: 'spatial_athletic', kind: 'hockey_goalie_crease_t_push_lateral_shuffle' },
   },
   {
     id: 'hockey_goalie_butterfly_drop_sprawl_recovery',
@@ -852,11 +767,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     phaseLabels: ['Ready Stance', 'Rapid Drop', 'Snap Feet Under', 'Set Gloves'],
     focusY: 0.78,
     cameraRadius: 4.6,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'sport_mma_sprawl',
-      loopSec: 2.3,
-    },
+    motion: { family: 'spatial_athletic', kind: 'hockey_goalie_butterfly_drop_sprawl_recovery' },
   },
   {
     id: 'hockey_goalie_post_to_post_slider_pad_push',
@@ -1047,12 +958,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     phaseLabels: ['Streamline Entry', 'High-Elbow EVF', 'Mid-Pull Drive', 'Hip Exit'],
     focusY: 0.9,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'swim_stroke_catch_pull',
-      variant: 0,
-      loopSec: 1.9,
-    },
+    motion: { family: 'track_court_martial', kind: 'swim_freestyle_evf_high_elbow_tempo_band' },
   },
   {
     id: 'swim_freestyle_sprint_50m_cadence_band_pull',
@@ -1084,13 +990,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     phaseLabels: ['Fast Entry', 'Instant Catch', 'Power Rip', 'Rapid Recovery'],
     focusY: 0.9,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'swim_stroke_catch_pull',
-      variant: 0,
-      rom: 0.92,
-      loopSec: 1.45,
-    },
+    motion: { family: 'track_court_martial', kind: 'swim_freestyle_sprint_50m_cadence_band_pull' },
   },
   {
     id: 'swim_butterfly_double_arm_evf_keyhole_band',
@@ -1122,12 +1022,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     phaseLabels: ['Y-Entry', 'Double EVF', 'Keyhole Blast', 'Wide Recovery'],
     focusY: 0.9,
     cameraRadius: 4.6,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'swim_stroke_catch_pull',
-      variant: 1,
-      loopSec: 2.0,
-    },
+    motion: { family: 'track_court_martial', kind: 'swim_butterfly_double_arm_evf_keyhole_band' },
   },
   {
     id: 'swim_breaststroke_narrow_catch_acceleration',
@@ -1196,13 +1091,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     phaseLabels: ['Pinky Entry', 'Roll & Catch', 'Side-Lat Push', 'Downward Finish'],
     focusY: 0.9,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'swim_stroke_catch_pull',
-      variant: 0,
-      rom: 1.05,
-      loopSec: 2.05,
-    },
+    motion: { family: 'track_court_martial', kind: 'swim_backstroke_body_roll_alternating_cord' },
   },
   {
     id: 'swim_catch_up_drill_delayed_entry_cord_pull',
@@ -1440,11 +1329,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     phaseLabels: ['Quick Load', 'Explosive Pop', 'Tight Knee Tuck', 'Soft Re-Extend'],
     focusY: 0.94,
     cameraRadius: 4.5,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'plyo_tuck_jump',
-      loopSec: 2.0,
-    },
+    motion: { family: 'spatial_athletic', kind: 'swim_flip_turn_rapid_knee_tuck_snap_jumps' },
   },
   {
     id: 'swim_wall_push_off_horizontal_streamline_bound',
@@ -1476,11 +1361,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     phaseLabels: ['90-Deg Wall Set', 'Horizontal Blast', 'Streamline Flight', 'Quiet Stick'],
     focusY: 0.88,
     cameraRadius: 4.7,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'plyo_broad_jump',
-      loopSec: 2.3,
-    },
+    motion: { family: 'spatial_athletic', kind: 'swim_wall_push_off_horizontal_streamline_bound' },
   },
   {
     id: 'swim_swiss_ball_flip_turn_pike_tuck_snaps',
@@ -1586,12 +1467,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     phaseLabels: ['Take Your Mark', 'Wedge Tension', 'Horizontal Launch', 'Entry Line'],
     focusY: 0.84,
     cameraRadius: 4.6,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_block_start',
-      variant: 0,
-      loopSec: 1.95,
-    },
+    motion: { family: 'track_court_martial', kind: 'swim_track_start_rear_foot_drive_explosion' },
   },
   {
     id: 'rowing_stroke_rate_20_24_28_pyramid_band',
@@ -2242,11 +2118,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     phaseLabels: ['Trough Bounce', 'Knee-Tuck Clear', 'Opposite Trough', 'Instant Rebound'],
     focusY: 0.88,
     cameraRadius: 4.6,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'hurdle_lateral_hops',
-      loopSec: 1.75,
-    },
+    motion: { family: 'spatial_athletic', kind: 'mogul_trough_to_crest_hurdle_lateral_rebounds' },
   },
   {
     id: 'slalom_flush_gate_agility_ladder_ski_hops',
@@ -2278,11 +2150,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     phaseLabels: ['Gate One Left', 'Center Cross', 'Gate Two Right', 'Flush Exit'],
     focusY: 0.88,
     cameraRadius: 4.6,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'ladder_ski_hops',
-      loopSec: 1.6,
-    },
+    motion: { family: 'spatial_athletic', kind: 'slalom_flush_gate_agility_ladder_ski_hops' },
   },
   {
     id: 'freeride_chute_drop_stick_and_stabilize_hop',
@@ -2314,11 +2182,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     phaseLabels: ['Takeoff Pop', 'Composed Air', 'Quiet Box Stick', 'Step Reset'],
     focusY: 0.94,
     cameraRadius: 4.7,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'plyo_box_jump',
-      loopSec: 2.5,
-    },
+    motion: { family: 'spatial_athletic', kind: 'freeride_chute_drop_stick_and_stabilize_hop' },
   },
   {
     id: 'nordic_xc_classic_diagonal_stride_band_pull',
@@ -2350,13 +2214,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     phaseLabels: ['Left Pole Plant', 'Hip Push-Through', 'Right Pole Plant', 'Relaxed Swing'],
     focusY: 0.9,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'swim_stroke_catch_pull',
-      variant: 0,
-      rom: 1.08,
-      loopSec: 1.8,
-    },
+    motion: { family: 'track_court_martial', kind: 'nordic_xc_classic_diagonal_stride_band_pull' },
   },
   {
     id: 'nordic_xc_double_pole_sprint_hinge_pulldowns',
@@ -2426,13 +2284,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     phaseLabels: ['Flat-Ski Land', 'Stack Center', 'Edge Roll Push', 'Long V2 Glide'],
     focusY: 0.84,
     cameraRadius: 4.7,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'ice_slideboard_skater',
-      variant: 0,
-      rom: 1.06,
-      loopSec: 2.25,
-    },
+    motion: { family: 'track_court_martial', kind: 'nordic_xc_v2_one_skate_flat_tempo_glides' },
   },
   {
     id: 'nordic_xc_ski_walking_hill_bounding_strides',
@@ -2464,11 +2316,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     phaseLabels: ['Load Ankle', 'Horizontal Launch', 'Float Phase', 'Active Touchdown'],
     focusY: 0.92,
     cameraRadius: 4.7,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'sprint_bounding',
-      loopSec: 1.95,
-    },
+    motion: { family: 'spatial_athletic', kind: 'nordic_xc_ski_walking_hill_bounding_strides' },
   },
   {
     id: 'nordic_xc_suspension_strap_diagonal_kick_drive',
@@ -2576,11 +2424,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     phaseLabels: ['Regular Crouch', '180 Ollie Pop', 'Switch Stick', 'Return 180'],
     focusY: 0.88,
     cameraRadius: 4.5,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'plyo_180_jump',
-      loopSec: 2.1,
-    },
+    motion: { family: 'spatial_athletic', kind: 'snowboard_frontside_backside_180_switch_pops' },
   },
   {
     id: 'snowboard_powder_tail_press_rear_leg_cossack',
@@ -2692,9 +2536,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     cameraRadius: 4.5,
     motion: {
       family: 'track_court_martial',
-      kind: 'track_wall_sprint_switch',
-      variant: 0,
-      loopSec: 1.65,
+      kind: 'cycling_dryland_out_of_saddle_climb_piston_surge',
     },
   },
   {
@@ -2806,9 +2648,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     cameraRadius: 4.6,
     motion: {
       family: 'track_court_martial',
-      kind: 'track_block_start',
-      variant: 0,
-      loopSec: 1.9,
+      kind: 'cycling_dryland_track_velodrome_standing_start',
     },
   },
   {
@@ -2957,11 +2797,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     phaseLabels: ['Scan Ahead', 'Left-Right Box', 'Light Forefoot', 'Next Target'],
     focusY: 0.88,
     cameraRadius: 4.6,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'ladder_2_in',
-      loopSec: 1.6,
-    },
+    motion: { family: 'spatial_athletic', kind: 'trail_running_technical_talus_rock_hop_weave' },
   },
   {
     id: 'trail_downhill_quad_braking_quick_cadence_steps',
@@ -2993,11 +2829,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     phaseLabels: ['Perpendicular Lean', 'Fast Left Touch', 'Fast Right Touch', 'Skim Forward'],
     focusY: 0.88,
     cameraRadius: 4.6,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'ladder_1_in',
-      loopSec: 1.45,
-    },
+    motion: { family: 'spatial_athletic', kind: 'trail_downhill_quad_braking_quick_cadence_steps' },
   },
 
   // =========================================================================
@@ -3109,11 +2941,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     phaseLabels: ['Side Open', 'Front Cross', 'Side Open', 'Back Cross'],
     focusY: 0.88,
     cameraRadius: 4.5,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'sprint_carioca',
-      loopSec: 1.9,
-    },
+    motion: { family: 'spatial_athletic', kind: 'dance_cardio_syncopated_carioca_salsa_weave' },
   },
   {
     id: 'dance_cardio_wide_second_cardio_bounce_flow',
@@ -3182,11 +3010,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     phaseLabels: ['Cross Front (1)', 'Step Back (2)', 'Open Side (3)', 'Step Through (4)'],
     focusY: 0.88,
     cameraRadius: 4.7,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'cone_box_drill',
-      loopSec: 3.4,
-    },
+    motion: { family: 'spatial_athletic', kind: 'dance_cardio_four_corner_jazz_box_step' },
   },
   {
     id: 'dance_cardio_mambo_front_back_rock_cha_cha',
@@ -3257,11 +3081,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     phaseLabels: ['Side Step', 'Close Beat', 'Triple Chasse', 'Opposite Break'],
     focusY: 0.88,
     cameraRadius: 4.6,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'ladder_icky_shuffle',
-      loopSec: 1.75,
-    },
+    motion: { family: 'spatial_athletic', kind: 'dance_cardio_cha_cha_lateral_chasse_shuffle' },
   },
   {
     id: 'dance_cardio_wide_v_step_out_out_in_in_pump',
@@ -3293,11 +3113,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     phaseLabels: ['Lead Out Wide', 'Second Out Wide', 'Lead Back In', 'Close Narrow'],
     focusY: 0.88,
     cameraRadius: 4.6,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'ladder_in_in_out_out',
-      loopSec: 1.7,
-    },
+    motion: { family: 'spatial_athletic', kind: 'dance_cardio_wide_v_step_out_out_in_in_pump' },
   },
   {
     id: 'dance_cardio_1920s_charleston_kick_tap_swing',
@@ -3320,7 +3136,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     description:
       'Joyful swing-era Charleston cardio combining a bouncy forward step, crisp low front kick, backward step, and rear toe-tap with lively opposition arm swing.',
     formCues: [
-      'Keep kicks snappy and below hip height so hamstrings never strain.',
+      'Keep kicks snappy and below hip height to keep the rhythm crisp without rounding the back.',
       'Maintain a signature swing-era pulse in the standing knee on every single beat.',
       'Swing opposite arm forward with the kicking foot and back with the rear toe-tap.',
     ],
@@ -3329,11 +3145,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     phaseLabels: ['Step Forward (1)', 'Low Snap Kick (2)', 'Step Back (3)', 'Rear Toe Tap (4)'],
     focusY: 0.88,
     cameraRadius: 4.6,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'ladder_hopscotch',
-      loopSec: 1.8,
-    },
+    motion: { family: 'spatial_athletic', kind: 'dance_cardio_1920s_charleston_kick_tap_swing' },
   },
   {
     id: 'dance_cardio_bhangra_shoulder_bounce_high_knee',
@@ -3367,9 +3179,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     cameraRadius: 4.4,
     motion: {
       family: 'track_court_martial',
-      kind: 'track_mach_a_skip',
-      variant: 1,
-      loopSec: 1.75,
+      kind: 'dance_cardio_bhangra_shoulder_bounce_high_knee',
     },
   },
   {
@@ -3473,11 +3283,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     phaseLabels: ['Near-Side Push', 'Clear Deck Top', 'Far-Side Cushion', 'Traverse Back'],
     focusY: 0.88,
     cameraRadius: 4.6,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'hurdle_lateral_hops',
-      loopSec: 2.0,
-    },
+    motion: { family: 'spatial_athletic', kind: 'step_aerobics_over_the_top_lateral_step_over' },
   },
   {
     id: 'step_aerobics_straddle_down_straddle_up_rhythm',
@@ -3509,11 +3315,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     phaseLabels: ['Center Top', 'Straddle Left', 'Straddle Right', 'Climb Center'],
     focusY: 0.88,
     cameraRadius: 4.6,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'ladder_in_in_out_out',
-      loopSec: 1.8,
-    },
+    motion: { family: 'spatial_athletic', kind: 'step_aerobics_straddle_down_straddle_up_rhythm' },
   },
   {
     id: 'step_aerobics_power_propulsion_box_rebound',
@@ -3545,11 +3347,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     phaseLabels: ['Athletic Load', 'Propulsion Hop', 'Soft Deck Land', 'Controlled Step-Down'],
     focusY: 0.96,
     cameraRadius: 4.7,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'plyo_box_jump',
-      loopSec: 2.2,
-    },
+    motion: { family: 'spatial_athletic', kind: 'step_aerobics_power_propulsion_box_rebound' },
   },
   {
     id: 'step_aerobics_light_handweight_bicep_pump_step',

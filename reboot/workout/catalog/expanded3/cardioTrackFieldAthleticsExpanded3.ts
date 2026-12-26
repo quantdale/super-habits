@@ -31,13 +31,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Tall Stance', 'Knee Chamber', 'Piston Strike', 'Switch'],
     focusY: 0.94,
     cameraRadius: 4.3,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_mach_a_skip',
-      variant: 1,
-      rom: 0.92,
-      loopSec: 2.3,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_mach_a_march_posture' },
   },
   {
     id: 'tf_mach_a_march_paused_lock',
@@ -65,13 +59,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Lift', 'Top Lock', 'Downward Punch', 'Reset'],
     focusY: 0.94,
     cameraRadius: 4.3,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_mach_a_skip',
-      variant: 1,
-      rom: 0.98,
-      loopSec: 2.6,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_mach_a_march_paused_lock' },
   },
   {
     id: 'tf_mach_a_stance_iso_hold',
@@ -105,13 +93,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Set Tall', 'Lock Hip', 'Forefoot Brace', 'Hold Line'],
     focusY: 0.94,
     cameraRadius: 4.2,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_mach_a_skip',
-      variant: 0,
-      isHold: true,
-      loopSec: 4.2,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_mach_a_stance_iso_hold' },
   },
   {
     id: 'tf_mach_a_march_dumbbell_arm_drive',
@@ -139,14 +121,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Tall Brace', 'Arm-Knee Drive', 'Vertical Plant', 'Exchange'],
     focusY: 0.95,
     cameraRadius: 4.3,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_mach_a_skip',
-      variant: 1,
-      equip: 'dumbbells',
-      rom: 0.9,
-      loopSec: 2.3,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_mach_a_march_dumbbell_arm_drive' },
   },
   {
     id: 'tf_mach_a_march_hip_check_hands',
@@ -178,13 +153,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Level Pelvis', 'Chamber Thigh', 'Under-Hip Strike', 'Transfer'],
     focusY: 0.94,
     cameraRadius: 4.3,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_mach_a_skip',
-      variant: 1,
-      rom: 0.85,
-      loopSec: 2.4,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_mach_a_march_hip_check_hands' },
   },
   {
     id: 'tf_mach_a_march_backward_posture',
@@ -216,13 +185,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Tall Lean', 'High Chamber', 'Rearward Tap', 'Alternate'],
     focusY: 0.94,
     cameraRadius: 4.3,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_mach_a_skip',
-      variant: 1,
-      rom: 0.82,
-      loopSec: 2.35,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_mach_a_march_backward_posture' },
   },
   {
     id: 'tf_mach_a_skip_double_tap_rhythm',
@@ -254,13 +217,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Double Tap', 'Knee Punch', 'Active Strike', 'Elastic Rebound'],
     focusY: 0.96,
     cameraRadius: 4.3,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_mach_a_skip',
-      variant: 0,
-      rom: 0.96,
-      loopSec: 1.9,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_mach_a_skip_double_tap_rhythm' },
   },
   {
     id: 'tf_mach_a_skip_one_two_three_exchange',
@@ -288,13 +245,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Skip Beat', 'Switch One', 'Switch Two-Three', 'Tall Float'],
     focusY: 0.96,
     cameraRadius: 4.3,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_mach_a_skip',
-      variant: 0,
-      rom: 0.94,
-      loopSec: 1.75,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_mach_a_skip_one_two_three_exchange' },
   },
   {
     id: 'tf_mach_a_skip_vertical_power_projection',
@@ -322,13 +273,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Gather', 'Hammer Strike', 'Vertical Pop', 'High Chamber'],
     focusY: 0.98,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_mach_a_skip',
-      variant: 0,
-      rom: 1.1,
-      loopSec: 1.95,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_mach_a_skip_vertical_power_projection' },
   },
   {
     id: 'tf_mach_a_skip_lateral_lane_travel',
@@ -360,13 +305,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Lateral Push', 'Knee Lift', 'Square Plant', 'Side Rebound'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_mach_a_skip',
-      variant: 0,
-      rom: 0.9,
-      loopSec: 1.9,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_mach_a_skip_lateral_lane_travel' },
   },
   {
     id: 'tf_mach_a_march_to_skip_progression',
@@ -398,13 +337,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['March Set', 'Posture Lock', 'Elastic Skip', 'Piston Reset'],
     focusY: 0.95,
     cameraRadius: 4.3,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_mach_a_skip',
-      variant: 0,
-      rom: 0.88,
-      loopSec: 2.0,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_mach_a_march_to_skip_progression' },
   },
   {
     id: 'tf_mach_a_skip_high_frequency_turnover',
@@ -432,13 +365,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Hot Contact', 'Snap Lift', 'Rapid Reversal', 'Quick Tap'],
     focusY: 0.95,
     cameraRadius: 4.3,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_mach_a_skip',
-      variant: 0,
-      rom: 0.82,
-      loopSec: 1.55,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_mach_a_skip_high_frequency_turnover' },
   },
   {
     id: 'tf_mach_a_run_continuous_piston',
@@ -466,13 +393,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Knee Drive', 'Air Switch', 'Vertical Hammer', 'Frontside Recovery'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_mach_a_skip',
-      variant: 0,
-      rom: 1.04,
-      loopSec: 1.5,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_mach_a_run_continuous_piston' },
   },
   {
     id: 'tf_mach_a_run_into_flying_stride',
@@ -500,13 +421,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Piston A-Run', 'Blend Gear', 'Open Projection', 'Upright Fly'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_mach_a_skip',
-      variant: 0,
-      rom: 1.06,
-      loopSec: 1.5,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_mach_a_run_into_flying_stride' },
   },
   {
     id: 'tf_mach_a_run_stiff_ankle_rebound',
@@ -534,13 +449,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Pre-Tension', 'Forefoot Snap', 'Elastic Pop', 'Thigh Cycle'],
     focusY: 0.96,
     cameraRadius: 4.3,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_mach_a_skip',
-      variant: 0,
-      rom: 0.98,
-      loopSec: 1.48,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_mach_a_run_stiff_ankle_rebound' },
   },
   {
     id: 'tf_mach_a_run_isolated_left_piston',
@@ -569,13 +478,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Right Glide', 'Left Chamber', 'Left Hammer', 'Quick Reset'],
     focusY: 0.96,
     cameraRadius: 4.3,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_mach_a_skip',
-      variant: 0,
-      rom: 0.95,
-      loopSec: 1.55,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_mach_a_run_isolated_left_piston' },
   },
   {
     id: 'tf_mach_a_run_isolated_right_piston',
@@ -609,13 +512,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Left Glide', 'Right Chamber', 'Right Hammer', 'Quick Reset'],
     focusY: 0.96,
     cameraRadius: 4.3,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_mach_a_skip',
-      variant: 0,
-      rom: 0.95,
-      loopSec: 1.55,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_mach_a_run_isolated_right_piston' },
   },
   {
     id: 'tf_mach_a_skip_aerial_double_switch',
@@ -647,13 +544,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Elastic Takeoff', 'Air Scissor', 'Counter Switch', 'Stiff Landing'],
     focusY: 0.98,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_mach_a_skip',
-      variant: 0,
-      rom: 1.08,
-      loopSec: 1.7,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_mach_a_skip_aerial_double_switch' },
   },
   {
     id: 'tf_mach_b_march_walking_pawback',
@@ -681,13 +572,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['High Chamber', 'Shin Unfold', 'Active Pawback', 'Under-Hip Plant'],
     focusY: 0.94,
     cameraRadius: 4.3,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_mach_b_skip',
-      variant: 0,
-      rom: 0.78,
-      loopSec: 2.5,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_mach_b_march_walking_pawback' },
   },
   {
     id: 'tf_mach_b_march_paused_chamber',
@@ -715,13 +600,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Chamber Hold', 'Controlled Reach', 'Hip-Whip Claw', 'Tall Reset'],
     focusY: 0.94,
     cameraRadius: 4.3,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_mach_b_skip',
-      variant: 1,
-      rom: 0.84,
-      loopSec: 2.6,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_mach_b_march_paused_chamber' },
   },
   {
     id: 'tf_mach_b_extension_iso_hold',
@@ -755,13 +634,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Set Support', 'Lift Thigh', 'Extend Reach', 'Hold Tall'],
     focusY: 0.94,
     cameraRadius: 4.3,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_mach_b_skip',
-      variant: 0,
-      isHold: true,
-      loopSec: 4.2,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_mach_b_extension_iso_hold' },
   },
   {
     id: 'tf_mach_b_skip_active_claw',
@@ -790,13 +663,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Skip Bounce', 'High Knee', 'Circular Unfold', 'Negative-Speed Claw'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_mach_b_skip',
-      variant: 0,
-      rom: 1.0,
-      loopSec: 1.95,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_mach_b_skip_active_claw' },
   },
   {
     id: 'tf_mach_b_skip_double_bounce_tempo',
@@ -825,13 +692,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Elastic Tap', 'Chamber & Reach', 'Whip Under', 'Rebound'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_mach_b_skip',
-      variant: 1,
-      rom: 0.96,
-      loopSec: 2.0,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_mach_b_skip_double_bounce_tempo' },
   },
   {
     id: 'tf_mach_b_skip_lateral_lane_line',
@@ -864,13 +725,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Side Push', 'Knee Chamber', 'Sagittal Claw', 'Lateral Land'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_mach_b_skip',
-      variant: 0,
-      rom: 0.88,
-      loopSec: 1.95,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_mach_b_skip_lateral_lane_line' },
   },
   {
     id: 'tf_mach_b_run_continuous_wheel',
@@ -899,13 +754,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['High Cycle', 'Front Unfold', 'Active Claw', 'Wheel Switch'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_mach_b_skip',
-      variant: 0,
-      rom: 1.05,
-      loopSec: 1.55,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_mach_b_run_continuous_wheel' },
   },
   {
     id: 'tf_mach_b_run_bleed_into_sprint',
@@ -933,13 +782,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Circular B-Run', 'Smooth Blend', 'Negative Foot Speed', 'Fly Sprint'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_mach_b_skip',
-      variant: 1,
-      rom: 1.06,
-      loopSec: 1.55,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_mach_b_run_bleed_into_sprint' },
   },
   {
     id: 'tf_mach_c_skip_alternating_hip_whip',
@@ -972,13 +815,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Front Chamber', 'Elastic Tap', 'Lateral Hip Open', 'Midline Snap'],
     focusY: 0.95,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_hurdle_walkover',
-      variant: 0,
-      rom: 0.84,
-      loopSec: 1.85,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_mach_c_skip_alternating_hip_whip' },
   },
   {
     id: 'tf_mach_c_skip_advancing_figure_eight',
@@ -1010,13 +847,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Skip Lift', 'Abduct Wide', 'Sweep Front', 'Center Strike'],
     focusY: 0.95,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_hurdle_walkover',
-      variant: 1,
-      rom: 0.88,
-      loopSec: 1.85,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_mach_c_skip_advancing_figure_eight' },
   },
   {
     id: 'tf_mach_a_to_b_alternating_combo_skip',
@@ -1048,13 +879,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['A-Piston Lift', 'Vertical Strike', 'B-Unfold Reach', 'Circular Claw'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_mach_b_skip',
-      variant: 1,
-      rom: 0.94,
-      loopSec: 1.9,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_mach_a_to_b_alternating_combo_skip' },
   },
   {
     id: 'tf_fast_leg_left_three_step_claw',
@@ -1087,13 +912,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Three-Step Glide', 'Heel Tuck', 'Over-Knee Snap', 'Whip Contact'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_mach_b_skip',
-      variant: 0,
-      rom: 0.98,
-      loopSec: 1.55,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_fast_leg_left_three_step_claw' },
   },
   {
     id: 'tf_fast_leg_right_three_step_claw',
@@ -1127,13 +946,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Three-Step Glide', 'Right Heel Tuck', 'Over-Knee Snap', 'Whip Contact'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_mach_b_skip',
-      variant: 1,
-      rom: 0.98,
-      loopSec: 1.55,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_fast_leg_right_three_step_claw' },
   },
   {
     id: 'tf_fast_leg_continuous_left_claw',
@@ -1166,13 +979,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Right Pogo', 'Left Rapid Tuck', 'Circular Whip', 'Instant Recycle'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_mach_b_skip',
-      variant: 0,
-      rom: 1.02,
-      loopSec: 1.45,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_fast_leg_continuous_left_claw' },
   },
   {
     id: 'tf_fast_leg_continuous_right_claw',
@@ -1206,13 +1013,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Left Pogo', 'Right Rapid Tuck', 'Circular Whip', 'Instant Recycle'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_mach_b_skip',
-      variant: 1,
-      rom: 1.02,
-      loopSec: 1.45,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_fast_leg_continuous_right_claw' },
   },
   {
     id: 'tf_fast_leg_alternating_two_beat_snap',
@@ -1244,13 +1045,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Lead Shuffle', 'Left Claw Snap', 'Switch Shuffle', 'Right Claw Snap'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_mach_b_skip',
-      variant: 0,
-      rom: 1.0,
-      loopSec: 1.5,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_fast_leg_alternating_two_beat_snap' },
   },
   {
     id: 'tf_frontside_heel_under_hip_recovery_run',
@@ -1283,11 +1078,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Toe-Off', 'Vertical Heel Lift', 'Knee Advance', 'Forefoot Strike'],
     focusY: 0.94,
     cameraRadius: 4.3,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'sprint_butt_kicks',
-      loopSec: 1.35,
-    },
+    motion: { family: 'spatial_athletic', kind: 'tf_frontside_heel_under_hip_recovery_run' },
   },
   {
     id: 'tf_track_warmup_quick_hip_carioca_stride',
@@ -1320,11 +1111,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Front Cross', 'Side Plant', 'Rear Cross', 'Hip Swivel'],
     focusY: 0.94,
     cameraRadius: 4.4,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'sprint_carioca',
-      loopSec: 1.4,
-    },
+    motion: { family: 'spatial_athletic', kind: 'tf_track_warmup_quick_hip_carioca_stride' },
   },
   {
     id: 'tf_prime_time_stiff_leg_march',
@@ -1356,13 +1143,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Tall Lift', 'Dorsiflex Lock', 'Hip Sweep', 'Forefoot Contact'],
     focusY: 0.94,
     cameraRadius: 4.3,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_straight_leg_bound',
-      variant: 0,
-      rom: 0.72,
-      loopSec: 2.35,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_prime_time_stiff_leg_march' },
   },
   {
     id: 'tf_prime_time_low_amplitude_shuffle',
@@ -1394,13 +1175,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Mini Lift', 'Rapid Scissor', 'Forefoot Brush', 'Instant Switch'],
     focusY: 0.94,
     cameraRadius: 4.3,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_straight_leg_bound',
-      variant: 0,
-      rom: 0.74,
-      loopSec: 1.55,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_prime_time_low_amplitude_shuffle' },
   },
   {
     id: 'tf_prime_time_max_projection_bound',
@@ -1433,13 +1208,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['High Scissor', 'Downward Whip', 'Stiff Contact', 'Horizontal Float'],
     focusY: 0.96,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_straight_leg_bound',
-      variant: 1,
-      rom: 1.08,
-      loopSec: 1.85,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_prime_time_max_projection_bound' },
   },
   {
     id: 'tf_prime_time_dumbbell_arm_drive_bound',
@@ -1471,14 +1240,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Arm-Leg Split', 'Whip Down', 'Braced Contact', 'Counter Scissor'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_straight_leg_bound',
-      variant: 0,
-      equip: 'dumbbells',
-      rom: 0.92,
-      loopSec: 1.8,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_prime_time_dumbbell_arm_drive_bound' },
   },
   {
     id: 'tf_prime_time_bleed_into_fly_sprint',
@@ -1511,13 +1273,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Scissor Whip', 'Unlock Knee', 'Frequency Surge', 'Upright Sprint'],
     focusY: 0.96,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_straight_leg_bound',
-      variant: 1,
-      rom: 1.02,
-      loopSec: 1.65,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_prime_time_bleed_into_fly_sprint' },
   },
   {
     id: 'tf_prime_time_iso_scissor_stance_hold',
@@ -1551,13 +1307,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Tall Forefoot', 'Extend Lead Leg', 'Lock Pelvis', 'Isometric Hold'],
     focusY: 0.94,
     cameraRadius: 4.3,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_straight_leg_bound',
-      variant: 0,
-      isHold: true,
-      loopSec: 4.2,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_prime_time_iso_scissor_stance_hold' },
   },
   {
     id: 'tf_prime_time_high_cadence_scissor_run',
@@ -1589,13 +1339,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Quick Split', 'Snap Reversal', 'Forefoot Strike', 'Rapid Switch'],
     focusY: 0.95,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_straight_leg_bound',
-      variant: 1,
-      rom: 0.88,
-      loopSec: 1.5,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_prime_time_high_cadence_scissor_run' },
   },
   {
     id: 'tf_dribble_ankle_height_micro_step',
@@ -1628,13 +1372,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Ankle Step-Over', 'Forefoot Tap', 'Quick Recycle', 'Switch'],
     focusY: 0.93,
     cameraRadius: 4.2,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_mach_a_skip',
-      variant: 0,
-      rom: 0.65,
-      loopSec: 1.35,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_dribble_ankle_height_micro_step' },
   },
   {
     id: 'tf_dribble_shin_height_stepover_run',
@@ -1663,13 +1401,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Shin Trace', 'Step Over', 'Vertical Tap', 'Rapid Cycle'],
     focusY: 0.94,
     cameraRadius: 4.3,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_mach_a_skip',
-      variant: 0,
-      rom: 0.71,
-      loopSec: 1.4,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_dribble_shin_height_stepover_run' },
   },
   {
     id: 'tf_dribble_calf_height_frequency_run',
@@ -1701,13 +1433,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Calf Step-Over', 'Downward Drive', 'Elastic Contact', 'Frontside Wheel'],
     focusY: 0.95,
     cameraRadius: 4.3,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_mach_a_skip',
-      variant: 0,
-      rom: 0.78,
-      loopSec: 1.45,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_dribble_calf_height_frequency_run' },
   },
   {
     id: 'tf_dribble_knee_height_max_velocity',
@@ -1739,13 +1465,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Over-Knee Cycle', 'Vertical Attack', 'Stiff Rebound', 'Switch'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_mach_a_skip',
-      variant: 0,
-      rom: 0.9,
-      loopSec: 1.5,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_dribble_knee_height_max_velocity' },
   },
   {
     id: 'tf_dribble_progressive_ankle_calf_knee',
@@ -1777,13 +1497,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Ankle Zone', 'Calf Zone', 'Knee Zone', 'Tall Finish'],
     focusY: 0.95,
     cameraRadius: 4.3,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_mach_a_skip',
-      variant: 0,
-      rom: 0.84,
-      loopSec: 1.45,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_dribble_progressive_ankle_calf_knee' },
   },
   {
     id: 'tf_ankling_circular_forefoot_claw_run',
@@ -1816,13 +1530,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Dorsiflex Cock', 'Forefoot Brush', 'Elastic Toe-Off', 'Tight Recycle'],
     focusY: 0.93,
     cameraRadius: 4.2,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_mach_a_skip',
-      variant: 1,
-      rom: 0.68,
-      loopSec: 1.4,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_ankling_circular_forefoot_claw_run' },
   },
   {
     id: 'tf_wicket_six_foot_upright_frequency_run',
@@ -1854,13 +1562,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Step Over Wicket', 'Vertical Plant', 'Stiff Rebound', 'Frontside Cycle'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_mach_a_skip',
-      variant: 0,
-      rom: 0.88,
-      loopSec: 1.45,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_wicket_six_foot_upright_frequency_run' },
   },
   {
     id: 'tf_wicket_progressive_acceleration_grid',
@@ -1893,13 +1595,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Drive Entry', 'Gradual Rise', 'Force Expansion', 'Top-Speed Exit'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_mach_a_skip',
-      variant: 0,
-      rom: 0.95,
-      loopSec: 1.5,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_wicket_progressive_acceleration_grid' },
   },
   {
     id: 'tf_wicket_flying_twenty_max_velocity',
@@ -1927,15 +1623,11 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Build-In Run', 'Wicket Entry', 'Max-Speed Cycle', 'Fly-Out'],
     focusY: 0.96,
     cameraRadius: 4.5,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'sprint_high_knees',
-      loopSec: 1.18,
-    },
+    motion: { family: 'spatial_athletic', kind: 'tf_wicket_flying_twenty_max_velocity' },
   },
   {
     id: 'tf_wicket_tall_pelvis_posture_run',
-    name: 'Tall-Pelvis stacked-Ribs Mini-Wicket Run',
+    name: 'Tall-Pelvis Stacked-Ribs Mini-Wicket Run',
     aliases: [
       'posture lock mini wicket run',
       'stacked ribcage wicket sprint',
@@ -1963,13 +1655,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Stack Ribs', 'Knee Step-Over', 'Midline Strike', 'Tall Float'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_mach_a_skip',
-      variant: 0,
-      rom: 0.92,
-      loopSec: 1.5,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_wicket_tall_pelvis_posture_run' },
   },
   {
     id: 'tf_wicket_run_in_and_fly_out_retention',
@@ -2001,13 +1687,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Wicket Rhythm', 'Final Clearance', 'Carryover Stride', 'Open Sprint'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_mach_b_skip',
-      variant: 0,
-      rom: 0.96,
-      loopSec: 1.5,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_wicket_run_in_and_fly_out_retention' },
   },
   {
     id: 'tf_wicket_curved_bend_exit_frequency',
@@ -2040,11 +1720,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Ankle Lean', 'Inside-Edge Push', 'Apex Slingshot', 'Straight Exit'],
     focusY: 0.95,
     cameraRadius: 4.6,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'cone_curved_sprint',
-      loopSec: 1.85,
-    },
+    motion: { family: 'spatial_athletic', kind: 'tf_wicket_curved_bend_exit_frequency' },
   },
   {
     id: 'tf_wicket_high_cadence_4_5_hz_lock',
@@ -2077,13 +1753,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Rapid Lift', 'Zero-Float Snap', 'Hot-Coal Tap', 'Cycle'],
     focusY: 0.95,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_mach_a_skip',
-      variant: 0,
-      rom: 0.86,
-      loopSec: 1.35,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_wicket_high_cadence_4_5_hz_lock' },
   },
   {
     id: 'tf_sprint_float_sprint_60m_gear_change',
@@ -2122,11 +1792,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['First Surge', 'Relaxed Float', 'Frequency Re-Fire', 'Tall Finish'],
     focusY: 0.96,
     cameraRadius: 4.5,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'sprint_high_knees',
-      loopSec: 1.25,
-    },
+    motion: { family: 'spatial_athletic', kind: 'tf_sprint_float_sprint_60m_gear_change' },
   },
   {
     id: 'tf_wall_sprint_posture_iso_left_drive',
@@ -2161,13 +1827,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Set 45 Line', 'Lock Rear Glute', 'Chamber Left Knee', 'Brace & Hold'],
     focusY: 0.92,
     cameraRadius: 4.3,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_wall_sprint_switch',
-      variant: 0,
-      isHold: true,
-      loopSec: 4.2,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_wall_sprint_posture_iso_left_drive' },
   },
   {
     id: 'tf_wall_sprint_posture_iso_right_drive',
@@ -2202,13 +1862,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Set 45 Line', 'Lock Left Glute', 'Chamber Right Knee', 'Brace & Hold'],
     focusY: 0.92,
     cameraRadius: 4.3,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_wall_sprint_switch',
-      variant: 1,
-      isHold: true,
-      loopSec: 4.2,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_wall_sprint_posture_iso_right_drive' },
   },
   {
     id: 'tf_wall_sprint_crisp_one_switch_stick',
@@ -2240,13 +1894,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Set 45 Lean', 'Violent 1-Switch', 'Piston Plant', 'Frozen Stick'],
     focusY: 0.92,
     cameraRadius: 4.3,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_wall_sprint_switch',
-      variant: 1,
-      rom: 0.96,
-      loopSec: 2.2,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_wall_sprint_crisp_one_switch_stick' },
   },
   {
     id: 'tf_wall_sprint_double_two_switch_snap',
@@ -2278,13 +1926,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Chamber Set', 'Switch One', 'Switch Two', '45-Deg Stick'],
     focusY: 0.92,
     cameraRadius: 4.3,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_wall_sprint_switch',
-      variant: 0,
-      rom: 0.98,
-      loopSec: 1.85,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_wall_sprint_double_two_switch_snap' },
   },
   {
     id: 'tf_wall_sprint_triple_three_switch_stick',
@@ -2318,13 +1960,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Switch One', 'Switch Two', 'Switch Three', 'Audit Stick'],
     focusY: 0.92,
     cameraRadius: 4.3,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_wall_sprint_switch',
-      variant: 0,
-      rom: 1.02,
-      loopSec: 1.65,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_wall_sprint_triple_three_switch_stick' },
   },
   {
     id: 'tf_wall_sprint_rapid_continuous_exchange',
@@ -2356,13 +1992,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Left Piston', 'Rapid Switch', 'Right Piston', 'Continuous Drive'],
     focusY: 0.92,
     cameraRadius: 4.3,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_wall_sprint_switch',
-      variant: 0,
-      rom: 1.05,
-      loopSec: 1.35,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_wall_sprint_rapid_continuous_exchange' },
   },
   {
     id: 'tf_wall_sprint_load_and_lift_left_piston',
@@ -2396,13 +2026,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Top Chamber', 'Rearward Tap', 'Elastic Rebound', 'Lock Top'],
     focusY: 0.92,
     cameraRadius: 4.3,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_wall_sprint_switch',
-      variant: 1,
-      rom: 0.92,
-      loopSec: 2.0,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_wall_sprint_load_and_lift_left_piston' },
   },
   {
     id: 'tf_wall_sprint_load_and_lift_right_piston',
@@ -2435,13 +2059,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Top Chamber', 'Rearward Tap', 'Elastic Rebound', 'Lock Top'],
     focusY: 0.92,
     cameraRadius: 4.3,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_wall_sprint_switch',
-      variant: 1,
-      rom: 0.92,
-      loopSec: 2.0,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_wall_sprint_load_and_lift_right_piston' },
   },
   {
     id: 'tf_wall_sprint_five_switch_burst_stick',
@@ -2474,13 +2092,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Launch 1-2', 'Rapid 3-4', 'Fifth Snap', 'Two-Sec Audit'],
     focusY: 0.92,
     cameraRadius: 4.3,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_wall_sprint_switch',
-      variant: 0,
-      rom: 1.04,
-      loopSec: 1.45,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_wall_sprint_five_switch_burst_stick' },
   },
   {
     id: 'tf_wall_sprint_metronome_piston_march',
@@ -2512,13 +2124,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['45-Deg Set', 'Low-Heel Sweep', 'Piston Plant', 'Glute Lock'],
     focusY: 0.92,
     cameraRadius: 4.3,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_wall_sprint_switch',
-      variant: 1,
-      rom: 0.84,
-      loopSec: 2.3,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_wall_sprint_metronome_piston_march' },
   },
   {
     id: 'tf_wall_sprint_anti_rotation_core_switch',
@@ -2550,13 +2156,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Equal Palm Brace', 'Piston Exchange', 'Square Hip Stick', 'Reset'],
     focusY: 0.92,
     cameraRadius: 4.3,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_wall_sprint_switch',
-      variant: 1,
-      rom: 0.94,
-      loopSec: 1.95,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_wall_sprint_anti_rotation_core_switch' },
   },
   {
     id: 'tf_wall_sprint_forefoot_elastic_bounce_switch',
@@ -2591,10 +2191,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     cameraRadius: 4.3,
     motion: {
       family: 'track_court_martial',
-      kind: 'track_wall_sprint_switch',
-      variant: 0,
-      rom: 0.88,
-      loopSec: 1.6,
+      kind: 'tf_wall_sprint_forefoot_elastic_bounce_switch',
     },
   },
   {
@@ -2627,13 +2224,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Forefoot Rise', 'Ankle Tip', 'Reflex Punch', 'Low Drive'],
     focusY: 0.86,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_block_start',
-      variant: 1,
-      rom: 0.88,
-      loopSec: 2.1,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_start_falling_parallel_stance_launch' },
   },
   {
     id: 'tf_start_falling_staggered_split_launch',
@@ -2665,13 +2256,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Split Load', 'Forward Tip', 'Triple Extend', 'Low-Heel Sweep'],
     focusY: 0.86,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_block_start',
-      variant: 1,
-      rom: 0.94,
-      loopSec: 2.05,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_start_falling_staggered_split_launch' },
   },
   {
     id: 'tf_start_rolling_walk_in_acceleration',
@@ -2703,13 +2288,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Walk-In', 'Drop Shin Angle', 'Horizontal Push', 'Drive Phase'],
     focusY: 0.86,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_block_start',
-      variant: 1,
-      rom: 0.98,
-      loopSec: 2.0,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_start_rolling_walk_in_acceleration' },
   },
   {
     id: 'tf_start_rolling_rock_back_catapult',
@@ -2743,13 +2322,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Rock Back', 'Roll Forward', '45-Deg Push', 'Punch Through'],
     focusY: 0.86,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_block_start',
-      variant: 1,
-      rom: 0.96,
-      loopSec: 2.0,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_start_rolling_rock_back_catapult' },
   },
   {
     id: 'tf_start_pushup_chest_on_track_launch',
@@ -2781,13 +2354,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Prone Set', 'Explosive Press', 'Knee Snap Under', 'Low Acceleration'],
     focusY: 0.8,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_block_start',
-      variant: 0,
-      rom: 1.02,
-      loopSec: 2.1,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_start_pushup_chest_on_track_launch' },
   },
   {
     id: 'tf_start_pushup_hand_release_reaction',
@@ -2820,13 +2387,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Palms Hover', 'Slap & Press', 'Single-Leg Punch', '45-Deg Drive'],
     focusY: 0.8,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_block_start',
-      variant: 0,
-      rom: 1.04,
-      loopSec: 2.05,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_start_pushup_hand_release_reaction' },
   },
   {
     id: 'tf_start_mountain_climber_three_switch_launch',
@@ -2860,10 +2421,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     cameraRadius: 4.4,
     motion: {
       family: 'track_court_martial',
-      kind: 'track_block_start',
-      variant: 0,
-      rom: 1.0,
-      loopSec: 2.0,
+      kind: 'tf_start_mountain_climber_three_switch_launch',
     },
   },
   {
@@ -2898,13 +2456,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['3-Point Set', 'Violent Arm Split', 'Left Triple-Extend', 'Right Knee Punch'],
     focusY: 0.82,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_block_start',
-      variant: 1,
-      rom: 1.0,
-      loopSec: 2.1,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_start_three_point_left_foot_lead' },
   },
   {
     id: 'tf_start_three_point_right_foot_lead',
@@ -2937,13 +2489,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['3-Point Set', 'Arm Rip', 'Right Triple-Extend', 'Low Step One'],
     focusY: 0.8,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'field_lineman_getoff',
-      variant: 1,
-      rom: 0.98,
-      loopSec: 2.1,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_start_three_point_right_foot_lead' },
   },
   {
     id: 'tf_start_three_point_two_sec_paused_set',
@@ -2975,13 +2521,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Two-Sec Freeze', 'Zero-Rock Trigger', 'Concentric Blast', 'Drive Phase'],
     focusY: 0.82,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_block_start',
-      variant: 1,
-      rom: 1.04,
-      loopSec: 2.25,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_start_three_point_two_sec_paused_set' },
   },
   {
     id: 'tf_start_four_point_bunch_pedal_clearance',
@@ -3013,13 +2553,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['On Your Marks', 'Compact Set', 'Fast Clearance', 'Rapid Step One'],
     focusY: 0.8,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_block_start',
-      variant: 0,
-      rom: 0.96,
-      loopSec: 2.0,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_start_four_point_bunch_pedal_clearance' },
   },
   {
     id: 'tf_start_four_point_medium_pedal_drive',
@@ -3052,13 +2586,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Pedal Preload', '90-120 Set', 'Lead-Arm Rip', '45-Deg Clearance'],
     focusY: 0.8,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_block_start',
-      variant: 0,
-      rom: 1.02,
-      loopSec: 2.1,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_start_four_point_medium_pedal_drive' },
   },
   {
     id: 'tf_start_four_point_elongated_hip_drive',
@@ -3096,13 +2624,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Wide Pedal Set', 'Patient Push', 'Long Projection', 'Step-One Strike'],
     focusY: 0.8,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_block_start',
-      variant: 0,
-      rom: 1.06,
-      loopSec: 2.2,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_start_four_point_elongated_hip_drive' },
   },
   {
     id: 'tf_start_four_point_set_position_iso_hold',
@@ -3135,13 +2657,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Bridge Hands', 'Elevate Hips', 'Preload Shins', 'Motionless Set'],
     focusY: 0.78,
     cameraRadius: 4.3,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_block_start',
-      variant: 0,
-      isHold: true,
-      loopSec: 4.2,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_start_four_point_set_position_iso_hold' },
   },
   {
     id: 'tf_start_curve_200m_400m_tangent_block_exit',
@@ -3173,13 +2689,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Tangent Set', 'Straight 3-Step', 'Bank Into Bend', 'Hug Curb'],
     focusY: 0.82,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_block_start',
-      variant: 0,
-      rom: 1.0,
-      loopSec: 2.1,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_start_curve_200m_400m_tangent_block_exit' },
   },
   {
     id: 'tf_start_low_heel_recovery_first_three_steps',
@@ -3211,11 +2721,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['45-Deg Lean', 'Low Skim Sweep', 'Rearward Strike', 'Triple Extend'],
     focusY: 0.88,
     cameraRadius: 4.5,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'sled_push_turf',
-      loopSec: 1.9,
-    },
+    motion: { family: 'spatial_athletic', kind: 'tf_start_low_heel_recovery_first_three_steps' },
   },
 
   // =========================================================================
@@ -3251,13 +2757,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Forefoot Rise', 'Lead Clearance', 'Trail Abduction', 'Tall Plant'],
     focusY: 0.94,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_hurdle_walkover',
-      variant: 0,
-      rom: 0.96,
-      loopSec: 2.3,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_hurdle_forward_tall_posture_walkover' },
   },
   {
     id: 'tf_hurdle_forward_double_tap_walkover',
@@ -3289,13 +2789,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Double Tap', 'Lead Step-Over', 'Trail Whip', 'Midline Tap'],
     focusY: 0.95,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_hurdle_walkover',
-      variant: 1,
-      rom: 0.94,
-      loopSec: 2.0,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_hurdle_forward_double_tap_walkover' },
   },
   {
     id: 'tf_hurdle_forward_overhead_dowel_walkover',
@@ -3327,14 +2821,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Set Dowel Level', 'Lead Lift', 'Trail Circle', 'Square Plant'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_hurdle_walkover',
-      variant: 0,
-      equip: 'dowel',
-      rom: 0.95,
-      loopSec: 2.4,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_hurdle_forward_overhead_dowel_walkover' },
   },
   {
     id: 'tf_hurdle_backward_retreat_hip_extension_walk',
@@ -3374,10 +2861,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     cameraRadius: 4.4,
     motion: {
       family: 'track_court_martial',
-      kind: 'track_hurdle_walkover',
-      variant: 0,
-      rom: 0.92,
-      loopSec: 2.4,
+      kind: 'tf_hurdle_backward_retreat_hip_extension_walk',
     },
   },
   {
@@ -3410,14 +2894,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Dowel Square', 'Knee Lift', 'Backward Arc', 'Controlled Plant'],
     focusY: 0.95,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_hurdle_walkover',
-      variant: 1,
-      equip: 'dowel',
-      rom: 0.9,
-      loopSec: 2.45,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_hurdle_backward_dowel_posture_walkover' },
   },
   {
     id: 'tf_hurdle_lateral_uncrossed_lead_trail_walk',
@@ -3450,13 +2927,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Lead Vertical Lift', 'Cross Over', 'Trail Abduct', 'Uncrossed Stance'],
     focusY: 0.94,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_hurdle_walkover',
-      variant: 0,
-      rom: 1.0,
-      loopSec: 2.3,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_hurdle_lateral_uncrossed_lead_trail_walk' },
   },
   {
     id: 'tf_hurdle_lateral_skip_rhythm_walkover',
@@ -3488,13 +2959,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Elastic Pop', 'Lead Clear', 'Trail Whip', 'Rebound Stick'],
     focusY: 0.95,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_hurdle_walkover',
-      variant: 1,
-      rom: 1.02,
-      loopSec: 1.75,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_hurdle_lateral_skip_rhythm_walkover' },
   },
   {
     id: 'tf_hurdle_lateral_dowel_posture_walkover',
@@ -3526,14 +2991,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Level Dowel', 'High Abduction', 'Cross & Plant', 'Trail Clear'],
     focusY: 0.95,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_hurdle_walkover',
-      variant: 0,
-      equip: 'dowel',
-      rom: 0.96,
-      loopSec: 2.35,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_hurdle_lateral_dowel_posture_walkover' },
   },
   {
     id: 'tf_hurdle_over_and_back_pendulum_stepover',
@@ -3565,13 +3023,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Forward Clear', 'Light Forefoot Tap', 'Reverse Lift', 'Rearward Tap'],
     focusY: 0.94,
     cameraRadius: 4.3,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_hurdle_walkover',
-      variant: 0,
-      rom: 0.94,
-      loopSec: 2.0,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_hurdle_over_and_back_pendulum_stepover' },
   },
   {
     id: 'tf_hurdle_lead_leg_left_side_attack_march',
@@ -3604,13 +3056,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Knee Attack', 'Over-Bar Unfold', 'Active Snap-Down', 'Walk Reset'],
     focusY: 0.95,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_hurdle_walkover',
-      variant: 0,
-      rom: 0.98,
-      loopSec: 2.2,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_hurdle_lead_leg_left_side_attack_march' },
   },
   {
     id: 'tf_hurdle_lead_leg_right_side_attack_march',
@@ -3643,13 +3089,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Knee Attack', 'Over-Bar Unfold', 'Active Snap-Down', 'Walk Reset'],
     focusY: 0.95,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_hurdle_walkover',
-      variant: 1,
-      rom: 0.98,
-      loopSec: 2.2,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_hurdle_lead_leg_right_side_attack_march' },
   },
   {
     id: 'tf_hurdle_lead_leg_elastic_snapdown_skip',
@@ -3682,13 +3122,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Skip Approach', 'Knee Attack', 'Violent Snap-Down', 'Getaway Tap'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_mach_b_skip',
-      variant: 0,
-      rom: 1.04,
-      loopSec: 1.65,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_hurdle_lead_leg_elastic_snapdown_skip' },
   },
   {
     id: 'tf_hurdle_cut_step_takeoff_into_lead_snap',
@@ -3721,13 +3155,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Quick Cut-Step', 'Horizontal Attack', 'Bar Skim', 'Snap Touchdown'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_mach_b_skip',
-      variant: 1,
-      rom: 1.06,
-      loopSec: 1.6,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_hurdle_cut_step_takeoff_into_lead_snap' },
   },
   {
     id: 'tf_hurdle_trail_leg_left_isolated_hip_circle',
@@ -3761,13 +3189,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Rear Set', 'Abduct Wide', 'High Knee Front', 'Midline Step'],
     focusY: 0.94,
     cameraRadius: 4.3,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_hurdle_walkover',
-      variant: 0,
-      rom: 1.0,
-      loopSec: 2.25,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_hurdle_trail_leg_left_isolated_hip_circle' },
   },
   {
     id: 'tf_hurdle_trail_leg_right_isolated_hip_circle',
@@ -3802,10 +3224,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     cameraRadius: 4.3,
     motion: {
       family: 'track_court_martial',
-      kind: 'track_hurdle_walkover',
-      variant: 1,
-      rom: 1.0,
-      loopSec: 2.25,
+      kind: 'tf_hurdle_trail_leg_right_isolated_hip_circle',
     },
   },
   {
@@ -3841,10 +3260,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     cameraRadius: 4.4,
     motion: {
       family: 'track_court_martial',
-      kind: 'track_hurdle_walkover',
-      variant: 1,
-      rom: 1.04,
-      loopSec: 1.7,
+      kind: 'tf_hurdle_trail_leg_side_rail_continuous_skip',
     },
   },
   {
@@ -3879,13 +3295,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Tall Support', 'Fold & Abduct', 'Level Shin', 'Hold Clearance'],
     focusY: 0.94,
     cameraRadius: 4.3,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_hurdle_walkover',
-      variant: 0,
-      isHold: true,
-      loopSec: 4.2,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_hurdle_trail_leg_iso_abduction_hold' },
   },
   {
     id: 'tf_hurdle_discounted_one_step_pop_rhythm',
@@ -3917,12 +3327,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Snap Touchdown', 'Instant Takeoff', 'Bar Clearance', 'Next Cycle'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'hurdle_linear_hops',
-      jumpHeight: 0.82,
-      loopSec: 1.55,
-    },
+    motion: { family: 'spatial_athletic', kind: 'tf_hurdle_discounted_one_step_pop_rhythm' },
   },
   {
     id: 'tf_hurdle_three_step_walking_cadence',
@@ -3955,13 +3360,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Clearance', 'Step One Drive', 'Steps Two-Three', 'Same-Lead Attack'],
     focusY: 0.95,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_hurdle_walkover',
-      variant: 1,
-      rom: 0.95,
-      loopSec: 2.1,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_hurdle_three_step_walking_cadence' },
   },
   {
     id: 'tf_hurdle_three_step_skipping_cadence',
@@ -3993,13 +3392,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Touchdown', 'Skip 1-2', 'Cut-Step 3', 'Hurdle Attack'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_hurdle_walkover',
-      variant: 1,
-      rom: 1.02,
-      loopSec: 1.7,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_hurdle_three_step_skipping_cadence' },
   },
   {
     id: 'tf_hurdle_three_step_discounted_sprint_rhythm',
@@ -4033,10 +3426,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     cameraRadius: 4.5,
     motion: {
       family: 'track_court_martial',
-      kind: 'track_mach_b_skip',
-      variant: 0,
-      rom: 1.04,
-      loopSec: 1.5,
+      kind: 'tf_hurdle_three_step_discounted_sprint_rhythm',
     },
   },
   {
@@ -4069,13 +3459,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Left-Lead Clear', 'Five-Step Run', 'Right-Lead Clear', 'Getaway Stride'],
     focusY: 0.96,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_mach_b_skip',
-      variant: 1,
-      rom: 1.0,
-      loopSec: 1.55,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_hurdle_five_step_alternating_lead_rhythm' },
   },
   {
     id: 'tf_hurdle_touchdown_getaway_first_stride_burst',
@@ -4109,10 +3493,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     cameraRadius: 4.4,
     motion: {
       family: 'track_court_martial',
-      kind: 'track_mach_a_skip',
-      variant: 0,
-      rom: 1.02,
-      loopSec: 1.45,
+      kind: 'tf_hurdle_touchdown_getaway_first_stride_burst',
     },
   },
   {
@@ -4145,13 +3526,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Watch-Check Reach', 'Compact Sweep', 'Trail Counter', 'Sprint Reset'],
     focusY: 0.96,
     cameraRadius: 4.3,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_hurdle_walkover',
-      variant: 0,
-      rom: 0.96,
-      loopSec: 1.85,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_hurdle_lead_arm_pocket_sweep_coordination' },
   },
   {
     id: 'tf_hurdle_eight_step_block_to_first_barrier',
@@ -4183,13 +3558,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['4-Point Launch', 'Steps 1-5 Rise', 'Steps 6-8 Quicken', 'Hurdle-1 Attack'],
     focusY: 0.84,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_block_start',
-      variant: 0,
-      rom: 1.02,
-      loopSec: 2.1,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_hurdle_eight_step_block_to_first_barrier' },
   },
   {
     id: 'tf_hurdle_seven_step_power_start_approach',
@@ -4222,13 +3591,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Power Clearance', 'Long Push 1-4', 'Tall Rise 5-6', 'Cut-Step 7 Attack'],
     focusY: 0.84,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_block_start',
-      variant: 1,
-      rom: 1.04,
-      loopSec: 2.1,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_hurdle_seven_step_power_start_approach' },
   },
   {
     id: 'tf_hurdle_lateral_two_contact_rhythm_rebound',
@@ -4260,12 +3623,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Settle Tap', 'Lateral Launch', 'Tuck Clear', 'Soft Forefoot Land'],
     focusY: 0.94,
     cameraRadius: 4.4,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'hurdle_lateral_hops',
-      jumpHeight: 0.78,
-      loopSec: 1.75,
-    },
+    motion: { family: 'spatial_athletic', kind: 'tf_hurdle_lateral_two_contact_rhythm_rebound' },
   },
   {
     id: 'tf_hurdle_single_leg_touchdown_rebound_left',
@@ -4298,13 +3656,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Pre-Cock Ankle', 'Stiff Left Contact', 'Vertical-Fwd Pop', 'Clear Bar'],
     focusY: 0.95,
     cameraRadius: 4.4,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'hurdle_single_leg',
-      jumpHeight: 0.8,
-      singleLeg: true,
-      loopSec: 1.7,
-    },
+    motion: { family: 'spatial_athletic', kind: 'tf_hurdle_single_leg_touchdown_rebound_left' },
   },
   {
     id: 'tf_hurdle_single_leg_touchdown_rebound_right',
@@ -4337,13 +3689,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Pre-Cock Ankle', 'Stiff Right Contact', 'Elastic Pop', 'Clear Bar'],
     focusY: 0.95,
     cameraRadius: 4.4,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'hurdle_single_leg',
-      jumpHeight: 0.8,
-      singleLeg: true,
-      loopSec: 1.7,
-    },
+    motion: { family: 'spatial_athletic', kind: 'tf_hurdle_single_leg_touchdown_rebound_right' },
   },
   {
     id: 'tf_hurdle_400m_curve_inward_lean_rhythm',
@@ -4375,11 +3721,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Curve Approach', 'Inward-Lean Attack', 'Trail Inside Rail', 'Arc Getaway'],
     focusY: 0.95,
     cameraRadius: 4.6,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'cone_curved_sprint',
-      loopSec: 1.85,
-    },
+    motion: { family: 'spatial_athletic', kind: 'tf_hurdle_400m_curve_inward_lean_rhythm' },
   },
   {
     id: 'tf_steeplechase_barrier_sighting_takeoff_pop',
@@ -4411,13 +3753,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Sight 15m Out', 'Subtle Surge', 'Smooth Takeoff', 'Economy Settle'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_long_jump_pop',
-      variant: 0,
-      rom: 0.96,
-      loopSec: 2.0,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_steeplechase_barrier_sighting_takeoff_pop' },
   },
   {
     id: 'tf_lj_penultimate_pop_left_takeoff',
@@ -4457,13 +3793,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Penultimate Lower', 'Active Left Plant', 'Right-Knee Block', 'Soft Absorb'],
     focusY: 0.98,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_long_jump_pop',
-      variant: 0,
-      rom: 1.02,
-      loopSec: 2.0,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_lj_penultimate_pop_left_takeoff' },
   },
   {
     id: 'tf_lj_penultimate_pop_right_takeoff',
@@ -4503,13 +3833,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Penultimate Sink', 'Active Right Plant', 'Left-Knee Block', 'Soft Absorb'],
     focusY: 0.98,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_long_jump_pop',
-      variant: 1,
-      rom: 1.02,
-      loopSec: 2.0,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_lj_penultimate_pop_right_takeoff' },
   },
   {
     id: 'tf_lj_three_stride_short_approach_pop',
@@ -4541,13 +3865,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Stride One', 'Penultimate Roll', 'Board Pop', 'Balanced Land'],
     focusY: 0.98,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_long_jump_pop',
-      variant: 0,
-      rom: 1.05,
-      loopSec: 1.9,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_lj_three_stride_short_approach_pop' },
   },
   {
     id: 'tf_lj_five_stride_rolling_penultimate_pop',
@@ -4585,13 +3903,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Build 1-3', 'Flat Fourth', 'Short Fifth Pop', 'Controlled Stick'],
     focusY: 0.98,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_long_jump_pop',
-      variant: 1,
-      rom: 1.06,
-      loopSec: 1.9,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_lj_five_stride_rolling_penultimate_pop' },
   },
   {
     id: 'tf_lj_gallop_continuous_left_takeoff_bounds',
@@ -4624,13 +3936,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Right Roll', 'Left Pop', 'Tall Flight', 'Roll Reset'],
     focusY: 0.98,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_long_jump_pop',
-      variant: 0,
-      rom: 0.94,
-      loopSec: 1.7,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_lj_gallop_continuous_left_takeoff_bounds' },
   },
   {
     id: 'tf_lj_gallop_continuous_right_takeoff_bounds',
@@ -4663,13 +3969,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Left Roll', 'Right Pop', 'Tall Flight', 'Roll Reset'],
     focusY: 0.98,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_long_jump_pop',
-      variant: 1,
-      rom: 0.94,
-      loopSec: 1.7,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_lj_gallop_continuous_right_takeoff_bounds' },
   },
   {
     id: 'tf_lj_active_flat_foot_board_paw_drill',
@@ -4701,13 +4001,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Sweep Down', 'Full-Sole Pop', 'Hips Over Foot', 'Vertical Launch'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_long_jump_pop',
-      variant: 0,
-      rom: 0.98,
-      loopSec: 1.95,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_lj_active_flat_foot_board_paw_drill' },
   },
   {
     id: 'tf_lj_short_approach_takeoff_onto_plyo_box',
@@ -4739,11 +4033,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Approach Gather', 'Explosive Takeoff', 'Soft Box Stick', 'Step-Down Reset'],
     focusY: 1.04,
     cameraRadius: 4.6,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'plyo_box_jump',
-      loopSec: 2.4,
-    },
+    motion: { family: 'spatial_athletic', kind: 'tf_lj_short_approach_takeoff_onto_plyo_box' },
   },
   {
     id: 'tf_lj_hang_style_thoracic_arch_pop',
@@ -4776,13 +4066,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Board Drive', 'Elongated Hang', 'Abdominal Snap', 'Cushioned Land'],
     focusY: 0.99,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_long_jump_pop',
-      variant: 0,
-      rom: 1.08,
-      loopSec: 2.1,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_lj_hang_style_thoracic_arch_pop' },
   },
   {
     id: 'tf_lj_hitch_kick_single_cycle_air_pop',
@@ -4814,13 +4098,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Takeoff Punch', 'Mid-Air Cycle', 'Leg Gather', 'Soft Landing'],
     focusY: 0.99,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_long_jump_pop',
-      variant: 1,
-      rom: 1.08,
-      loopSec: 2.1,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_lj_hitch_kick_single_cycle_air_pop' },
   },
   {
     id: 'tf_lj_telemark_split_stance_landing_stick',
@@ -4841,7 +4119,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     tags: ['track-and-field', 'long-jump', 'landing-absorption', 'telemark', 'deceleration'],
     spatialMotion: 'linear',
     description:
-      'Takeoff-and-absorption drill launching off one leg and sticking a quiet, balanced telemark split-squat catch on turf to protect knees and build eccentric braking control.',
+      'Takeoff-and-absorption drill launching off one leg and sticking a quiet, balanced telemark split-squat catch on turf to build eccentric braking control and knee alignment.',
     formCues: [
       'Drive tall off the takeoff leg without holding back vertical projection.',
       'Absorb touchdown silently through balls-of-feet into a poised 90/90 split stance.',
@@ -4852,13 +4130,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Single-Leg Pop', 'Air Poise', 'Silent Split Catch', 'Two-Sec Stick'],
     focusY: 0.95,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_long_jump_pop',
-      variant: 0,
-      rom: 0.88,
-      loopSec: 2.2,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_lj_telemark_split_stance_landing_stick' },
   },
   {
     id: 'tf_lj_double_leg_pike_landing_absorption',
@@ -4891,12 +4163,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Horizontal Launch', 'Heel-Pike Reach', 'Arm Sweep Back', 'Deep Hip Absorb'],
     focusY: 0.92,
     cameraRadius: 4.5,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'plyo_broad_jump',
-      jumpHeight: 0.88,
-      loopSec: 2.3,
-    },
+    motion: { family: 'spatial_athletic', kind: 'tf_lj_double_leg_pike_landing_absorption' },
   },
   {
     id: 'tf_lj_takeoff_knee_block_isometric_hold',
@@ -4930,13 +4197,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Plant Tall', 'Triple Extend', 'Block Knee & Arm', 'Hold Peak'],
     focusY: 0.98,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_long_jump_pop',
-      variant: 0,
-      isHold: true,
-      loopSec: 4.2,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_lj_takeoff_knee_block_isometric_hold' },
   },
   {
     id: 'tf_tj_hop_hop_step_left_lead_bound',
@@ -4969,13 +4230,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Left Hop One', 'Cycle Under', 'Left Hop Two', 'Right Step Bound'],
     focusY: 0.98,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_long_jump_pop',
-      variant: 0,
-      rom: 1.0,
-      loopSec: 1.85,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_tj_hop_hop_step_left_lead_bound' },
   },
   {
     id: 'tf_tj_hop_hop_step_right_lead_bound',
@@ -5008,13 +4263,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Right Hop One', 'Wheel Cycle', 'Right Hop Two', 'Left Step Bound'],
     focusY: 0.98,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_long_jump_pop',
-      variant: 1,
-      rom: 1.0,
-      loopSec: 1.85,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_tj_hop_hop_step_right_lead_bound' },
   },
   {
     id: 'tf_tj_standing_hop_step_jump_three_phase',
@@ -5052,11 +4301,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Same-Leg Hop', 'Opposite Step', 'Final Jump', 'Double-Foot Land'],
     focusY: 0.96,
     cameraRadius: 4.5,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'sprint_bounding',
-      loopSec: 1.7,
-    },
+    motion: { family: 'spatial_athletic', kind: 'tf_tj_standing_hop_step_jump_three_phase' },
   },
   {
     id: 'tf_tj_three_stride_rolling_hop_step_jump',
@@ -5095,13 +4340,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['3-Stride Run-Off', 'Skimming Hop', 'Suspended Step', 'Jump Conversion'],
     focusY: 0.98,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_long_jump_pop',
-      variant: 0,
-      rom: 1.06,
-      loopSec: 1.85,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_tj_three_stride_rolling_hop_step_jump' },
   },
   {
     id: 'tf_tj_step_to_jump_final_phase_conversion',
@@ -5133,13 +4372,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Entry Step Bound', 'Active Claw Plant', 'Double-Arm Lift', 'Jump Flight'],
     focusY: 0.98,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_long_jump_pop',
-      variant: 1,
-      rom: 1.04,
-      loopSec: 1.95,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_tj_step_to_jump_final_phase_conversion' },
   },
   {
     id: 'tf_tj_hop_phase_same_leg_cycling_bounds',
@@ -5172,13 +4405,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Liftoff', 'Heel-to-Glute Fold', 'Front Unfold', 'Active Paw'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'hurdle_single_leg',
-      jumpHeight: 0.85,
-      singleLeg: true,
-      loopSec: 1.75,
-    },
+    motion: { family: 'spatial_athletic', kind: 'tf_tj_hop_phase_same_leg_cycling_bounds' },
   },
   {
     id: 'tf_tj_step_step_hop_coordination_combo',
@@ -5210,11 +4437,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Left Step', 'Right Step', 'Right Same-Leg Hop', 'Left Switch'],
     focusY: 0.96,
     cameraRadius: 4.5,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'sprint_bounding',
-      loopSec: 1.65,
-    },
+    motion: { family: 'spatial_athletic', kind: 'tf_tj_step_step_hop_coordination_combo' },
   },
   {
     id: 'tf_tj_double_arm_gather_sweep_bound',
@@ -5246,12 +4469,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Flight Gather', 'Touchdown Load', 'Double-Arm Punch', 'Float'],
     focusY: 0.94,
     cameraRadius: 4.5,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'plyo_broad_jump',
-      jumpHeight: 0.92,
-      loopSec: 2.2,
-    },
+    motion: { family: 'spatial_athletic', kind: 'tf_tj_double_arm_gather_sweep_bound' },
   },
   {
     id: 'tf_tj_low_box_drop_into_hop_step_rebound',
@@ -5288,11 +4506,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     ],
     focusY: 1.0,
     cameraRadius: 4.6,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'plyo_box_jump',
-      loopSec: 2.35,
-    },
+    motion: { family: 'spatial_athletic', kind: 'tf_tj_low_box_drop_into_hop_step_rebound' },
   },
   {
     id: 'tf_tj_equal_ratio_35_30_35_cone_grid_bounds',
@@ -5313,7 +4527,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     tags: ['track-and-field', 'triple-jump', '35-30-35-ratio', 'cone-grid', 'step-phase'],
     spatialMotion: 'linear',
     description:
-      'Target-cone bounding drill spacing three phase zones at balanced 35%–30%–35% intervals to cure collapsed middle-step phases and teach patient step suspension.',
+      'Target-cone bounding drill spacing three phase zones at balanced 35%–30%–35% intervals to fix collapsed middle-step phases and teach patient step suspension.',
     formCues: [
       'Restrain hop one slightly so you arrive upright and fast into the middle 30-percent step zone.',
       'Drive the step-phase knee boldly toward the third cone zone and hold it patient in flight.',
@@ -5324,11 +4538,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['35% Hop Zone', '30% Step Zone', '35% Jump Zone', 'Balanced Stick'],
     focusY: 0.96,
     cameraRadius: 4.5,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'sprint_bounding',
-      loopSec: 1.7,
-    },
+    motion: { family: 'spatial_athletic', kind: 'tf_tj_equal_ratio_35_30_35_cone_grid_bounds' },
   },
   {
     id: 'tf_tj_stiff_ankle_active_paw_pogo_rebounds',
@@ -5360,11 +4570,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Toe Cock', 'Forefoot Strike', 'Achilles Snap', 'Tall Float'],
     focusY: 0.96,
     cameraRadius: 4.3,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'plyo_pogo_hops',
-      loopSec: 1.5,
-    },
+    motion: { family: 'spatial_athletic', kind: 'tf_tj_stiff_ankle_active_paw_pogo_rebounds' },
   },
   {
     id: 'tf_hj_full_circle_centripetal_lean_run',
@@ -5396,11 +4602,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Build Speed', 'Ankle Bank', 'Inside-Edge Push', 'Maintain Arc'],
     focusY: 0.95,
     cameraRadius: 4.6,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'cone_curved_sprint',
-      loopSec: 1.95,
-    },
+    motion: { family: 'spatial_athletic', kind: 'tf_hj_full_circle_centripetal_lean_run' },
   },
   {
     id: 'tf_hj_figure_eight_alternating_curve_lean',
@@ -5432,11 +4634,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Left Bank Loop', 'Upright Tangent', 'Right Bank Loop', 'Accelerate Exit'],
     focusY: 0.95,
     cameraRadius: 4.6,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'cone_curved_sprint',
-      loopSec: 2.1,
-    },
+    motion: { family: 'spatial_athletic', kind: 'tf_hj_figure_eight_alternating_curve_lean' },
   },
   {
     id: 'tf_hj_five_step_j_curve_pop_left_takeoff',
@@ -5469,13 +4667,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Curve Steps 1-3', 'Penultimate Bank', 'Left-Foot Hinge', 'Cross-Body Knee Pop'],
     focusY: 0.99,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_long_jump_pop',
-      variant: 0,
-      rom: 1.06,
-      loopSec: 2.0,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_hj_five_step_j_curve_pop_left_takeoff' },
   },
   {
     id: 'tf_hj_five_step_j_curve_pop_right_takeoff',
@@ -5508,13 +4700,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Curve Steps 1-3', 'Penultimate Bank', 'Right-Foot Hinge', 'Left-Knee Cross Pop'],
     focusY: 0.99,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_long_jump_pop',
-      variant: 1,
-      rom: 1.06,
-      loopSec: 2.0,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_hj_five_step_j_curve_pop_right_takeoff' },
   },
   {
     id: 'tf_hj_three_step_curve_cross_body_knee_drive',
@@ -5546,13 +4732,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Curved Step-In', 'Inward Plant', 'Across-Body Knee', 'Quarter-Turn Land'],
     focusY: 0.98,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_long_jump_pop',
-      variant: 0,
-      rom: 1.04,
-      loopSec: 1.95,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_hj_three_step_curve_cross_body_knee_drive' },
   },
   {
     id: 'tf_hj_curved_approach_scissor_takeoff_pop',
@@ -5584,13 +4764,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Approach Plant', 'Tall Vertical Lift', 'Mid-Air Scissor', 'Upright Land'],
     focusY: 0.98,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_long_jump_pop',
-      variant: 1,
-      rom: 1.02,
-      loopSec: 2.0,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_hj_curved_approach_scissor_takeoff_pop' },
   },
   {
     id: 'tf_hj_curved_arc_elastic_skip_gallop',
@@ -5619,11 +4793,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Straight Entry', 'Transition Bank', 'Accelerating Skip', 'Apex Pop'],
     focusY: 0.95,
     cameraRadius: 4.6,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'cone_curved_sprint',
-      loopSec: 1.9,
-    },
+    motion: { family: 'spatial_athletic', kind: 'tf_hj_curved_arc_elastic_skip_gallop' },
   },
   {
     id: 'tf_hj_double_arm_gather_vertical_block_jump',
@@ -5655,12 +4825,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Rear Arm Gather', 'Rapid Plant', 'Forehead Block', 'Cushioned Land'],
     focusY: 0.98,
     cameraRadius: 4.4,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'plyo_vertical_jump',
-      jumpHeight: 0.92,
-      loopSec: 2.1,
-    },
+    motion: { family: 'spatial_athletic', kind: 'tf_hj_double_arm_gather_vertical_block_jump' },
   },
   {
     id: 'tf_hj_heel_to_toe_rock_plant_conversion',
@@ -5692,13 +4857,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Pre-Braced Plant', 'Fast Rocker Roll', 'Vaulted Liftoff', 'Soft Absorb'],
     focusY: 0.98,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_long_jump_pop',
-      variant: 0,
-      rom: 1.0,
-      loopSec: 1.95,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_hj_heel_to_toe_rock_plant_conversion' },
   },
   {
     id: 'tf_pv_three_stride_dowel_plant_takeoff_pop',
@@ -5730,14 +4889,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Carry Approach', 'Early Overhead Press', 'Under-Hand Takeoff', 'Tall Drive'],
     focusY: 0.98,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_javelin_crossover',
-      variant: 0,
-      equip: 'dowel',
-      rom: 0.95,
-      loopSec: 2.1,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_pv_three_stride_dowel_plant_takeoff_pop' },
   },
 
   // =========================================================================
@@ -5774,13 +4926,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Rear-Leg Coil', 'Hip-First Snap', 'Left-Side Block', '40-Deg Put'],
     focusY: 0.94,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_shot_put_glide',
-      variant: 0,
-      rom: 0.94,
-      loopSec: 2.2,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_shot_power_position_stand_throw' },
   },
   {
     id: 'tf_shot_power_position_med_ball_launch',
@@ -5812,14 +4958,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Jaw-Pocket Coil', 'Rear-Foot Pivot', 'Left-Arm Block', 'High Release'],
     focusY: 0.95,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_shot_put_glide',
-      variant: 0,
-      equip: 'medicine_ball',
-      rom: 0.98,
-      loopSec: 2.2,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_shot_power_position_med_ball_launch' },
   },
   {
     id: 'tf_shot_south_african_half_turn_drill',
@@ -5851,13 +4990,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Forward Entry', 'Center Right Pivot', 'Closed-Back Torque', 'Block & Put'],
     focusY: 0.94,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_shot_put_glide',
-      variant: 0,
-      rom: 1.02,
-      loopSec: 2.1,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_shot_south_african_half_turn_drill' },
   },
   {
     id: 'tf_shot_linear_unseated_a_frame_glide',
@@ -5889,13 +5022,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Back-Facing Crouch', 'Unseat & Glide', 'Under-Hip Pull', 'Explosive Put'],
     focusY: 0.92,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_shot_put_glide',
-      variant: 0,
-      rom: 1.05,
-      loopSec: 2.15,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_shot_linear_unseated_a_frame_glide' },
   },
   {
     id: 'tf_shot_rotational_full_wheel_spin_footwork',
@@ -5928,13 +5055,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Left-Axis Wind', 'Wide Right Sweep', 'Center Pivot', 'Explosive Delivery'],
     focusY: 0.94,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_shot_put_glide',
-      variant: 0,
-      rom: 1.04,
-      loopSec: 2.1,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_shot_rotational_full_wheel_spin_footwork' },
   },
   {
     id: 'tf_shot_hip_to_shoulder_separation_med_ball_put',
@@ -5968,11 +5089,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     cameraRadius: 4.4,
     motion: {
       family: 'track_court_martial',
-      kind: 'track_shot_put_glide',
-      variant: 0,
-      equip: 'medicine_ball',
-      rom: 0.88,
-      loopSec: 2.2,
+      kind: 'tf_shot_hip_to_shoulder_separation_med_ball_put',
     },
   },
   {
@@ -6006,14 +5123,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Long Back-Wind', 'Rear-Hip Fire', 'Grounded Block', '35-Deg Sling'],
     focusY: 0.94,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_shot_put_glide',
-      variant: 0,
-      equip: 'plate',
-      rom: 0.95,
-      loopSec: 2.2,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_discus_power_position_non_reverse_sling' },
   },
   {
     id: 'tf_discus_south_african_sprint_step_turn',
@@ -6045,14 +5155,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Left-Foot Sprint', 'Center Right Pivot', 'Deep Arm Lag', 'High Orbit Sling'],
     focusY: 0.94,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_shot_put_glide',
-      variant: 0,
-      equip: 'plate',
-      rom: 1.02,
-      loopSec: 2.15,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_discus_south_african_sprint_step_turn' },
   },
   {
     id: 'tf_discus_double_support_hip_lead_med_ball_whip',
@@ -6084,11 +5187,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Heel-Toe Stance', 'Rear-Hip Pivot', 'Front-Leg Post', 'Long-Arm Whip'],
     focusY: 0.95,
     cameraRadius: 4.4,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'plyo_med_ball_rotational',
-      loopSec: 2.1,
-    },
+    motion: { family: 'spatial_athletic', kind: 'tf_discus_double_support_hip_lead_med_ball_whip' },
   },
   {
     id: 'tf_discus_dowel_orbit_high_low_high_separation',
@@ -6161,9 +5260,8 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     focusY: 0.95,
     cameraRadius: 4.4,
     motion: {
-      family: 'old_spatial_athletic',
-      kind: 'plyo_med_ball_rotational',
-      loopSec: 2.0,
+      family: 'spatial_athletic',
+      kind: 'tf_discus_straight_arm_rotational_med_ball_sling',
     },
   },
   {
@@ -6197,14 +5295,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Long Rear Draw', 'Front-Leg Block', 'Reverse-C Bow', 'High-Elbow Whip'],
     focusY: 0.96,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_javelin_crossover',
-      variant: 0,
-      equip: 'dowel',
-      rom: 0.92,
-      loopSec: 2.2,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_javelin_standing_power_position_bow_whip' },
   },
   {
     id: 'tf_javelin_one_step_front_block_plant_whip',
@@ -6237,14 +5328,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Side-On Set', 'Hard Heel Plant', 'Left-Side Block', 'Over-Top Snap'],
     focusY: 0.96,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_javelin_crossover',
-      variant: 0,
-      equip: 'dowel',
-      rom: 0.96,
-      loopSec: 2.15,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_javelin_one_step_front_block_plant_whip' },
   },
   {
     id: 'tf_javelin_three_stride_impulse_crossover',
@@ -6277,14 +5361,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Left Push', 'Low Impulse Cross', 'Rapid Block Plant', 'Bow & Whip'],
     focusY: 0.96,
     cameraRadius: 4.5,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_javelin_crossover',
-      variant: 0,
-      equip: 'dowel',
-      rom: 1.0,
-      loopSec: 2.1,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_javelin_three_stride_impulse_crossover' },
   },
   {
     id: 'tf_javelin_five_stride_rhythm_runway_delivery',
@@ -6318,11 +5395,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     cameraRadius: 4.5,
     motion: {
       family: 'track_court_martial',
-      kind: 'track_javelin_crossover',
-      variant: 0,
-      equip: 'dowel',
-      rom: 1.04,
-      loopSec: 2.1,
+      kind: 'tf_javelin_five_stride_rhythm_runway_delivery',
     },
   },
   {
@@ -6396,14 +5469,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Passive Draw', 'Hip-Chest Open', 'High-Elbow Lead', 'Smooth Decel'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_javelin_crossover',
-      variant: 0,
-      equip: 'dumbbell_single',
-      rom: 0.94,
-      loopSec: 2.15,
-    },
+    motion: { family: 'track_court_martial', kind: 'tf_javelin_delayed_shoulder_light_db_pull' },
   },
   {
     id: 'tf_hammer_standing_two_count_entry_winds',
@@ -6436,12 +5502,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Long Front Sweep', 'Right Low Point', 'High Left Window', 'Second Wind'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'sport_golf_baseball_swing',
-      equip: 'dowel',
-      loopSec: 2.0,
-    },
+    motion: { family: 'spatial_athletic', kind: 'tf_hammer_standing_two_count_entry_winds' },
   },
   {
     id: 'tf_hammer_heel_toe_three_turn_dryland_footwork',
@@ -6686,14 +5747,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Wide Trig Stance', 'Deep Rear Coil', 'Hip-Chest Heave', '40-Deg Stone Put'],
     focusY: 0.94,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_shot_put_glide',
-      variant: 0,
-      equip: 'medicine_ball',
-      rom: 0.95,
-      loopSec: 2.25,
-    },
+    motion: { family: 'track_court_martial', kind: 'highland_braemar_standing_stone_power_put' },
   },
 
   // =========================================================================
@@ -6729,13 +5783,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Under-Hip Contact', 'Elastic Roll', 'Quick Heel Lift', 'Compact Swing'],
     focusY: 0.94,
     cameraRadius: 4.3,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'track_mach_a_skip',
-      variant: 0,
-      rom: 0.72,
-      loopSec: 1.35,
-    },
+    motion: { family: 'track_court_martial', kind: 'dist_run_180_spm_metronome_midfoot_stride' },
   },
   {
     id: 'dist_run_180_spm_treadmill_cadence_lock',
@@ -6767,11 +5815,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Quiet Midfoot', 'Belt Pull-Through', 'Low Heel Recovery', 'Steady Float'],
     focusY: 1.1,
     cameraRadius: 4.6,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'erg_treadmill',
-      loopSec: 1.35,
-    },
+    motion: { family: 'spatial_athletic', kind: 'dist_run_180_spm_treadmill_cadence_lock' },
   },
   {
     id: 'dist_run_190_spm_bell_lap_kick_turnover',
@@ -6803,11 +5847,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Gear Shift', 'Rapid Elbow Drive', 'Forefoot Pop', 'Tall Kick'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'sprint_high_knees',
-      loopSec: 1.2,
-    },
+    motion: { family: 'spatial_athletic', kind: 'dist_run_190_spm_bell_lap_kick_turnover' },
   },
   {
     id: 'dist_run_100m_progressive_buildup_stride',
@@ -6839,11 +5879,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['30m Smooth Ramp', '40m Mile-Pace Lock', 'Tall Relaxation', '30m Coast-Down'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'sprint_high_knees',
-      loopSec: 1.3,
-    },
+    motion: { family: 'spatial_athletic', kind: 'dist_run_100m_progressive_buildup_stride' },
   },
   {
     id: 'dist_run_uphill_ten_sec_alactic_forefoot_sprint',
@@ -6881,11 +5917,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Lean Into Grade', 'Forefoot Push', 'High Knee Drive', 'Arm-Hip Surge'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'sprint_high_knees',
-      loopSec: 1.18,
-    },
+    motion: { family: 'spatial_athletic', kind: 'dist_run_uphill_ten_sec_alactic_forefoot_sprint' },
   },
   {
     id: 'dist_run_uphill_lydiard_knee_lift_bounding',
@@ -6917,11 +5949,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Forefoot Load', 'Full Ankle Push', 'High Knee Float', 'Soft Slope Catch'],
     focusY: 0.96,
     cameraRadius: 4.5,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'sprint_bounding',
-      loopSec: 1.6,
-    },
+    motion: { family: 'spatial_athletic', kind: 'dist_run_uphill_lydiard_knee_lift_bounding' },
   },
   {
     id: 'dist_run_uphill_8pct_threshold_forefoot_repeat',
@@ -6953,11 +5981,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Shorten Stride', 'Forefoot Plant', 'Glute Push', 'Open-Chest Climb'],
     focusY: 1.1,
     cameraRadius: 4.6,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'erg_treadmill',
-      loopSec: 1.45,
-    },
+    motion: { family: 'spatial_athletic', kind: 'dist_run_uphill_8pct_threshold_forefoot_repeat' },
   },
   {
     id: 'dist_run_steep_trail_power_hike_cadence',
@@ -7029,11 +6053,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Hard Surge', 'Gear Down Smoothly', 'Honest Float', 'Re-Ignite Surge'],
     focusY: 1.1,
     cameraRadius: 4.6,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'erg_treadmill',
-      loopSec: 1.38,
-    },
+    motion: { family: 'spatial_athletic', kind: 'dist_run_mona_fartlek_90_60_30_15_protocol' },
   },
   {
     id: 'dist_run_billat_30_30_vvo2max_turf_repeats',
@@ -7065,11 +6085,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['30s 100% vVO2max', 'Cone Check', '30s 50% Float', 'Next Repeat'],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'sprint_high_knees',
-      loopSec: 1.25,
-    },
+    motion: { family: 'spatial_athletic', kind: 'dist_run_billat_30_30_vvo2max_turf_repeats' },
   },
   {
     id: 'acft_spt_10lb_backward_overhead_power_throw',
@@ -7182,10 +6198,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     cameraRadius: 4.4,
     motion: {
       family: 'track_court_martial',
-      kind: 'track_block_start',
-      variant: 1,
-      rom: 1.0,
-      loopSec: 2.05,
+      kind: 'acft_sdc_stage1_25m_line_touch_shuttle_sprint',
     },
   },
   {
@@ -7259,12 +6272,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     phaseLabels: ['Athletic Crouch', 'Push-Slide Right', 'Hand-Foot Line Touch', 'Push-Slide Left'],
     focusY: 0.92,
     cameraRadius: 4.5,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'cone_defensive_slide',
-      span: 0.85,
-      loopSec: 2.2,
-    },
+    motion: { family: 'spatial_athletic', kind: 'acft_sdc_stage3_25m_lateral_lane_shuttle' },
   },
   {
     id: 'acft_sdc_stage4_dual_40lb_kb_shuttle_carry',
@@ -7333,11 +6341,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     ],
     focusY: 0.96,
     cameraRadius: 4.4,
-    motion: {
-      family: 'old_spatial_athletic',
-      kind: 'sprint_high_knees',
-      loopSec: 1.22,
-    },
+    motion: { family: 'spatial_athletic', kind: 'acft_sdc_stage5_closing_50m_lactate_sprint' },
   },
   {
     id: 'acft_hrp_two_minute_metronome_pacing_interval',

@@ -6262,12 +6262,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Deep-Crouch Right Step',
       'Ceiling-Locked Glide',
     ],
-    motion: {
-      family: 'old_spatial_athletic',
-      archetype: 'plyo_rhythmic',
-      kind: 'sled_reverse_drag_turf',
-      span: 1,
-    },
+    motion: { family: 'spatial_athletic', kind: 'tactical_low_hip_deep_knee_backward_sled_drag' },
   },
   {
     id: 'tactical_lateral_crossover_rescue_sled_drag',
@@ -6303,12 +6298,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Trail-Leg Cross Drive',
       'Lateral Glide',
     ],
-    motion: {
-      family: 'old_spatial_athletic',
-      archetype: 'plyo_rhythmic',
-      kind: 'sled_lateral_drag_turf',
-      span: 1,
-    },
+    motion: { family: 'spatial_athletic', kind: 'tactical_lateral_crossover_rescue_sled_drag' },
   },
   {
     id: 'tactical_heavy_breach_low_prowler_leg_drive',
@@ -6345,12 +6335,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
       'Right Knee Chamber',
       'Grinding Forward March',
     ],
-    motion: {
-      family: 'old_spatial_athletic',
-      archetype: 'plyo_rhythmic',
-      kind: 'sled_push_turf',
-      span: 0.95,
-    },
+    motion: { family: 'spatial_athletic', kind: 'tactical_heavy_breach_low_prowler_leg_drive' },
   },
   {
     id: 'tactical_casualty_drag_anchor_isometric_quad_hold',

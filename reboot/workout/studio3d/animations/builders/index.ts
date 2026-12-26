@@ -22,6 +22,8 @@ import {
 } from '@/reboot/workout/studio3d/animations/builders/coreCarryMotion';
 import {
   createSpatialAthleticEvaluator,
+  isSpatialAthleticHold,
+  spatialAthleticLoopSeconds,
   type SpatialAthleticSpec,
 } from '@/reboot/workout/studio3d/animations/builders/spatialAthleticMotion';
 import {
@@ -70,7 +72,7 @@ export function defaultArchetypeFor(spec: MotionBuilderSpec): TempoArchetype {
   if ('isHold' in spec && spec.isHold) return 'isometric_breathe';
   switch (spec.family) {
     case 'spatial_athletic':
-      return 'plyo_rhythmic';
+      return isSpatialAthleticHold(spec.kind) ? 'isometric_breathe' : 'plyo_rhythmic';
     case 'mobility_balance':
       return 'mobility_flow';
     case 'core_carry':
@@ -87,6 +89,8 @@ export function defaultArchetypeFor(spec: MotionBuilderSpec): TempoArchetype {
 export function defaultLoopSecondsFor(spec: MotionBuilderSpec): number | undefined {
   if (spec.loopSec !== undefined) return spec.loopSec;
   if (spec.family === 'spatial_athletic') {
+    const trackSec = spatialAthleticLoopSeconds(spec.kind);
+    if (trackSec !== undefined) return trackSec;
     if (spec.kind.startsWith('cone_')) return 4.6;
     if (spec.kind.startsWith('ladder_')) return 1.8;
     if (spec.kind.startsWith('dot_')) return 3.2;

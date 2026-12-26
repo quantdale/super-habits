@@ -345,7 +345,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     phaseLabels: ['Step Behind', 'Plant Lead Leg', 'Hip-to-Palm Punch', 'Stick Follow-Through'],
     focusY: 0.96,
     cameraRadius: 3.3,
-    motion: { family: 'old_spatial_athletic', kind: 'plyo_med_ball_rotational', span: 1.2 },
+    motion: { family: 'spatial_athletic', kind: 'mb_rot_crossover_step_behind_shotput' },
   },
   {
     id: 'mb_rot_perp_back_foot_pivot_shotput',
@@ -467,7 +467,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     phaseLabels: ['Tall Start', 'Drop-Step Coil', 'Reverse & Punch', 'Step Together'],
     focusY: 0.96,
     cameraRadius: 3.2,
-    motion: { family: 'old_spatial_athletic', kind: 'plyo_med_ball_chest_pass' },
+    motion: { family: 'spatial_athletic', kind: 'mb_rot_drop_step_coil_shotput_throw' },
   },
   {
     id: 'mb_rot_crow_hop_plant_rotational_scoop',
@@ -537,7 +537,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     phaseLabels: ['Catch High', 'Elastic Yield', 'Snap Punch', 'Ready Hands'],
     focusY: 0.96,
     cameraRadius: 3.2,
-    motion: { family: 'old_spatial_athletic', kind: 'plyo_med_ball_chest_pass' },
+    motion: { family: 'spatial_athletic', kind: 'mb_rot_reactive_rebound_shotput_punch' },
   },
   {
     id: 'mb_rot_reverse_pivot_away_wall_throw',
@@ -1326,7 +1326,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     phaseLabels: ['Step Back & Reach', 'Plant Rear Toes', 'Diagonal Chop Slam', 'Drive Tall'],
     focusY: 0.94,
     cameraRadius: 3.3,
-    motion: { family: 'old_spatial_athletic', kind: 'plyo_med_ball_slam' },
+    motion: { family: 'spatial_athletic', kind: 'slamball_core_step_back_lunge_chop_slam' },
   },
   {
     id: 'slamball_core_dead_ball_side_pocket_slam',
@@ -1360,7 +1360,7 @@ export const CORE_MEDBALL_STRONGMAN_EXPANDED3_SPECS = [
     phaseLabels: ['Hinge & Grip', 'Whip Overhead', 'Side-Pocket Spike', 'Flat-Back Scoop'],
     focusY: 0.94,
     cameraRadius: 3.2,
-    motion: { family: 'old_spatial_athletic', kind: 'plyo_med_ball_slam' },
+    motion: { family: 'spatial_athletic', kind: 'slamball_core_dead_ball_side_pocket_slam' },
   },
   {
     id: 'slamball_core_seated_straddle_side_slam',

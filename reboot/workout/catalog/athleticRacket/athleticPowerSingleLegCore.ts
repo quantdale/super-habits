@@ -394,10 +394,8 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     focusY: 0.88,
     cameraRadius: 4.2,
     motion: {
-      family: 'old_spatial_athletic',
-      kind: 'plyo_split_jump',
-      equip: 'none',
-      jumpHeight: 0.7,
+      family: 'spatial_athletic',
+      kind: 'ath_racket_dec_reactive_split_stance_drop_switch',
     },
   },
 
@@ -755,8 +753,8 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     focusY: 0.88,
     cameraRadius: 4.3,
     motion: {
-      family: 'old_spatial_athletic',
-      kind: 'hurdle_single_leg',
+      family: 'spatial_athletic',
+      kind: 'ath_racket_dec_mini_hurdle_single_leg_lateral_stick',
     },
   },
 
@@ -1110,12 +1108,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     phaseLabels: ['Forward Burst', 'Widen & Drop', 'Rapid Chop Brake', 'Balanced Reset'],
     focusY: 0.88,
     cameraRadius: 4.4,
-    motion: {
-      family: 'track_court_martial',
-      kind: 'court_closeout_chop',
-      variant: 0,
-      equip: 'none',
-    },
+    motion: { family: 'track_court_martial', kind: 'ath_racket_dec_net_closeout_stutter_brake' },
   },
 
   // ===========================================================================
@@ -1537,9 +1530,8 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     focusY: 0.94,
     cameraRadius: 4.1,
     motion: {
-      family: 'old_spatial_athletic',
-      kind: 'plyo_med_ball_rotational',
-      equip: 'medicine_ball',
+      family: 'spatial_athletic',
+      kind: 'ath_racket_rot_medball_kinetic_chain_pivot_throw',
     },
   },
 

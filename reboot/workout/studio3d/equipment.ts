@@ -177,6 +177,12 @@ import {
   type SuspensionFootStrapsProp,
   type YogaStrapProp,
 } from '@/reboot/workout/studio3d/equipmentYogaProps';
+import {
+  buildSlideBoard,
+  buildStartingBlocks,
+  type SlideBoardProp,
+  type StartingBlocksProp,
+} from '@/reboot/workout/studio3d/equipmentTrackProps';
 
 /** Where the hips rest on `inclineBench`; its low and high settings turn about this point. */
 export const INCLINE_HIP = { y: 0.472, z: 0.145 } as const;
@@ -270,6 +276,8 @@ export type LazyStations = {
   yogaStrap: YogaStrapProp;
   miniOverball: MiniOverballProp;
   suspensionFootStraps: SuspensionFootStrapsProp;
+  slideBoard: SlideBoardProp;
+  startingBlocks: StartingBlocksProp;
 };
 
 export type LazyStationKey = keyof LazyStations;
@@ -425,6 +433,8 @@ const ALL_LAZY_KEYS: readonly LazyStationKey[] = [
   'yogaStrap',
   'miniOverball',
   'suspensionFootStraps',
+  'slideBoard',
+  'startingBlocks',
 ];
 
 function createLazyStation<K extends LazyStationKey>(
@@ -593,6 +603,10 @@ function createLazyStation<K extends LazyStationKey>(
       return buildMiniOverball(m) as LazyStations[K];
     case 'suspensionFootStraps':
       return buildSuspensionFootStraps(m) as LazyStations[K];
+    case 'slideBoard':
+      return buildSlideBoard(m) as LazyStations[K];
+    case 'startingBlocks':
+      return buildStartingBlocks(m) as LazyStations[K];
   }
 }
 
