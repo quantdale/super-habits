@@ -238,6 +238,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
       kind: 'yoga_dolphin',
       useYogaBlock: true,
       rom: 0.85,
+      subStyle: 'puppy_float',
     },
   },
   {
@@ -1736,6 +1737,8 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
       family: 'pilates_suspension',
       kind: 'ball_stir_the_pot',
       rom: 0.85,
+      prop: 'wall',
+      subStyle: 'wall_ball_alphabet',
     },
   },
   {

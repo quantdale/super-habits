@@ -2182,7 +2182,7 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
     spatialMotion: 'stationary',
     tags: ['qigong', 'ba duan jin', 'eight brocades', 'triple burner', 'overhead'],
     description:
-      'First piece of the Eight Brocades gathering interlaced palms from the lower dantian past the heart to press skyward overhead with a gentle heel float that lengthens the entire anterior meridian chain.',
+      'First piece of the Eight Brocades gathering interlaced palms from the lower abdomen past the chest to press skyward overhead with a gentle heel float that lengthens the entire front torso and shoulders.',
     formCues: [
       'Scoop both hands upward from below the navel and turn palms skyward as they pass forehead height.',
       'Press heels of both palms toward the ceiling while floating gently onto the balls of the feet.',
@@ -2218,7 +2218,7 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
     spatialMotion: 'stationary',
     tags: ['qigong', 'ba duan jin', 'eight brocades', 'horse stance', 'lung meridian'],
     description:
-      'Second piece of the Eight Brocades crossing wrists ahead of the sternum before sinking into a horse stance while drawing an imaginary bow left and right to open the lung-heart meridian across the chest.',
+      'Second piece of the Eight Brocades crossing wrists ahead of the sternum before sinking into a horse stance while drawing an imaginary bow left and right to open the chest, shoulders, and upper back.',
     formCues: [
       'Sink vertically into a wide horse stance with knees pressed gently out over the toes.',
       'Extend the bow-hand index finger and thumb in an L-shape while drawing the string elbow back at shoulder height.',
@@ -2272,7 +2272,13 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
       'Press Heaven & Earth',
       'Float Back to Dantian',
     ],
-    motion: { family: 'barre_taichi', kind: 'taichi_white_crane', variant: 1, rom: 0.96 },
+    motion: {
+      family: 'barre_taichi',
+      kind: 'taichi_white_crane',
+      variant: 1,
+      rom: 0.96,
+      subStyle: 'separate_heaven_earth',
+    },
   },
   {
     id: 'qigong_bdj_3_alternating_spleen_stretch',
@@ -2531,7 +2537,7 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
     spatialMotion: 'stationary',
     tags: ['qigong', 'wu qin xi', 'five animals', 'tiger', 'tendon'],
     description:
-      'Opening Tiger movement of Hua Tuo’s Five Animal Frolics curling hooked tiger claws into gentle fists and unfurling them skyward to stretch the sinews and liver meridian.',
+      'Opening Tiger movement of Hua Tuo’s Five Animal Frolics curling hooked tiger claws into gentle fists and unfurling them skyward to stretch the wrists, forearms, and full overhead line.',
     formCues: [
       'Spread and curl the first two finger joints into lively tiger paws rather than stiff fists.',
       'Press both tiger paws smoothly overhead while elongating from heels through ribs to wrists.',
@@ -2902,7 +2908,7 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
     spatialMotion: 'stationary',
     tags: ['qigong', 'yi jin jing', 'shaolin', 'wei tuo', 'centering'],
     description:
-      'Opening posture of the Shaolin Yi Jin Jing uniting palms softly before the heart center with rounded elbows and suspended crown to center the mind and regulate lung-meridian flow.',
+      'Opening posture of the Shaolin Yi Jin Jing uniting palms softly before the heart center with rounded elbows and suspended crown to settle posture and steady breathing.',
     formCues: [
       'Bring palms softly together a fist-width ahead of the sternum with forearms level and armpits hollow.',
       'Drop the shoulder blades down the back while keeping the neck long and chin lightly tucked.',
@@ -2924,6 +2930,7 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
       variant: 0,
       rom: 0.75,
       isHold: true,
+      subStyle: 'prayer_frame',
     },
   },
   {
@@ -3751,7 +3758,7 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
     spatialMotion: 'lateral',
     tags: ['qigong', 'shibashi', 'cloud hands', 'eye calming', 'waist'],
     description:
-      'Tenth Shibashi wave gliding weight smoothly left and right in a fixed wide stance while two cloud-soft palms orbit in front of face and dantian to harmonize heart, eyes, and digestion.',
+      'Tenth Shibashi wave gliding weight smoothly left and right in a fixed wide stance while two cloud-soft palms orbit in front of face and torso to coordinate gentle waist rotation, soft gaze tracking, and relaxed breathing.',
     formCues: [
       'Glide your pelvis horizontally between rooted feet before reversing waist direction at each edge.',
       'Keep the top palm moving across throat-to-nose height with relaxed wrist and fingers.',
@@ -4084,7 +4091,7 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
     spatialMotion: 'stationary',
     tags: ['qigong', 'liu zi jue', 'six healing sounds', 'vagus nerve', 'breathwork'],
     description:
-      'Classical Health Qigong Liu Zi Jue flow pairing sweeping dantian-to-sky arm gestures with long whispered organ-clearing exhales (Xu, He, Hu, Si, Chui, Xi) to stimulate vagal tone.',
+      'Classical Health Qigong Liu Zi Jue flow pairing sweeping abdomen-to-sky arm gestures with long whispered traditional six-sound exhales (Xu, He, Hu, Si, Chui, Xi) to pace slow ribcage relaxation.',
     formCues: [
       'Inhale quietly through the nose as hands gather from the lower abdomen up through the chest.',
       'Exhale slowly with soft, unforced lip shaping while guiding palms smoothly open and downward.',
@@ -4097,7 +4104,7 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
     phaseLabels: [
       'Gather From Dantian',
       'Expand Ribcage Inhale',
-      'Whispered Organ Exhale',
+      'Whispered Slow Exhale',
       'Settle Calm Center',
     ],
     motion: { family: 'barre_taichi', kind: 'qigong_hold_heavens', variant: 0, rom: 0.82 },
@@ -5381,6 +5388,7 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
       kind: 'yoga_seated_asana',
       useYogaBlock: true,
       rom: 0.75,
+      prop: 'block_seat',
     },
   },
 
@@ -5685,7 +5693,7 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
       'one hand barre thoracic cambre',
     ],
     bodyPart: 'mobility',
-    equipment: 'bodyweight',
+    equipment: 'dowel',
     trainingStyle: 'Mobility',
     movementPattern: 'Dynamic Stretch',
     primaryMuscles: ['chest', 'back', 'shoulders'],
@@ -5865,7 +5873,12 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
       'Sustain Hollowed C-Curve',
       'Inhale Radiant Release',
     ],
-    motion: { family: 'yoga_pilates', kind: 'yoga_seated_asana', rom: 0.95 },
+    motion: {
+      family: 'yoga_pilates',
+      kind: 'yoga_seated_asana',
+      rom: 0.95,
+      subStyle: 'graham_curl',
+    },
   },
   {
     id: 'dance_graham_seated_spiral_turn',
@@ -6011,7 +6024,7 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
       'Lengthen Crown to Tail',
       'Rise as One Flat Unit',
     ],
-    motion: { family: 'yoga_pilates', kind: 'yoga_wide_fold', rom: 0.74 },
+    motion: { family: 'yoga_pilates', kind: 'yoga_wide_fold', rom: 0.74, subStyle: 'flat_back_t' },
   },
   {
     id: 'dance_limon_breath_swing_torso_recovery',

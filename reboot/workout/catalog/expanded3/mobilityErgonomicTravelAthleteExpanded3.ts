@@ -1589,14 +1589,14 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     tags: ['bedtime', 'pre-sleep', 'parasympathetic', 'vagal', 'forward fold', 'wind-down'],
     spatialMotion: 'stationary',
     description:
-      'Restorative evening seated forward fold with soft knees and extended nasal exhales stimulating baroreceptor-vagal down-regulation for sleep readiness.',
+      'Restorative evening seated forward fold with soft knees and unhurried nasal exhales to unwind tension before rest.',
     formCues: [
       'Keep a generous bend in both knees so your belly can rest comfortably on your thighs.',
       'Let the head, neck, and forearms drape passively without pulling hard on your feet.',
       'Yield a millimeter deeper only when an unforced 6-to-8-second exhale invites it.',
     ],
     breathingCue:
-      'Inhale quietly 4 seconds; exhale 7 to 8 seconds through the nose to deepen vagal tone.',
+      'Inhale quietly 4 seconds; exhale 7 to 8 seconds through the nose to settle into a calm, unhurried rhythm.',
     commonMistake:
       'Locking knees straight and yanking aggressively into end-range hamstring strain before bed.',
     phaseLabels: [

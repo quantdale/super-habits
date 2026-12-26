@@ -61,7 +61,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Zip Legs', 'Extend 45°', 'Inhale Five', 'Exhale Five'],
     focusY: 0.36,
     cameraRadius: 3.2,
-    motion: { family: 'yoga_pilates', kind: 'pilates_hundred', rom: 1.05 },
+    motion: { family: 'yoga_pilates', kind: 'pilates_hundred', rom: 1.05, subStyle: 'hundred_45' },
   },
   {
     id: 'pilates_hundred_yoga_block',
@@ -91,7 +91,12 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Squeeze Block', 'Rib Curl', 'Pump Inhale', 'Pump Exhale'],
     focusY: 0.36,
     cameraRadius: 3.1,
-    motion: { family: 'yoga_pilates', kind: 'pilates_hundred', useYogaBlock: true },
+    motion: {
+      family: 'yoga_pilates',
+      kind: 'pilates_hundred',
+      useYogaBlock: true,
+      prop: 'block_thighs',
+    },
   },
   {
     id: 'pilates_classical_roll_up',
@@ -150,7 +155,12 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Sit Tall', 'Tuck Pelvis', 'Hold C-Curve', 'Scoop Forward'],
     focusY: 0.48,
     cameraRadius: 3.1,
-    motion: { family: 'yoga_pilates', kind: 'pilates_roll_up', rom: 0.65 },
+    motion: {
+      family: 'yoga_pilates',
+      kind: 'pilates_roll_up',
+      rom: 0.65,
+      subStyle: 'half_roll_back',
+    },
   },
   {
     id: 'pilates_half_roll_back_oblique',
@@ -179,7 +189,12 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['C-Curve Set', 'Rotate Open', 'Pause Twist', 'Center Return'],
     focusY: 0.48,
     cameraRadius: 3.1,
-    motion: { family: 'yoga_pilates', kind: 'pilates_roll_up', rom: 0.7 },
+    motion: {
+      family: 'yoga_pilates',
+      kind: 'pilates_roll_up',
+      rom: 0.7,
+      subStyle: 'oblique_roll_back',
+    },
   },
   {
     id: 'pilates_roll_up_dowel',
@@ -269,7 +284,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Peel Up', 'Round Forward', 'Tall Hinge', 'Segmental Lower'],
     focusY: 0.46,
     cameraRadius: 3.2,
-    motion: { family: 'yoga_pilates', kind: 'pilates_roll_up', rom: 1.05 },
+    motion: { family: 'yoga_pilates', kind: 'pilates_roll_up', rom: 1.05, subStyle: 'neck_pull' },
   },
   {
     id: 'pilates_roll_over_classical',
@@ -298,7 +313,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Lift Vertical', 'Curl Overhead', 'Flex & Open', 'Roll Down'],
     focusY: 0.56,
     cameraRadius: 3.2,
-    motion: { family: 'yoga_pilates', kind: 'yoga_plow_shoulderstand' },
+    motion: { family: 'yoga_pilates', kind: 'yoga_plow_shoulderstand', subStyle: 'roll_over' },
   },
   {
     id: 'pilates_roll_over_straddle',
@@ -327,7 +342,12 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Open Straddle', 'Roll Overhead', 'Zip Heels', 'Slow Unroll'],
     focusY: 0.58,
     cameraRadius: 3.2,
-    motion: { family: 'yoga_pilates', kind: 'yoga_plow_shoulderstand', variant: 1 },
+    motion: {
+      family: 'yoga_pilates',
+      kind: 'yoga_plow_shoulderstand',
+      variant: 1,
+      subStyle: 'roll_over_straddle',
+    },
   },
   {
     id: 'pilates_single_leg_stretch',
@@ -419,7 +439,12 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Tight Tuck', 'Reach Long', 'Hold Extension', 'Circle & Hug'],
     focusY: 0.38,
     cameraRadius: 3.2,
-    motion: { family: 'yoga_pilates', kind: 'pilates_leg_stretch', rom: 1.05 },
+    motion: {
+      family: 'yoga_pilates',
+      kind: 'pilates_leg_stretch',
+      rom: 1.05,
+      subStyle: 'double_leg_stretch',
+    },
   },
   {
     id: 'pilates_double_leg_stretch_block',
@@ -453,7 +478,13 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Grip Block', 'Extend Out', 'Hold Midline', 'Draw In'],
     focusY: 0.38,
     cameraRadius: 3.2,
-    motion: { family: 'yoga_pilates', kind: 'pilates_leg_stretch', useYogaBlock: true },
+    motion: {
+      family: 'yoga_pilates',
+      kind: 'pilates_leg_stretch',
+      useYogaBlock: true,
+      subStyle: 'double_leg_stretch',
+      prop: 'block_palms',
+    },
   },
   {
     id: 'pilates_single_straight_leg_scissors',
@@ -483,7 +514,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Lift High', 'Pulse Twice', 'Scissor Switch', 'Anchor Hips'],
     focusY: 0.42,
     cameraRadius: 3.2,
-    motion: { family: 'yoga_pilates', kind: 'pilates_leg_stretch', rom: 1.1 },
+    motion: { family: 'yoga_pilates', kind: 'pilates_leg_stretch', rom: 1.1, subStyle: 'scissors' },
   },
   {
     id: 'pilates_double_straight_leg_lower_lift',
@@ -513,7 +544,12 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Start Vertical', 'Lower Slow', 'Hover Control', 'Lift Up'],
     focusY: 0.42,
     cameraRadius: 3.2,
-    motion: { family: 'yoga_pilates', kind: 'pilates_leg_stretch', rom: 0.95 },
+    motion: {
+      family: 'yoga_pilates',
+      kind: 'pilates_leg_stretch',
+      rom: 0.95,
+      subStyle: 'double_lower_lift',
+    },
   },
   {
     id: 'pilates_crisscross_classical',
@@ -573,7 +609,12 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Scissor Legs', 'Twist High', 'Peak Squeeze', 'Switch Clean'],
     focusY: 0.4,
     cameraRadius: 3.2,
-    motion: { family: 'yoga_pilates', kind: 'pilates_crisscross', rom: 1.1 },
+    motion: {
+      family: 'yoga_pilates',
+      kind: 'pilates_crisscross',
+      rom: 1.1,
+      subStyle: 'straight_crisscross',
+    },
   },
   {
     id: 'pilates_teaser_one',
@@ -632,7 +673,12 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Hold Teaser', 'Lower Legs', 'Pause Hover', 'Scoop Lift'],
     focusY: 0.48,
     cameraRadius: 3.2,
-    motion: { family: 'yoga_pilates', kind: 'pilates_teaser', rom: 0.9 },
+    motion: {
+      family: 'yoga_pilates',
+      kind: 'pilates_teaser',
+      rom: 0.9,
+      subStyle: 'teaser_leg_lower',
+    },
   },
   {
     id: 'pilates_teaser_three',
@@ -722,7 +768,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Zip Vertical', 'Sweep Side', 'Circle Low', 'Pull Center'],
     focusY: 0.44,
     cameraRadius: 3.2,
-    motion: { family: 'yoga_pilates', kind: 'pilates_leg_circles' },
+    motion: { family: 'yoga_pilates', kind: 'pilates_leg_circles', subStyle: 'corkscrew' },
   },
   {
     id: 'pilates_corkscrew_advanced',
@@ -782,7 +828,12 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Roll Over', 'Shoot Vertical', 'Hold Line', 'Peel Down'],
     focusY: 0.62,
     cameraRadius: 3.3,
-    motion: { family: 'yoga_pilates', kind: 'yoga_plow_shoulderstand', variant: 1 },
+    motion: {
+      family: 'yoga_pilates',
+      kind: 'yoga_plow_shoulderstand',
+      variant: 1,
+      subStyle: 'jackknife',
+    },
   },
   {
     id: 'pilates_hip_twist_full',
@@ -812,7 +863,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Open Chest', 'Sweep Right', 'Circle Low', 'Return Peak'],
     focusY: 0.48,
     cameraRadius: 3.2,
-    motion: { family: 'yoga_pilates', kind: 'pilates_teaser', rom: 1.05 },
+    motion: { family: 'yoga_pilates', kind: 'pilates_teaser', rom: 1.05, subStyle: 'hip_twist' },
   },
   {
     id: 'pilates_leg_pull_front',
@@ -875,7 +926,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Reverse Lift', 'Kick Leg Up', 'Hold Hips', 'Lower Clean'],
     focusY: 0.44,
     cameraRadius: 3.2,
-    motion: { family: 'yoga_pilates', kind: 'pilates_bridge_march' },
+    motion: { family: 'yoga_pilates', kind: 'pilates_bridge_march', subStyle: 'leg_pull_back' },
   },
   {
     id: 'pilates_side_bend_classical',
@@ -935,7 +986,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['V-Balance', 'Scoop Back', 'Mid-Back Stop', 'Stick Top'],
     focusY: 0.48,
     cameraRadius: 3.2,
-    motion: { family: 'yoga_pilates', kind: 'pilates_rolling_ball' },
+    motion: { family: 'yoga_pilates', kind: 'pilates_rolling_ball', subStyle: 'open_leg_rocker' },
   },
   {
     id: 'pilates_boomerang_classical',
@@ -964,7 +1015,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Roll Back', 'Switch Ankles', 'Teaser Hold', 'Fold Forward'],
     focusY: 0.48,
     cameraRadius: 3.3,
-    motion: { family: 'yoga_pilates', kind: 'pilates_teaser', rom: 1.1 },
+    motion: { family: 'yoga_pilates', kind: 'pilates_teaser', rom: 1.1, subStyle: 'boomerang' },
   },
   {
     id: 'pilates_seal_rolling',
@@ -993,7 +1044,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Clap Hover', 'Roll Back', 'Upper-Back Pause', 'Balance Return'],
     focusY: 0.44,
     cameraRadius: 3.1,
-    motion: { family: 'yoga_pilates', kind: 'pilates_rolling_ball' },
+    motion: { family: 'yoga_pilates', kind: 'pilates_rolling_ball', subStyle: 'seal_roll' },
   },
   {
     id: 'pilates_rolling_like_a_ball',
@@ -1052,7 +1103,12 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Invert High', 'Hold Ankle', 'Reach Vertical', 'Scissor Switch'],
     focusY: 0.6,
     cameraRadius: 3.3,
-    motion: { family: 'yoga_pilates', kind: 'yoga_plow_shoulderstand', variant: 1 },
+    motion: {
+      family: 'yoga_pilates',
+      kind: 'yoga_plow_shoulderstand',
+      variant: 1,
+      subStyle: 'control_balance',
+    },
   },
   {
     id: 'pilates_side_kick_front_back',
@@ -1151,7 +1207,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Extend Front', 'Bend Heel', 'Sweep Rear', 'Lengthen Leg'],
     focusY: 0.34,
     cameraRadius: 3.2,
-    motion: { family: 'yoga_pilates', kind: 'pilates_side_kick' },
+    motion: { family: 'yoga_pilates', kind: 'pilates_side_kick', subStyle: 'side_kick_bicycle' },
   },
   {
     id: 'pilates_side_kick_double_leg_lift',
@@ -1182,7 +1238,12 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Straight Line', 'Zip Legs', 'Oblique Lift', 'Slow Lower'],
     focusY: 0.34,
     cameraRadius: 3.2,
-    motion: { family: 'yoga_pilates', kind: 'pilates_side_kick', variant: 1 },
+    motion: {
+      family: 'yoga_pilates',
+      kind: 'pilates_side_kick',
+      variant: 1,
+      subStyle: 'side_kick_double',
+    },
   },
   {
     id: 'pilates_single_leg_circles',
@@ -1302,7 +1363,12 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Stack Tall', 'Twist Right', 'Pulse Deep', 'Return Center'],
     focusY: 0.52,
     cameraRadius: 3.1,
-    motion: { family: 'yoga_pilates', kind: 'pilates_saw_twist', rom: 0.85 },
+    motion: {
+      family: 'yoga_pilates',
+      kind: 'pilates_saw_twist',
+      rom: 0.85,
+      subStyle: 'spine_twist',
+    },
   },
   {
     id: 'pilates_mermaid_side_stretch',
@@ -1391,7 +1457,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Set Swan Arc', 'Release Arms', 'Rock Forward', 'Rebound Up'],
     focusY: 0.4,
     cameraRadius: 3.2,
-    motion: { family: 'yoga_pilates', kind: 'pilates_swan', rom: 1.15 },
+    motion: { family: 'yoga_pilates', kind: 'pilates_swan', rom: 1.15, subStyle: 'swan_dive' },
   },
   {
     id: 'pilates_swimming_classical',
@@ -1485,7 +1551,12 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Bridge High', 'Extend Vertical', 'Flex & Sweep', 'Kick Skyward'],
     focusY: 0.46,
     cameraRadius: 3.2,
-    motion: { family: 'yoga_pilates', kind: 'pilates_bridge_march', rom: 1.1 },
+    motion: {
+      family: 'yoga_pilates',
+      kind: 'pilates_bridge_march',
+      rom: 1.1,
+      subStyle: 'bridge_kick',
+    },
   },
   {
     id: 'pilates_push_up_walkout',
@@ -1545,7 +1616,7 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Neutral Pelvis', 'Chin Nod', 'Slide Ribs', 'Controlled Lower'],
     focusY: 0.34,
     cameraRadius: 3.0,
-    motion: { family: 'yoga_pilates', kind: 'pilates_roll_up', rom: 0.45 },
+    motion: { family: 'yoga_pilates', kind: 'pilates_roll_up', rom: 0.45, subStyle: 'chest_lift' },
   },
 
   // =========================================================================
