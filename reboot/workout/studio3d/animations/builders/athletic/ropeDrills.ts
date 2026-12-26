@@ -135,7 +135,7 @@ const pass = (hop: number, air: number, labels: readonly [Label, Label, Label, L
 export const JUMP_ROPE_DRILLS: Record<string, () => ExerciseEvaluator> = {
   jump_rope_boxer_step: skip({
     hop: 0.5,
-    air: 0.24,
+    air: 0.27,
     rise: 0.13,
     hops: 2,
     // Weight on one foot; the other only touches its toes to the floor.
@@ -154,7 +154,7 @@ export const JUMP_ROPE_DRILLS: Record<string, () => ExerciseEvaluator> = {
       [0.2, 0.05],
       [0.7, -0.05],
     ],
-    phases: pass(0.5, 0.24, [2, 3, 0, 1]),
+    phases: pass(0.5, 0.27, [2, 3, 0, 1]),
   }),
   jump_rope_alternate_foot_run: skip({
     hop: 0.36,

@@ -454,7 +454,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
   },
   {
     id: 'clin_capsulitis_s4_wall_slide_lift_off_end_range',
-    name: 'Stage 4 Capsulitis Wall-Slide End-Range Scapular Lift-Off',
+    name: 'Forearm Wall Slide with End-Range Lift-Off',
     aliases: [
       'stage 4 frozen shoulder active end range lift off',
       'late thawing wall slide serratus lower trap lift',
@@ -469,21 +469,19 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
     tempo: '3-2-3-1',
     tags: ['adhesive capsulitis', 'stage 4', 'active control', 'lower trap', 'end range'],
     description:
-      'Closes the passive-to-active ROM gap in late Stage 4 recovery by sliding forearms up a wall into overhead Y-alignment and hovering hands 1 inch off the surface.',
+      'Slides the forearms up a wall you face into a tall Y, then hovers the hands just off the surface to train control at the top of the range.',
     formCues: [
       'Slide pinky borders smoothly up the wall into a tall Y-shape while keeping ribs anchored.',
-      'At peak pain-free height, gently hover the hands 1 inch off the wall using lower-trap engagement.',
+      'At your highest comfortable point, gently hover the hands 1 inch off the wall using lower-trap engagement.',
       'Hold 2 crisp seconds without shrugging, reconnect softly, and glide back down.',
     ],
     breathingCue: 'Exhale gently during the 2-second end-range hover to stabilize the ribcage.',
     commonMistake: 'Hyperextending the lumbar spine to pull the hands away from the wall.',
-    phaseLabels: [
-      'Slide Up Into Y',
-      'Hover Hands 1 Inch',
-      'Hold 2s Lower Trap',
-      'Reconnect & Lower',
-    ],
-    motion: { family: 'old_arm_iso', posture: 'wall_slides', equip: 'none', rom: 1 },
+    phaseLabels: ['GLIDE DOWN', 'FOREARMS ON WALL', 'SLIDE UP INTO Y', 'HOVER HANDS 1 INCH'],
+    threeQuarterTheta: -2.35,
+    cameraRadius: 3.3,
+    focusY: 1.15,
+    motion: { family: 'arm_iso', move: 'wall_slide', load: 'none', program: 'lift_off' },
   },
   {
     id: 'clin_capsulitis_s4_dowel_90_90_er_remodeling',
@@ -4610,7 +4608,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
   },
   {
     id: 'posture_kyphosis_wall_angel_posterior_tilt_rib_lock',
-    name: 'Hyperkyphosis Rib-Locked Lumbar-Flat Wall-Angel Slide',
+    name: 'Low-Back-Flat Wall Angel Slide',
     aliases: ['lumbar flattened hyperkyphosis wall angel', 'thoracic isolated postural wall slide'],
     bodyPart: 'mobility',
     equipment: 'bodyweight',
@@ -4622,7 +4620,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
     tempo: '4-2-4-1',
     tags: ['hyperkyphosis', 'wall angels', 'lumbar neutral', 'lower trap', 'thoracic'],
     description:
-      'Forces genuine thoracic extension and pectoral lengthening by walking feet slightly forward to glue the entire lumbar spine flat to the wall throughout every overhead arm slide.',
+      'Wall angel with feet forward and knees slightly bent so the whole lower back stays flat to the wall while the arms slide up and down.',
     formCues: [
       'Step heels 8 inches from the wall, bend knees slightly, and imprint your entire lower back flat against the wall.',
       'Tuck chin gently and slide wrists/elbows upward ONLY as high as your lower back never peels off a millimeter.',
@@ -4631,13 +4629,16 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
     breathingCue: 'Exhale forcefully through the ribs as arms slide up—preventing lumbar cheat.',
     commonMistake:
       'Letting a hand-sized tunnel arch behind the lower back just to touch wrists to the wall.',
-    phaseLabels: [
-      'Glue Low Back To Wall',
-      'Set Gentle Chin Tuck',
-      'Slide To True Threshold',
-      'Return To Clean W',
-    ],
-    motion: { family: 'old_arm_iso', posture: 'wall_slides', equip: 'none', rom: 0.9 },
+    phaseLabels: ['RETURN TO CLEAN W', 'LOW BACK FLAT', 'SLIDE TO THRESHOLD', '2-SEC PAUSE'],
+    motion: {
+      family: 'arm_iso',
+      move: 'lateral_raise',
+      base: 'wall_low',
+      grip: 'neutral',
+      relaxed: true,
+      from: [58, -8, 170, -30],
+      to: [128, -8, 160, -10],
+    },
   },
   {
     id: 'posture_kyphosis_seated_mid_thoracic_extension_hands_temples',
@@ -4766,7 +4767,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
   },
   {
     id: 'posture_kyphosis_prone_cobra_lower_trap_w_retraction',
-    name: 'Hyperkyphosis Prone Lower-Trap W-Retraction Hold',
+    name: 'Prone Cobra W-Retraction Posture Hold',
     aliases: [
       'prone lumbar neutral w scapular retraction hold',
       'kyphosis external rotation lower trap prone set',
@@ -4791,23 +4792,25 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
     breathingCue: 'Breathe quietly into lateral ribs while keeping neck completely relaxed.',
     commonMistake: 'Cranking the chin forward to look ahead and hyperextending the low back.',
     phaseLabels: [
-      'Anchor Pubic Bone Down',
-      'Keep Gaze Straight Down',
-      'Float Thumbs-Up W',
-      'Hold Lower-Trap Set',
+      'FLOAT THUMBS-UP W',
+      'GAZE STRAIGHT DOWN',
+      'STEADY BREATH',
+      'HOLD LOWER-TRAP SET',
     ],
+    cameraRadius: 3,
+    focusY: 0.35,
     motion: {
-      family: 'old_arm_iso',
-      posture: 'delt_prone_ytwi',
-      equip: 'none',
-      raisePlane: 'W',
+      family: 'arm_iso',
+      move: 'floor_w',
+      base: 'prone_floor',
       isHold: true,
-      rom: 0.85,
+      chestLift: 5,
+      to: [92, -44, 104, 58],
     },
   },
   {
     id: 'posture_kyphosis_prone_y_raise_thoracic_extensor_set',
-    name: 'Hyperkyphosis Prone Y-Raise Thoracic-Extensor Endurance',
+    name: 'Prone Y-Raise Upper-Back Endurance',
     aliases: [
       'prone 135 degree lower trap y raise kyphosis',
       'rib anchored prone y thoracic posture drill',
@@ -4830,19 +4833,10 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
     ],
     breathingCue: 'Exhale smoothly on the 3-second Y-hold; inhale lowering.',
     commonMistake: 'Shrugging upper traps to the ears to yank hands high off the floor.',
-    phaseLabels: [
-      'Set 135° Thumb-Up Y',
-      'Slide Scapulae Down First',
-      'Float Arms 3 Inches',
-      'Hold 3s & Lower',
-    ],
-    motion: {
-      family: 'old_arm_iso',
-      posture: 'delt_prone_ytwi',
-      equip: 'none',
-      raisePlane: 'Y',
-      rom: 0.9,
-    },
+    phaseLabels: ['3-SEC LOWER', 'LIGHT TAP', 'FLOAT ARMS 3 INCHES', '3-SEC HOLD'],
+    cameraRadius: 3,
+    focusY: 0.35,
+    motion: { family: 'arm_iso', move: 'floor_y', base: 'prone_floor', chestLift: 3 },
   },
   {
     id: 'posture_kyphosis_standing_band_er_sternum_lift',
@@ -4862,7 +4856,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
     unilateral: true,
     tags: ['hyperkyphosis', 'upper crossed', 'infraspinatus', 'teres minor', 'lumbar neutral'],
     description:
-      'Activates infraspinatus, teres minor, and posterior scapular tilters against elastic band tension while maintaining strict rib-over-pelvis stack to reverse rounded-shoulder internal rotation.',
+      'Activates infraspinatus, teres minor, and posterior scapular tilters against elastic band tension while maintaining strict rib-over-pelvis stack to practise an open-chest posture.',
     formCues: [
       'Stand tall with ribs stacked over pelvis and pin your working elbow lightly at 90 degrees.',
       'Rotate the forearm outward smoothly while tipping the shoulder blade back-and-down.',
@@ -4871,18 +4865,18 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
     breathingCue: 'Exhale locking the front ribs down during the 3-second external-rotation pause.',
     commonMistake:
       'Twisting the ribcage open or flaring the elbow out to move heavier band tension.',
-    phaseLabels: [
-      'Stack Ribs Over Pelvis',
-      'Pin 90° Elbow At Side',
-      'Rotate Forearm Outward',
-      'Hold 3s & Control In',
-    ],
+    phaseLabels: ['CONTROL IN', 'RIBS OVER PELVIS', 'ROTATE FOREARM OUT', '3-SEC HOLD'],
+    sideTheta: -1.43,
+    cameraRadius: 3.6,
+    focusY: 1.08,
     motion: {
-      family: 'old_arm_iso',
-      posture: 'rotator_ext_standing',
-      equip: 'band_mid',
+      family: 'arm_iso',
+      move: 'external_rotation',
+      load: 'band',
+      band: 'anchor',
       sideMode: 'right',
-      rom: 0.9,
+      from: [3, 10, 88, 120],
+      pull: ['left', 1.04],
     },
   },
   {

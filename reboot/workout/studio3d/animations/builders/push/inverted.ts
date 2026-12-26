@@ -74,7 +74,7 @@ function plantToes(pose: RigPose, ankle: THREE.Vector3, stance: number, toes = T
 export type PikeSpec = {
   kind: 'pike';
   hands?: 'floor' | 'parallettes' | 'rings';
-  feet?: 'floor' | 'box' | 'straddle';
+  feet?: 'floor' | 'box' | 'box_knees' | 'straddle';
   /** Holds the bottom position. */
   still?: boolean;
 };
@@ -86,11 +86,14 @@ export function createPikeEvaluator({
 }: PikeSpec): ExerciseEvaluator {
   const handY = { floor: 0.032, parallettes: 0.196, rings: 0.26 }[hands];
   const stance = feet === 'straddle' ? 0.44 : 0.12;
-  const reach = Math.sqrt(LEG ** 2 - Math.max(0, stance - 0.12) ** 2);
+  const kneeling = feet === 'box_knees';
+  const reach = kneeling ? RIG_DIMS.thigh : Math.sqrt(LEG ** 2 - Math.max(0, stance - 0.12) ** 2);
   const ankle = v(
     0,
-    feet === 'box' ? 0.66 : 0.17,
-    { floor: hands === 'floor' ? -0.58 : -0.48, box: -0.62, straddle: -0.34 }[feet],
+    kneeling ? 0.585 : feet === 'box' ? 0.66 : 0.17,
+    { floor: hands === 'floor' ? -0.58 : -0.48, box: -0.62, straddle: -0.34, box_knees: -0.13 }[
+      feet
+    ],
   );
   const handZ = 0.24;
   const width = hands === 'parallettes' ? 0.24 : hands === 'rings' ? 0.27 : 0.25;
@@ -108,7 +111,11 @@ export function createPikeEvaluator({
     ribcage.z += Math.sin(down * Math.PI) * 0.03;
     const pelvis = joint(ankle, reach, ribcage, SPINE);
     const pose = trunk(pelvis, ribcage);
-    plantToes(pose, ankle, stance);
+    if (kneeling) {
+      // `ankle` is the knee here; the shins lie back along the box
+      const thigh = ankle.clone().sub(pelvis);
+      for (const side of SIDES) aimLeg(pose, side, thigh, v(0, 0.02, -1), v(0, -0.1, -1));
+    } else plantToes(pose, ankle, stance);
     eq.floorMat.visible = true;
     for (const side of SIDES) {
       const at = on(side, v(width, handY, handZ));
@@ -121,6 +128,7 @@ export function createPikeEvaluator({
     }
     if (hands === 'parallettes') eq.use('parallettes').root.position.set(0, 0, handZ);
     if (hands === 'rings') holdRings(eq, pose, 1.2, handZ, 0.46);
+    if (kneeling) eq.use('plyoBox').root.position.set(0, 0, ankle.z - 0.22);
     if (feet === 'box') eq.use('plyoBox').root.position.set(0, 0, ankle.z - 0.12);
     return { pose, phaseIndex, contraction01: still ? 0.9 : 0.35 + 0.65 * down, cycle01 };
   };
@@ -240,7 +248,11 @@ export type HandstandSpec = {
   kind: 'handstand';
   /** Which side of the body is on the wall. `tuck` balances on parallettes without one. */
   wall: 'back' | 'chest' | 'tuck';
-  move?: 'hold' | 'press' | 'half' | 'shrug' | 'taps' | 'walk';
+  /**
+   * `pull` peels the feet off the wall into a free balance, `save` drifts back toward the wall
+   * from there and recovers, `kip` bends the knees at the bottom and drives up with them.
+   */
+  move?: 'hold' | 'press' | 'half' | 'shrug' | 'taps' | 'walk' | 'pull' | 'save' | 'kip';
   parallettes?: boolean;
 };
 
@@ -267,9 +279,39 @@ export function createHandstandEvaluator({
     let shift = 0;
     let phase: Phase = phaseIndex;
     let tap: { side: Side; amount: number } | null = null;
+    // How far the feet are off the wall, and how far the knees are pulled in
+    let away = 0;
+    let tuck = 0;
     if (move === 'press' || move === 'half') {
       drop = deepest * depth;
       lift = 0.035 * (1 - depth);
+    } else if (move === 'pull') {
+      away = 0.13 * (1 - depth);
+    } else if (move === 'save') {
+      away = keyframes(cycle01, [
+        [0, 0.13],
+        [0.12, 0.13],
+        [0.42, 0.03],
+        [0.52, 0.03],
+        [0.8, 0.13],
+      ]);
+      phase = cycle01 < 0.14 ? 0 : cycle01 < 0.45 ? 1 : cycle01 < 0.8 ? 2 : 3;
+    } else if (move === 'kip') {
+      const press = keyframes(cycle01, [
+        [0, 0],
+        [0.34, 1],
+        [0.56, 1],
+        [0.72, 0],
+      ]);
+      tuck = keyframes(cycle01, [
+        [0, 0],
+        [0.32, 0],
+        [0.52, 1],
+        [0.64, 0],
+      ]);
+      drop = deepest * press;
+      lift = 0.035 * (1 - press);
+      phase = cycle01 < 0.34 ? 0 : cycle01 < 0.54 ? 1 : cycle01 < 0.72 ? 2 : 3;
     } else if (move === 'shrug') {
       drop = 0.075 * depth;
       lift = 0.04 - 0.075 * depth;
@@ -303,7 +345,11 @@ export function createHandstandEvaluator({
     const curve = Math.sin(Math.min(1, drop / 0.2) * (Math.PI / 2));
     // The chest comes forward of the hands a little as the head goes down between them
     const rib = v(shift, y, handZ + facing * (0.01 + 0.03 * curve));
-    const pelvis = v(shift * 0.75, y + SPINE - 0.004, handZ + (wall === 'back' ? -0.045 : -0.02));
+    const pelvis = v(
+      shift * 0.75,
+      y + SPINE - 0.004,
+      handZ + (wall === 'back' ? -0.045 : -0.02) + away * 0.35,
+    );
     const pose = trunk(pelvis, rib);
     const along = rib.clone().sub(pelvis).normalize();
     pose.torsoForward = v(0, -along.z, along.y).multiplyScalar(-facing);
@@ -328,8 +374,8 @@ export function createHandstandEvaluator({
         const toes = wall === 'back' ? v(0, 0.86, 0.5) : v(0, 0.75, -0.66);
         const ankle = v(
           s * stance + shift * 0.3,
-          pelvis.y + 0.818,
-          WALL_FACE + (wall === 'back' ? 0.075 : 0.155),
+          pelvis.y + mix(0.818, 0.5, tuck),
+          WALL_FACE + (wall === 'back' ? 0.075 : 0.155) + away,
         );
         const instep = wall === 'back' ? v(0, -0.5, 0.86) : v(0, -0.66, -0.75);
         pose[`foot${side}`].copy(ankle).addScaledVector(instep, -RIG_DIMS.ankleHeight);

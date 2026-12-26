@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { EquipmentSet } from '@/reboot/workout/studio3d/equipment';
+import { showPressArmKit } from '@/reboot/workout/studio3d/equipmentPressArmProps';
 import { showPressKit } from '@/reboot/workout/studio3d/equipmentProps';
 import {
   aimArm,
@@ -16,7 +17,9 @@ import {
   type PressBase,
 } from '@/reboot/workout/studio3d/animations/builders/push/bases';
 import {
+  ARM_REACH,
   armAtSide,
+  armOutToSide,
   bellFor,
   breath,
   gripWithThumb,
@@ -26,11 +29,15 @@ import {
   holdBellInverted,
   holdCrossover,
   holdDumbbell,
+  holdMaceLevel,
+  layStrands,
   lockedAbove,
+  lockedAlong,
   mix,
   on,
   plantHand,
   pressWaves,
+  relaxHand,
   shoulderAt,
   SIDES,
   thumbFor,
@@ -56,7 +63,16 @@ export type OverheadPushSpec = {
     | 'cable'
     | 'band'
     | 'plate'
-    | 'sandbag';
+    | 'sandbag'
+    | 'ez_bar'
+    /** Steel mace across the body, level; `spear` points it up and forward. */
+    | 'mace'
+    | 'spear'
+    /** Held upright like torches: long maces gripped mid-shaft, or wooden clubs. */
+    | 'maces'
+    | 'clubs'
+    | 'club'
+    | 'none';
   sides?: Sides;
   grip?: Grip;
   /** Half the distance between the hands at the bottom, in metres. */
@@ -73,10 +89,20 @@ export type OverheadPushSpec = {
   inverted?: boolean;
   /** Holds the bell still with the elbow at shoulder height. */
   hold?: boolean;
+  /** Arms stay overhead, pulling a band apart in quick small pulses. */
+  pulse?: boolean;
+  /** Straight arms travel up from the front instead of pressing. */
+  sweep?: boolean;
+  /** Bands run from the ends of the bar to the floor. */
+  bands?: boolean;
+  /** Elbows ride high in front, as under a log. */
+  highElbows?: boolean;
+  /** An oversized dumbbell resting on the shoulder. */
+  oversized?: boolean;
 };
 
 /** Down with the weight, dip, drive, lockout. */
-function legDriveWaves(cycle01: number, jerk: boolean) {
+export function legDriveWaves(cycle01: number, jerk: boolean) {
   const press = keyframes(cycle01, [
     [0, 1],
     [0.3, 0],
@@ -102,9 +128,15 @@ function legDriveWaves(cycle01: number, jerk: boolean) {
 
 export function createOverheadPushEvaluator(spec: OverheadPushSpec): ExerciseEvaluator {
   const { base, load, sides = 'both', path = 'front' } = spec;
-  const single = load === 'dumbbell' || load === 'kettlebell' || load === 'cable' || spec.hold;
+  const single =
+    load === 'dumbbell' ||
+    load === 'kettlebell' ||
+    load === 'cable' ||
+    load === 'club' ||
+    spec.hold;
   const oneArm = single || sides === 'right';
-  const isBar = load === 'barbell' || load === 'smith';
+  const isBar = load === 'barbell' || load === 'smith' || load === 'ez_bar' || load === 'mace';
+  const torch = load === 'maces' || load === 'clubs' || load === 'club';
   const grip = spec.grip ?? 'pronated';
   const width =
     spec.width ??
@@ -119,6 +151,8 @@ export function createOverheadPushEvaluator(spec: OverheadPushSpec): ExerciseEva
   return (ctx) => {
     const { eq, cycle01 } = ctx;
     if (spec.hold) return holdInverted(eq, base, cycle01, ctx.phaseIndex);
+    if (spec.pulse) return pulseBand(eq, base, width, cycle01, ctx.phaseIndex);
+    if (load === 'spear') return pressSpear(eq, base, 1 - ctx.depth, cycle01, ctx.phaseIndex);
     let p = pressWaves(ctx, sides);
     let dip = 0;
     if (spec.drive) {
@@ -152,10 +186,12 @@ export function createOverheadPushEvaluator(spec: OverheadPushSpec): ExerciseEva
 
     for (const side of SIDES) {
       if (oneArm && side === 'L') continue;
-      pressHand(pose, side, p[side], ribY, ribZ);
+      if (spec.sweep) sweepHand(pose, side, p[side]);
+      else pressHand(pose, side, p[side], ribY, ribZ);
     }
     if (oneArm) {
-      if (base === 'stand') armAtSide(pose, 'L');
+      if (spec.oversized) armOutToSide(pose, 'L', 0.2);
+      else if (base === 'stand' || base === 'stagger') armAtSide(pose, 'L');
       else handOnHip(pose, 'L');
     }
     mountLoad(eq, pose, p);
@@ -176,6 +212,25 @@ export function createOverheadPushEvaluator(spec: OverheadPushSpec): ExerciseEva
       low.set(spec.inverted ? 0.25 : width, ribY + (spec.inverted ? 0.05 : 0.02), ribZ + 0.225);
       topX = 0.21;
       pole = v(mix(0.12, 0.5, p), -0.85, mix(0.4, 0.2, p));
+    }
+    if (load === 'none') {
+      low.set(0.24, ribY + 0.02, ribZ + 0.15);
+      topX = 0.17;
+    }
+    if (torch) {
+      // Fist in front of the shoulder, elbow under it, so the shaft can stand upright
+      low.set(0.21, ribY - 0.02, ribZ + 0.27);
+      topX = 0.21;
+      topZ += 0.06;
+      pole = v(0.25, -0.9, mix(-0.1, 0.35, p));
+    }
+    if (spec.highElbows) {
+      low.set(0.2, ribY + 0.05, ribZ + 0.2);
+      pole = v(0.28, mix(-0.35, -0.7, p), 0.85);
+    }
+    if (spec.oversized) {
+      low.set(0.22, ribY + 0.12, ribZ + 0.13);
+      pole = v(0.4, mix(-0.3, -0.7, p), 0.8);
     }
     if (load === 'plate') {
       low.set(0.205, ribY + 0.06, ribZ + 0.24);
@@ -219,10 +274,26 @@ export function createOverheadPushEvaluator(spec: OverheadPushSpec): ExerciseEva
     pose[`elbowPole${side}`].copy(on(side, pole)).normalize();
   }
 
+  /** A straight arm rising from chest height in front to overhead. */
+  function sweepHand(pose: RigPose, side: Side, p: number) {
+    pose[`shoulderLift${side}`] = 0.03 * p;
+    const angle = mix(1.5, 3.02, p);
+    pose[`hand${side}`].copy(lockedAlong(pose, side, v(0.06, -Math.cos(angle), Math.sin(angle))));
+    pose[`elbowPole${side}`].copy(on(side, v(0.9, -0.2, 0.1))).normalize();
+  }
+
   function mountLoad(eq: EquipmentSet, pose: RigPose, p: { L: number; R: number }) {
     switch (load) {
       case 'barbell': {
         holdBar(eq.barbell, pose, grip === 'supinated' ? 'supinated' : 'pronated');
+        if (spec.bands) {
+          const end = pose.handL.clone().setX(0.72);
+          const floor = v(0.72, 0.02, pose.ribcage.z);
+          layStrands(eq.use('resistanceBand').segments, [
+            [end, floor],
+            [on('R', end), on('R', floor)],
+          ]);
+        }
         if (spec.pins) {
           const kit = showPressKit(eq.use('pressKit'), ['rack']);
           kit.rack.position.set(0, 0, 0.06);
@@ -230,6 +301,29 @@ export function createOverheadPushEvaluator(spec: OverheadPushSpec): ExerciseEva
         }
         break;
       }
+      case 'ez_bar':
+        holdBar(eq.use('ezBar').root, pose);
+        break;
+      case 'mace':
+        holdMaceLevel(eq, pose);
+        break;
+      case 'maces':
+      case 'clubs':
+      case 'club': {
+        const kind = load === 'maces' ? 'mace' : 'club';
+        const kit = showPressArmKit(
+          eq.use('pressArmKit'),
+          load === 'club' ? ['clubR'] : [`${kind}L`, `${kind}R`],
+        );
+        for (const side of SIDES) {
+          if (single && side === 'L') continue;
+          holdTorch(pose, side, kit[`${kind}${side}`], load === 'maces' ? 0.45 : -0.03);
+        }
+        break;
+      }
+      case 'none':
+        for (const side of SIDES) relaxHand(pose, side);
+        break;
       case 'smith': {
         const smith = eq.use('smithRack');
         smith.root.position.set(0, 0, pose.handL.z - 0.04);
@@ -243,6 +337,7 @@ export function createOverheadPushEvaluator(spec: OverheadPushSpec): ExerciseEva
         for (const side of SIDES) {
           if (single && side === 'L') continue;
           const thumb = spec.arnold ? turnedThumb(1 - p[side], side) : thumbFor(grip, side);
+          if (spec.oversized) eq.dumbbellR.scale.setScalar(1.35);
           holdDumbbell(eq, pose, side, thumb);
         }
         break;
@@ -313,4 +408,62 @@ function holdInverted(eq: EquipmentSet, base: PressBase, cycle01: number, phaseI
   armAtSide(pose, 'L');
   holdBellInverted(pose, 'R', bellFor(eq, 'R', false));
   return { pose, phaseIndex, contraction01: 0.8, cycle01 };
+}
+
+/** Stands a mace or club straight up out of the fist, `choke` metres up its shaft. */
+function holdTorch(pose: RigPose, side: Side, shaft: THREE.Object3D, choke: number) {
+  shaft.position.copy(pose[`hand${side}`]).add(v(0, -choke, 0));
+  shaft.quaternion.identity();
+  gripWithThumb(pose, side, v(0, 1, 0));
+}
+
+/** Both arms long overhead, a taut band between the hands, widening and closing by 2 cm. */
+function pulseBand(
+  eq: EquipmentSet,
+  base: PressBase,
+  width: number,
+  cycle01: number,
+  phaseIndex: Phase,
+) {
+  const pose = makePressBase(eq, base);
+  const pulse = 0.5 - 0.5 * Math.cos(cycle01 * Math.PI * 2 * 10);
+  for (const side of SIDES) {
+    pose[`shoulderLift${side}`] = 0.02;
+    const at = lockedAbove(pose, side, width + 0.02 * pulse, pose.ribcage.z + 0.03);
+    pose[`hand${side}`].copy(at);
+    pose[`elbowPole${side}`].copy(on(side, v(0.4, -0.3, -0.85))).normalize();
+    gripWithThumb(pose, side, v(0, 1, 0.1));
+  }
+  positionBandBetween(eq.use('resistanceBand'), [pose.handL, pose.handR]);
+  return { pose, phaseIndex, contraction01: 0.75 + 0.1 * pulse, cycle01 };
+}
+
+/** Pushes a mace up and forward along its own shaft, ball leading, right hand behind the left. */
+function pressSpear(
+  eq: EquipmentSet,
+  base: PressBase,
+  press: number,
+  cycle01: number,
+  phaseIndex: Phase,
+) {
+  const pose = makePressBase(eq, base);
+  const along = v(0, Math.sin(1.13), Math.cos(1.13));
+  pose.shoulderLiftL = 0.03 * press;
+  pose.shoulderProtractL = 0.02 * press;
+  const s = shoulderAt(pose, 'L');
+  const x = 0.09;
+  const far = Math.sqrt(ARM_REACH ** 2 - (s.x - x) ** 2) - 0.004;
+  const front = v(x, s.y, s.z).addScaledVector(along, far);
+  front.addScaledVector(along, -0.3 * (1 - press));
+  front.z += 0.14 * (1 - press);
+  pose.handL.copy(front);
+  pose.handR.copy(front).addScaledVector(along, -0.36);
+  pose.elbowPoleL.set(0.75, -0.6, 0).normalize();
+  pose.elbowPoleR.set(-0.75, -0.55, -0.3).normalize();
+  const kit = showPressArmKit(eq.use('pressArmKit'), ['maceL']);
+  kit.maceL.position.copy(pose.handR);
+  kit.maceL.quaternion.setFromUnitVectors(v(0, 1, 0), along);
+  gripWithThumb(pose, 'L', along);
+  gripWithThumb(pose, 'R', along);
+  return { pose, phaseIndex, contraction01: press, cycle01 };
 }

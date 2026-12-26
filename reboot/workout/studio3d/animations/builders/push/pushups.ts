@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { EquipmentSet } from '@/reboot/workout/studio3d/equipment';
+import { showPressArmKit } from '@/reboot/workout/studio3d/equipmentPressArmProps';
 import { showPressKit } from '@/reboot/workout/studio3d/equipmentProps';
 import {
   aimLeg,
@@ -12,6 +13,7 @@ import { RIG_DIMS, type RigPose } from '@/reboot/workout/studio3d/rigTypes';
 import {
   ARM_REACH,
   breath,
+  handOnHip,
   layStrands,
   mix,
   mixV,
@@ -37,6 +39,10 @@ export type PushUpSpec = {
     | 'spiderman'
     | 'one_leg'
     | 'fly'
+    /** Wide fly down, hands back in at the bottom, press up. */
+    | 'fly_press'
+    /** Straight arms; only the shoulder blades move. */
+    | 'plus'
     | 'forearms'
     | 'skull'
     | 'lean';
@@ -57,7 +63,19 @@ export type PushUpSpec = {
   band?: boolean;
   /** Rings turned out at the top. */
   turnOut?: boolean;
-  hold?: 'top' | 'mid';
+  hold?: 'top' | 'mid' | 'bottom';
+  /** Hands glide on floor discs. */
+  sliders?: boolean;
+  /** Archer with both hands planted wide: the body travels instead of the hands. */
+  planted?: boolean;
+  /** Turns the chest toward the bent arm at the bottom of an archer. */
+  twist?: boolean;
+  /** Height of the rings, in metres. */
+  ringY?: number;
+  /** The forward (right) ring hangs this much higher. */
+  rise?: number;
+  /** Only the right hand pushes; the left rests on the hip. */
+  oneArm?: boolean;
 };
 
 /** Ankle to the `ribcage` point when the body is one straight line. */
@@ -171,12 +189,14 @@ const pivotAngle = (line: Line, ribY: number) =>
 
 export function createPushUpEvaluator(spec: PushUpSpec): ExerciseEvaluator {
   const { hands: surface = 'floor', move = 'press', feet = 'floor' } = spec;
-  const y = SURFACE[surface] + (spec.fists ? 0.03 : 0);
+  const y = (spec.ringY ?? SURFACE[surface]) + (spec.fists ? 0.03 : 0) + (spec.sliders ? 0.013 : 0);
   const line = makeLine(feet, move === 'typewriter' ? 0.16 : 0.11, surface === 'wall');
   const deep = surface === 'parallettes' || surface === 'blocks' || surface === 'rings';
   const width =
     spec.width ??
     (surface === 'parallettes' ? 0.24 : move === 'typewriter' ? 0.46 : spec.tucked ? 0.15 : 0.28);
+  const flyWidth = surface === 'rings' ? 0.62 : 0.67;
+  const travel = surface === 'rings' ? 0.15 : 0.25;
   const stagger = spec.stagger ?? 0;
   const forward = spec.forward ?? (spec.tucked ? 0.05 : 0);
 
@@ -185,14 +205,14 @@ export function createPushUpEvaluator(spec: PushUpSpec): ExerciseEvaluator {
     surface === 'wall'
       ? 0
       : move === 'forearms'
-        ? 0.34
+        ? ({ floor: 0.34, parallettes: 0.4, box: 0.84 }[surface as string] ?? 0.34)
         : move === 'skull'
-          ? y - 0.27
+          ? y - (surface === 'box' ? 0.2 : 0.27)
           : spec.ball
             ? 0.215
             : deep
               ? surface === 'rings'
-                ? 0.22
+                ? (spec.ringY ?? 0.26) + (move === 'typewriter' ? 0.09 : -0.04)
                 : 0.185
               : y + (surface === 'box' ? 0.165 : 0.135);
   let angleLow = surface === 'wall' ? 1.12 : pivotAngle(line, low);
@@ -203,19 +223,23 @@ export function createPushUpEvaluator(spec: PushUpSpec): ExerciseEvaluator {
   if (move === 'forearms') {
     handZ = line.pivot.z + line.length * Math.cos(angleLow) + 0.25;
   }
-  if (move === 'skull') handZ = line.pivot.z + line.length * Math.cos(0.72) + 0.52;
+  if (move === 'skull')
+    handZ = line.pivot.z + line.length * Math.cos(0.72) + (surface === 'box' ? 0.58 : 0.52);
   const base = {
     L: v(width, y, handZ - stagger),
-    R: v(-width, spec.ball ? 0.296 : y, handZ + stagger),
+    R: v(-width, spec.ball ? 0.296 : y + (spec.rise ?? 0), handZ + stagger),
   };
   const topProtract = spec.hold === 'top' ? 0.045 : 0.015;
   // The shoulder over the ball rides higher
   const roll = spec.ball ? -0.3 : 0;
   // Ring hands come in under the shoulders at the top
-  const topWidth = move === 'archer' ? 0.28 : Math.min(width, 0.28);
+  const topWidth = move === 'archer' && !spec.planted ? 0.28 : Math.min(width, 0.28);
   const topHands =
-    surface === 'rings' ? { L: v(topWidth, y, handZ), R: v(-topWidth, y, handZ) } : base;
+    surface === 'rings'
+      ? { L: base.L.clone().setX(topWidth), R: base.R.clone().setX(-topWidth) }
+      : base;
   const angleTop = lockoutAngle(line, topHands, angleLow, topProtract, roll);
+  if (spec.hold === 'bottom') angleLow += 0.03;
   if (spec.hold === 'mid') angleLow = mix(angleLow, angleTop, 0.32);
 
   return ({ eq, depth, phaseIndex, cycle01 }) => {
@@ -223,10 +247,11 @@ export function createPushUpEvaluator(spec: PushUpSpec): ExerciseEvaluator {
     let phase: Phase = phaseIndex;
     let shiftX = 0;
     let legLift = 0;
+    let turn = 0;
     let legSide: Side = 'R';
     const at = { L: base.L.clone(), R: base.R.clone() };
 
-    if (spec.hold) down = spec.hold === 'mid' ? 1 + 0.012 * breath(cycle01) : 0;
+    if (spec.hold) down = spec.hold === 'top' ? 0 : 1 + 0.012 * breath(cycle01);
     if (move === 'lean') down = 0;
     if (move === 'typewriter') {
       down = keyframes(cycle01, [
@@ -238,12 +263,17 @@ export function createPushUpEvaluator(spec: PushUpSpec): ExerciseEvaluator {
       shiftX = keyframes(cycle01, [
         [0, 0],
         [0.2, 0],
-        [0.4, 0.25],
-        [0.46, 0.25],
-        [0.7, -0.25],
-        [0.76, -0.25],
+        [0.4, travel],
+        [0.46, travel],
+        [0.7, -travel],
+        [0.76, -travel],
         [0.86, 0],
       ]);
+      if (surface === 'rings') {
+        // The rings drift apart on the way down
+        at.L.x = mix(topWidth, width, down);
+        at.R.x = -at.L.x;
+      }
       phase = cycle01 < 0.2 ? 0 : cycle01 < 0.46 ? 1 : cycle01 < 0.76 ? 2 : 3;
     }
     if (move === 'archer' || move === 'spiderman') {
@@ -259,29 +289,53 @@ export function createPushUpEvaluator(spec: PushUpSpec): ExerciseEvaluator {
       legSide = cycle01 < 0.5 ? 'R' : 'L';
       if (move === 'archer') {
         const s = legSide === 'L' ? 1 : -1;
-        shiftX = s * 0.05 * down;
-        at[legSide].x = s * mix(topWidth, 0.32, down);
-        const other: Side = legSide === 'L' ? 'R' : 'L';
-        at[other].x = -s * mix(topWidth, 0.6, down);
+        if (spec.planted) {
+          shiftX = s * 0.17 * down;
+          turn = spec.twist ? s * 0.3 * down : 0;
+        } else {
+          shiftX = s * 0.05 * down;
+          at[legSide].x = s * mix(topWidth, 0.32, down);
+          const other: Side = legSide === 'L' ? 'R' : 'L';
+          at[other].x = -s * mix(topWidth, 0.6, down);
+        }
       } else {
         legLift = down;
       }
     }
     if (move === 'fly') {
-      at.L.x = mix(0.2, 0.6, down);
+      at.L.x = mix(0.2, spec.sliders ? flyWidth : 0.6, down);
       at.R.x = -at.L.x;
+    } else if (move === 'fly_press') {
+      const open = keyframes(cycle01, [
+        [0, 0],
+        [0.44, 1],
+        [0.48, 1],
+        [0.62, 0],
+      ]);
+      down = keyframes(cycle01, [
+        [0, 0],
+        [0.44, 1],
+        [0.62, 1],
+        [0.88, 0],
+      ]);
+      at.L.x = mix(0.24, flyWidth, open);
+      at.R.x = -at.L.x;
+      phase = cycle01 < 0.46 ? 0 : cycle01 < 0.62 ? 1 : cycle01 < 0.88 ? 2 : 3;
     } else if (surface === 'rings' && move === 'press') {
       const open = width + (spec.flared ? 0.13 : 0.06);
       at.L.x = mix(topWidth, open, down);
       at.R.x = -at.L.x;
     }
 
-    const protract = mix(topProtract, -0.01, Math.min(1, down));
+    const protract =
+      move === 'plus' ? mix(0.055, -0.045, down) : mix(topProtract, -0.01, Math.min(1, down));
     let angle = mix(angleTop, angleLow, down);
-    if (move === 'fly') {
+    if (move === 'fly' || move === 'plus' || (move === 'fly_press' && cycle01 < 0.62)) {
       angle = lockoutAngle(line, at, angleLow, protract);
+      // The chest keeps sinking to its hover while the hands come back in
+      if (move === 'fly_press' && cycle01 > 0.46) angle = flyToHover(cycle01);
     }
-    const pose = plankPose(line, angle, shiftX, protract, roll * (1 - down));
+    const pose = plankPose(line, angle, shiftX, protract, roll * (1 - down) + turn);
 
     if (move === 'one_leg') liftLeg(pose, 'R', angle);
     if (legLift > 0) driveKnee(pose, legSide, angle, legLift);
@@ -294,6 +348,12 @@ export function createPushUpEvaluator(spec: PushUpSpec): ExerciseEvaluator {
       cycle01,
     };
   };
+
+  function flyToHover(cycle01: number) {
+    const wide = { L: base.L.clone().setX(flyWidth), R: base.R.clone().setX(-flyWidth) };
+    const open = lockoutAngle(line, wide, angleLow, -0.01);
+    return mix(open, angleLow, easeInOut(Math.min(1, (cycle01 - 0.46) / 0.1)));
+  }
 
   function placeHands(
     eq: EquipmentSet,
@@ -341,13 +401,18 @@ export function createPushUpEvaluator(spec: PushUpSpec): ExerciseEvaluator {
         );
       }
     }
+    if (spec.oneArm) handOnHip(pose, 'L');
     if (surface === 'rings') {
       // 0 palms back, a quarter turn palms in, more than that turned out
       const neutral = Math.PI / 2;
       const top = spec.turnOut ? 2.35 : neutral;
       const bottom = spec.flared ? 0.25 : neutral;
       const turn = easeInOut(Math.min(1, spec.flared ? down * 5 : down));
-      holdRings(eq, pose, mix(top, bottom, turn), handZ, spec.flared ? 0.62 : 0.46);
+      // The strap over a bent arm hangs straighter, clear of the elbow
+      const tilt = (s: number) =>
+        0.46 - 0.4 * THREE.MathUtils.clamp((pose.ribcage.x * s) / 0.25, 0, 1);
+      const lean = move === 'typewriter' ? { L: tilt(1), R: tilt(-1) } : spec.flared ? 0.62 : 0.46;
+      holdRings(eq, pose, mix(top, bottom, turn), handZ, lean);
     }
   }
 
@@ -370,7 +435,7 @@ export function createPushUpEvaluator(spec: PushUpSpec): ExerciseEvaluator {
       kit.blockL.position.set(at.L.x, 0, at.L.z);
       kit.blockR.position.set(at.R.x, 0, at.R.z);
     } else if (surface === 'box') {
-      eq.use('plyoBox').root.position.set(0, 0, handZ + 0.2);
+      eq.use('plyoBox').root.position.set(0, 0, handZ + (move === 'skull' ? 0.27 : 0.2));
     } else if (surface === 'bar') {
       const kit = showPressKit(eq.use('pressKit'), ['barStand']);
       kit.barStand.position.set(0, 0, handZ);
@@ -379,6 +444,11 @@ export function createPushUpEvaluator(spec: PushUpSpec): ExerciseEvaluator {
       const wall = eq.use('studioWall').root;
       wall.rotation.y = Math.PI;
       wall.position.set(0, 0, handZ + 0.012 - 0.395);
+    }
+    if (spec.sliders) {
+      const kit = showPressArmKit(eq.use('pressArmKit'), ['sliders']);
+      kit.sliderL.position.set(at.L.x, 0.012, at.L.z);
+      kit.sliderR.position.set(at.R.x, 0.012, at.R.z);
     }
     if (spec.ball) eq.use('medicineBall').root.position.set(at.R.x, 0.145, at.R.z);
     if (spec.band) {
@@ -397,13 +467,22 @@ export function createPushUpEvaluator(spec: PushUpSpec): ExerciseEvaluator {
  * Hangs the rings from the gantry above (z) and turns both hands with them. The arms push the
  * straps outward, so each ring leans away from the body a little.
  */
-export function holdRings(eq: EquipmentSet, pose: RigPose, yaw: number, z: number, lean = 0.46) {
+export function holdRings(
+  eq: EquipmentSet,
+  pose: RigPose,
+  yaw: number,
+  z: number,
+  lean: number | Record<Side, number> = 0.46,
+) {
   const rings = eq.use('gymRings');
   rings.root.position.set(0, 0, z);
   for (const side of SIDES) {
     const s = side === 'L' ? 1 : -1;
     const grip = pose[`hand${side}`].clone().setZ(pose[`hand${side}`].z - z);
-    const tilt = new THREE.Quaternion().setFromAxisAngle(v(0, 0, 1), -s * lean);
+    const tilt = new THREE.Quaternion().setFromAxisAngle(
+      v(0, 0, 1),
+      -s * (typeof lean === 'number' ? lean : lean[side]),
+    );
     const ring = rings[`ring${side}`];
     ring.position.copy(grip);
     ring.quaternion
@@ -437,7 +516,18 @@ function driveKnee(pose: RigPose, side: Side, angle: number, amount: number) {
 
 export type PlyoPushUpSpec = {
   kind: 'plyo_pushup';
-  style: 'box' | 'depth_drop' | 'ball_cross' | 'box_switch' | 'wide_narrow' | 'superman' | 'band';
+  style:
+    | 'box'
+    | 'depth_drop'
+    | 'ball_cross'
+    | 'box_switch'
+    | 'wide_narrow'
+    | 'superman'
+    | 'band'
+    | 'chest_tap'
+    | 'stagger_switch'
+    | 'lateral_hop'
+    | 'dead_stop';
 };
 
 /** Lower, load, launch, fly and land for one rep starting and ending at lockout. */
@@ -455,10 +545,23 @@ function flightWaves(rep: number) {
   return { down, air, cross };
 }
 
+/** Rests the chest on the mat for a moment before launching without any bounce. */
+function deadStopWaves(rep: number) {
+  const down = keyframes(rep, [
+    [0, 0],
+    [0.24, 1],
+    [0.56, 1],
+    [0.66, 0],
+  ]);
+  const air = rep > 0.66 && rep < 0.92 ? Math.sin(((rep - 0.66) / 0.26) * Math.PI) : 0;
+  return { down, air, cross: 0 };
+}
+
 function flightPhase(style: PlyoPushUpSpec['style'], rep: number, cycle01: number): Phase {
   // Wide to narrow names both halves of the pair, the others name one rep
   if (style === 'wide_narrow')
     return cycle01 < 0.18 ? 0 : cycle01 < 0.5 ? 1 : cycle01 < 0.68 ? 2 : 3;
+  if (style === 'dead_stop') return rep < 0.24 ? 0 : rep < 0.56 ? 1 : rep < 0.8 ? 2 : 3;
   const launchNamed = style === 'superman' || style === 'box_switch';
   const loaded = launchNamed ? 0.34 : 0.27;
   const launched = launchNamed ? 0.5 : 0.36;
@@ -471,7 +574,13 @@ export function createPlyoPushUpEvaluator({ style }: PlyoPushUpSpec): ExerciseEv
   const y = onBox ? SURFACE.box : SURFACE.floor;
   const lowAngle = pivotAngle(
     line,
-    style === 'ball_cross' ? 0.37 : style === 'box_switch' ? 0.25 : y + (onBox ? 0.165 : 0.14),
+    style === 'dead_stop'
+      ? 0.145
+      : style === 'ball_cross'
+        ? 0.37
+        : style === 'box_switch'
+          ? 0.25
+          : y + (onBox ? 0.165 : 0.14),
   );
   const handZ = line.pivot.z + line.length * Math.cos(pivotAngle(line, y + 0.5));
   const spot = (x: number, height = y) => v(x, height, handZ);
@@ -480,26 +589,41 @@ export function createPlyoPushUpEvaluator({ style }: PlyoPushUpSpec): ExerciseEv
     box: [pair(spot(0.27), spot(-0.27)), pair(spot(0.27), spot(-0.27))],
     superman: [pair(spot(0.27), spot(-0.27)), pair(spot(0.27), spot(-0.27))],
     band: [pair(spot(0.27), spot(-0.27)), pair(spot(0.27), spot(-0.27))],
+    chest_tap: [pair(spot(0.27), spot(-0.27)), pair(spot(0.27), spot(-0.27))],
+    dead_stop: [pair(spot(0.27), spot(-0.27)), pair(spot(0.27), spot(-0.27))],
+    lateral_hop: [pair(spot(0.42), spot(-0.12)), pair(spot(0.12), spot(-0.42))],
+    stagger_switch: [
+      pair(spot(0.26).setZ(handZ + 0.1), spot(-0.26).setZ(handZ - 0.12)),
+      pair(spot(0.26).setZ(handZ - 0.12), spot(-0.26).setZ(handZ + 0.1)),
+    ],
     wide_narrow: [pair(spot(0.42), spot(-0.42)), pair(spot(0.13), spot(-0.13))],
     depth_drop: [pair(spot(0.2), spot(-0.2)), pair(spot(0.43, 0.13), spot(-0.43, 0.13))],
     ball_cross: [pair(spot(0, 0.3), spot(-0.5)), pair(spot(0.5), spot(0, 0.3))],
     box_switch: [pair(spot(0, 0.13), spot(-0.5)), pair(spot(0.5), spot(0, 0.13))],
   };
   const [first, second] = pairs[style];
-  const twoReps = style === 'wide_narrow' || style === 'ball_cross' || style === 'box_switch';
+  const hop = style === 'lateral_hop';
+  const twoReps =
+    style === 'wide_narrow' ||
+    style === 'ball_cross' ||
+    style === 'box_switch' ||
+    style === 'stagger_switch' ||
+    hop;
   const sideways = style === 'ball_cross' || style === 'box_switch';
-  const height = { superman: 0.3, box: 0.14, band: 0.2 }[style as string] ?? 0.13;
+  const height = { superman: 0.3, box: 0.14, band: 0.2, chest_tap: 0.3 }[style as string] ?? 0.13;
   const topFor = (at: Hands, shiftX: number) => {
     const moved = pair(at.L.clone().setX(at.L.x - shiftX), at.R.clone().setX(at.R.x - shiftX));
     return lockoutAngle(line, moved, lowAngle, 0.015);
   };
-  const tops = [topFor(first, sideways ? -0.25 : 0), topFor(second, sideways ? 0.25 : 0)] as const;
+  const tops = hop
+    ? ([topFor(first, 0.15), topFor(second, -0.15)] as const)
+    : ([topFor(first, sideways ? -0.25 : 0), topFor(second, sideways ? 0.25 : 0)] as const);
 
   return ({ eq, cycle01 }) => {
     if (style === 'depth_drop') return depthDrop(eq, cycle01);
     const rep = twoReps ? (cycle01 * 2) % 1 : cycle01;
     const back = twoReps && cycle01 >= 0.5;
-    const { down, air, cross } = flightWaves(rep);
+    const { down, air, cross } = style === 'dead_stop' ? deadStopWaves(rep) : flightWaves(rep);
     const phase = flightPhase(style, rep, cycle01);
     const from = back ? second : first;
     const to = back ? first : second;
@@ -507,6 +631,13 @@ export function createPlyoPushUpEvaluator({ style }: PlyoPushUpSpec): ExerciseEv
     const shift = sideways ? mix(back ? 0.25 : -0.25, back ? -0.25 : 0.25, cross) : 0;
     const angle = mix(topAngle, lowAngle, down) + air * height * 0.62;
     const pose = plankPose(line, angle, shift, 0.015);
+    if (hop) {
+      // The whole plank travels, feet included
+      const x = mix(back ? -0.15 : 0.15, back ? 0.15 : -0.15, cross);
+      for (const p of [pose.pelvis, pose.ribcage, pose.head, pose.footL, pose.footR]) p.x += x;
+      pose.footL.y += air * 0.035;
+      pose.footR.y += air * 0.035;
+    }
     for (const side of SIDES) {
       const at = mixV(from[side], to[side], cross);
       at.y = mix(from[side].y, to[side].y, cross) + air * (style === 'superman' ? 0.42 : 0.17);
@@ -515,14 +646,29 @@ export function createPlyoPushUpEvaluator({ style }: PlyoPushUpSpec): ExerciseEv
         const reach = shoulderAt(pose, side).add(on(side, v(0.03, 0.02, 0.5)));
         at.lerp(reach, easeInOut(Math.min(1, air * 1.1)));
       }
+      const tap = style === 'chest_tap' ? easeInOut(Math.min(1, Math.max(0, air * 1.5 - 0.3))) : 0;
+      if (tap > 0) {
+        // Both palms come in to the chest at the top of the flight
+        const touch = pose.ribcage
+          .clone()
+          .addScaledVector(pose.torsoForward, 0.15)
+          .add(on(side, v(0.06, 0, 0)));
+        at.lerp(touch, tap);
+      }
       const relaxed = Math.min(1, air * 2);
       plantHand(
         pose,
         side,
         at,
         v(0, 1, 0),
-        style === 'superman' ? v(0, 0, 1) : v(0, -0.45 * relaxed, 1),
+        style === 'superman'
+          ? v(0, 0, 1)
+          : mixV(v(0, -0.45 * relaxed, 1), on(side, v(-1, 0, 0.35)), tap),
       );
+      if (tap > 0) {
+        const normal = v(0, 1, 0).addScaledVector(pose.torsoForward, tap * 0.01);
+        pose[`handPalmNormal${side}`] = normal.normalize();
+      }
       pose[`elbowPole${side}`].copy(on(side, v(0.6, 0.5, -0.6))).normalize();
     }
     mount(eq, pose);
@@ -591,34 +737,62 @@ export function createPlyoPushUpEvaluator({ style }: PlyoPushUpSpec): ExerciseEv
 type Hands = { L: THREE.Vector3; R: THREE.Vector3 };
 const pair = (L: THREE.Vector3, R: THREE.Vector3): Hands => ({ L, R });
 
-export type PlancheLeanSpec = { kind: 'planche_lean' };
+export type PlancheLeanSpec = {
+  kind: 'planche_lean';
+  /** Feet on a box, so the body lies level. */
+  feet?: 'floor' | 'box';
+  /** Stays in the lean. */
+  hold?: boolean;
+  /** Fingers turned back toward the feet, or an underhand grip on parallettes. */
+  supinated?: boolean;
+  parallettes?: boolean;
+  /** Metres the shoulders travel past the hands. */
+  lean?: number;
+};
 
 /** Rocks from a high plank to a deep straight-arm lean over the toes, holds it and returns. */
-export function createPlancheLeanEvaluator(_spec: PlancheLeanSpec): ExerciseEvaluator {
-  const toes = v(0, 0.02, -0.72);
-  return ({ eq, cycle01 }) => {
+export function createPlancheLeanEvaluator(spec: PlancheLeanSpec): ExerciseEvaluator {
+  const raised = spec.feet === 'box' ? 0.5 : 0;
+  const toes = v(0, 0.02 + raised, -0.72);
+  const handY = spec.parallettes ? 0.196 : 0.032;
+  const handZ = 0.34 + (raised ? 0.05 : 0);
+  return ({ eq, cycle01, phaseIndex: tempoPhase }) => {
     eq.floorMat.visible = true;
-    const lean = keyframes(cycle01, [
-      [0, 0],
-      [0.27, 1],
-      [0.76, 1],
-      [1, 0],
-    ]);
+    const lean = spec.hold
+      ? 0.93 + 0.008 * breath(cycle01)
+      : keyframes(cycle01, [
+          [0, 0],
+          [0.27, 1],
+          [0.76, 1],
+          [1, 0],
+        ]);
     // Ankles roll forward over the planted toes
     const line = makeLine('floor');
-    const roll = mix(0.55, 1.85, lean);
+    const roll = mix(0.55, spec.hold ? 1.65 : 1.85, lean);
     line.pivot.set(0, toes.y + 0.186 * Math.sin(roll), toes.z - 0.186 * Math.cos(roll));
     const forward = v(0, -Math.sin(roll + 0.32), Math.cos(roll + 0.32));
     const sole = line.pivot.clone().addScaledVector(v(0, -forward.z, forward.y), 0.058);
     for (const side of SIDES) line[`foot${side}`].copy(sole).setX(side === 'L' ? 0.09 : -0.09);
     line.footForward = forward;
-    const at = { L: v(0.22, 0.032, 0.34), R: v(-0.22, 0.032, 0.34) };
-    const pose = plankPose(line, lockoutAngle(line, at, 0.1, 0.04), 0, 0.04);
+    const x = spec.parallettes ? 0.24 : 0.22;
+    const at = { L: v(x, handY, handZ), R: v(-x, handY, handZ) };
+    const pose = plankPose(line, lockoutAngle(line, at, raised ? -0.35 : 0.1, 0.04), 0, 0.04);
     for (const side of SIDES) {
-      plantHand(pose, side, at[side], v(0, 1, 0), on(side, v(0.75, 0, 0.66)));
+      if (spec.parallettes) {
+        // Thumbs point back at the feet with the palms turned forward
+        pose[`hand${side}`].copy(at[side]);
+        const s = side === 'L' ? 1 : -1;
+        pose[`handGripAxis${side}`] = v(0, 0, spec.supinated ? s : -s);
+      } else {
+        const fingers = spec.supinated ? v(0.5, 0, -0.87) : v(0.75, 0, 0.66);
+        plantHand(pose, side, at[side], v(0, 1, 0), on(side, fingers));
+      }
       pose[`elbowPole${side}`].copy(on(side, v(0.5, 0.3, -0.8))).normalize();
     }
-    const phaseIndex: Phase = cycle01 < 0.25 ? 0 : cycle01 < 0.5 ? 1 : cycle01 < 0.76 ? 2 : 3;
+    if (spec.parallettes) eq.use('parallettes').root.position.set(0, 0, handZ);
+    if (raised) eq.use('plyoBox').root.position.set(0, 0, toes.z - 0.16);
+    const rockPhase: Phase = cycle01 < 0.25 ? 0 : cycle01 < 0.5 ? 1 : cycle01 < 0.76 ? 2 : 3;
+    const phaseIndex = spec.hold ? tempoPhase : rockPhase;
     return { pose, phaseIndex, contraction01: 0.4 + 0.6 * lean, cycle01 };
   };
 }

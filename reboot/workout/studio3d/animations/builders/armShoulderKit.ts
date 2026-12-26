@@ -21,6 +21,11 @@ import {
 import { solveArm, solveRig } from '@/reboot/workout/studio3d/rigSolver';
 import { RIG_DIMS, type RigPose, type Side } from '@/reboot/workout/studio3d/rigTypes';
 import {
+  attachExtraLoad,
+  wrapDorsalBand,
+  type ExtraLoad,
+} from '@/reboot/workout/studio3d/animations/builders/armExtraLoads';
+import {
   V_X,
   V_Y,
   V_Z,
@@ -149,7 +154,11 @@ export type ArmBase =
   | 'stand'
   | 'split'
   | 'wall'
+  /** Back flat to the wall with the feet forward and the knees bent */
+  | 'wall_low'
   | 'hinge'
+  /** Bent over with a flat bench in front on the left, for the left hand */
+  | 'hinge_braced'
   | 'seated'
   | 'seated_fold'
   | 'kneel'
@@ -158,6 +167,10 @@ export type ArmBase =
   | 'half_kneel_right'
   | 'incline'
   | 'prone_incline'
+  /** Astride the seat of a steep bench, chest against its backrest */
+  | 'chest_braced'
+  /** Sideways on the seat of a steep bench, left ribs against its backrest */
+  | 'side_braced'
   | 'supine'
   | 'decline'
   | 'supine_floor'
@@ -207,18 +220,26 @@ export function makeArmBody(eq: EquipmentSet, base: ArmBase, lean?: number): Rig
       pose.footForwardR = vec(0, -0.3, 0.95);
       return pose;
     }
-    case 'wall': {
+    case 'wall':
+    case 'wall_low': {
       eq.use('studioWall');
-      const pose = makeStandingBase(0.86, 0, 0.15);
+      const low = base === 'wall_low';
+      const pose = makeStandingBase(low ? 0.76 : 0.86, 0, 0.15);
       for (const part of [pose.pelvis, pose.ribcage, pose.head]) part.z = -0.265;
-      setLegs(pose, [0.15, 0, -0.08], [0.15, 0.1, 1]);
+      setLegs(pose, [0.15, 0, low ? 0.1 : -0.08], [0.15, 0.1, 1]);
       return pose;
     }
-    case 'hinge': {
+    case 'hinge':
+    case 'hinge_braced': {
       const pose = makeStandingBase(0.83, 0, 0.17);
       pose.pelvis.z = -0.2;
       leanTrunk(pose, lean ?? 68);
       pose.head.y += 0.03;
+      if (base === 'hinge_braced') {
+        eq.flatBench.visible = true;
+        eq.flatBench.rotation.y = Math.PI / 2;
+        eq.flatBench.position.set(0.42, 0, 0.42);
+      }
       pose.headForward = vec(...LOOK_DOWN);
       return pose;
     }
@@ -256,6 +277,26 @@ export function makeArmBody(eq: EquipmentSet, base: ArmBase, lean?: number): Rig
       );
       setLegs(pose, [0.29, 0.05, -0.72], [0.42, -0.82, 0.38], [0, -0.32, 0.947]);
       pose.headForward = vec(0, -0.55, 0.83);
+      return pose;
+    }
+    case 'chest_braced': {
+      eq.inclineBench.visible = true;
+      eq.setInclineBenchAngle('upright');
+      eq.inclineBench.rotation.y = Math.PI;
+      const pose = lying([0, 0.56, -0.17], [0, 0.985, -0.056], [0, 1.18, 0.0], [0, -0.259, 0.966]);
+      setLegs(pose, [0.33, 0, 0.02], [0.75, 0.1, 0.65], [0.3, 0, 1]);
+      return pose;
+    }
+    case 'side_braced': {
+      eq.inclineBench.visible = true;
+      eq.setInclineBenchAngle('upright');
+      eq.inclineBench.rotation.y = -Math.PI / 2;
+      const pose = lying([-0.3, 0.53, 0], [-0.186, 0.955, 0], [-0.125, 1.15, 0.01], [0, 0, 1]);
+      pose.torsoRight.set(-0.966, 0.259, 0);
+      for (const side of SIDES) {
+        pose[`foot${side}`].set(-0.3 + sign(side) * 0.13, 0, 0.46);
+        pose[`kneePole${side}`].set(sign(side) * 0.1, 0.4, 0.9).normalize();
+      }
       return pose;
     }
     case 'supine':
@@ -331,7 +372,20 @@ export function makeArmBody(eq: EquipmentSet, base: ArmBase, lean?: number): Rig
 // The arm that is not working
 // ---------------------------------------------------------------------------
 
-export type FreeHand = 'hip' | 'side' | 'thigh' | 'belly' | 'pad' | 'chest' | 'post' | 'assist';
+export type FreeHand =
+  | 'hip'
+  | 'side'
+  | 'lap'
+  | 'low_back'
+  | 'thigh'
+  | 'belly'
+  | 'pad'
+  | 'chest'
+  | 'post'
+  | 'assist'
+  | 'frame'
+  | 'bench'
+  | 'bench_front';
 
 /** `assist` moves an assisting hand from its thigh (0) onto the working hand (1). */
 export function placeFreeHand(pose: RigPose, side: Side, where: FreeHand, assist = 0) {
@@ -346,6 +400,15 @@ export function placeFreeHand(pose: RigPose, side: Side, where: FreeHand, assist
   switch (where) {
     case 'side':
       placeArm(pose, side, [7, 40, 16, 74]);
+      return;
+    case 'lap':
+      // In front of the body, down to the thigh
+      placeArm(pose, side, [32, 108, 40, 112]);
+      return;
+    case 'low_back':
+      // The back of a fist against the spine at waist height
+      hand.copy(pose.pelvis).add(vec(s * 0.04, 0.16, -0.17));
+      pole.set(s, 0.1, -0.55).normalize();
       return;
     case 'thigh':
     case 'assist': {
@@ -374,6 +437,20 @@ export function placeFreeHand(pose: RigPose, side: Side, where: FreeHand, assist
       // A fist at the middle of the chest, holding the still end of a band
       hand.copy(pose.ribcage).add(vec(s * 0.05, 0.08, 0.2));
       pole.set(s, -0.35, 0).normalize();
+      return;
+    case 'bench':
+      // Straight arm to the edge of the seat
+      placeArm(pose, side, [16, -10, 12, 0]);
+      layFlat(V_Y, vec(s * 0.6, 0, 0.8));
+      return;
+    case 'bench_front':
+      hand.set(s * 0.24, 0.5, 0.4);
+      pole.set(s * 0.6, 0.1, -0.8).normalize();
+      layFlat(V_Y, V_Z);
+      return;
+    case 'frame':
+      // Round the side of an incline backrest the chest lies on
+      placeArm(pose, side, [38, 78, 96, 128]);
       return;
     case 'post':
       // Straight arm to an upright at shoulder height
@@ -413,7 +490,8 @@ export type ArmLoad =
   | 'cable_cuff'
   | 'crossover'
   | 'band'
-  | 'lever';
+  | 'lever'
+  | ExtraLoad;
 
 /** Where the pulley or band anchor stands and how high it is. */
 export type PullFrom = readonly [
@@ -424,7 +502,17 @@ export type PullFrom = readonly [
 ];
 
 /** `anchor` ties the band to the place given by `pull`; the others loop it round the body. */
-export type BandPath = 'anchor' | 'feet' | 'foot' | 'cross_foot' | 'heels' | 'hands' | 'wrists';
+export type BandPath =
+  | 'anchor'
+  | 'feet'
+  | 'foot'
+  | 'cross_foot'
+  | 'heels'
+  | 'hands'
+  | 'wrists'
+  | 'dorsal'
+  | 'seat'
+  | 'behind_back';
 
 export type ArmGrip = 'neutral' | 'supinated' | 'pronated';
 
@@ -441,6 +529,10 @@ export type LoadOptions = {
   crossZ: number;
   /** Lets the handle slide toward the fingertips, 0..1. */
   fingerRoll: number;
+  /** Depth of a pulley that stands at the side, when it is not just in front of the body. */
+  pullZ?: number;
+  /** Sideways place of a tower that stands in front or behind. */
+  pullX?: number;
 };
 
 /** Turns the cable tower to pull from one side and returns the pulley in tower space. */
@@ -616,7 +708,7 @@ export function attachLoad(eq: EquipmentSet, pose: RigPose, load: ArmLoad, o: Lo
     case 'cable_d':
     case 'cable_cuff': {
       const inLine = o.pull[0] === 'front' || o.pull[0] === 'behind';
-      const pulley = towerFor(inLine ? sign(active) * 0.2 : 0, 0.17);
+      const pulley = towerFor(inLine ? (o.pullX ?? sign(active) * 0.2) : 0, o.pullZ ?? 0.17);
       if (load === 'cable_cuff') wearCuff(eq, pose, active, pulley);
       else positionCableDHandle(eq, pulley, toTowerLocal(eq, hands[active].hand));
       return;
@@ -634,8 +726,28 @@ export function attachLoad(eq: EquipmentSet, pose: RigPose, load: ArmLoad, o: Lo
       attachBand(eq, pose, o);
       return;
     case 'none':
+      return;
     default:
+      attachExtraLoad(eq, pose, load, o, towerFor);
   }
+}
+
+/** Tied to the upright of the cable tower, or over a pull-up bar when it hangs from above. */
+export function bandAnchor(
+  eq: EquipmentSet,
+  o: Pick<LoadOptions, 'pull' | 'sides' | 'pullZ'>,
+  active: Side,
+): THREE.Vector3 {
+  const [from, height, gap = 0] = o.pull;
+  const anchor = vec(0, 2.2, 0.42 + gap);
+  if (height > 1.9) {
+    eq.pullupRig.visible = true;
+    eq.pullupRig.position.z = anchor.z;
+    return anchor;
+  }
+  const inLine = o.sides.length === 1 && (from === 'front' || from === 'behind');
+  const post = standTower(eq, o.pull, inLine ? sign(active) * 0.2 : 0, o.pullZ ?? 0.17);
+  return anchor.copy(eq.cableTower.localToWorld(post));
 }
 
 function attachBand(eq: EquipmentSet, pose: RigPose, o: LoadOptions) {
@@ -662,6 +774,20 @@ function attachBand(eq: EquipmentSet, pose: RigPose, o: LoadOptions) {
     case 'heels':
       positionBandBetween(band, [l, underFoot('L', -0.12), underFoot('R', -0.12), r]);
       return;
+    case 'seat': {
+      // Pinned between the thighs and the seat, then up behind the back
+      const pinned = (s: number) => vec(s * 0.1, pose.pelvis.y - 0.09, pose.pelvis.z - 0.16);
+      positionBandBetween(band, [l, pinned(1), pinned(-1), r]);
+      return;
+    }
+    case 'behind_back': {
+      const back = pose.ribcage.clone().add(vec(hands[active].hand.x * 0.55, 0.1, -0.19));
+      positionBandBetween(band, [active === 'L' ? r : l, back, hands[active].hand]);
+      return;
+    }
+    case 'dorsal':
+      wrapDorsalBand(eq, pose, active, o.thumbs[active], bandAnchor(eq, o, active));
+      return;
     case 'hands':
       positionBandBetween(band, [l, r]);
       return;
@@ -679,17 +805,7 @@ function attachBand(eq: EquipmentSet, pose: RigPose, o: LoadOptions) {
     }
     case 'anchor':
     default: {
-      // Tied to the upright of the cable tower, or over a pull-up bar when it hangs from above
-      const [from, height, gap = 0] = o.pull;
-      const anchor = vec(0, 2.2, 0.42 + gap);
-      if (height > 1.9) {
-        eq.pullupRig.visible = true;
-        eq.pullupRig.position.z = anchor.z;
-      } else {
-        const inLine = single && (from === 'front' || from === 'behind');
-        const post = standTower(eq, o.pull, inLine ? sign(active) * 0.2 : 0, 0.17);
-        anchor.copy(eq.cableTower.localToWorld(post));
-      }
+      const anchor = bandAnchor(eq, o, active);
       positionBandBetween(band, single ? [anchor, hands[active].hand] : [l, anchor, r]);
     }
   }

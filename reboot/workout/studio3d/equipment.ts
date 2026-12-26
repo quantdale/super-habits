@@ -121,6 +121,10 @@ import {
   type WideNeutralBarProp,
 } from '@/reboot/workout/studio3d/equipmentPullProps';
 import { buildOddProps, type OddPropsStation } from '@/reboot/workout/studio3d/equipmentOddProps';
+import {
+  buildPressArmKit,
+  type PressArmKitProp,
+} from '@/reboot/workout/studio3d/equipmentPressArmProps';
 
 /** Where the hips rest on `inclineBench`; its low and high settings turn about this point. */
 export const INCLINE_HIP = { y: 0.472, z: 0.145 } as const;
@@ -187,6 +191,7 @@ export type LazyStations = {
   pulldownMachine: PulldownMachineStation;
   /** Specialty bars, strongman objects and everyday props; show them with `showOddPart`. */
   oddProps: OddPropsStation;
+  pressArmKit: PressArmKitProp;
 };
 
 export type LazyStationKey = keyof LazyStations;
@@ -316,6 +321,7 @@ const ALL_LAZY_KEYS: readonly LazyStationKey[] = [
   'bandPost',
   'pulldownMachine',
   'oddProps',
+  'pressArmKit',
 ];
 
 function createLazyStation<K extends LazyStationKey>(
@@ -434,6 +440,8 @@ function createLazyStation<K extends LazyStationKey>(
       return buildPulldownMachine(m) as LazyStations[K];
     case 'oddProps':
       return buildOddProps(m) as LazyStations[K];
+    case 'pressArmKit':
+      return buildPressArmKit(m) as LazyStations[K];
   }
 }
 
@@ -2292,6 +2300,8 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
       lazyCache.cableCrossover.handleL.rotation.set(0, 0, 0);
       lazyCache.cableCrossover.handleR.position.set(0, 0, 0);
       lazyCache.cableCrossover.handleR.rotation.set(0, 0, 0);
+      lazyCache.cableCrossover.handleL.visible = true;
+      lazyCache.cableCrossover.handleR.visible = true;
       lazyCache.cableCrossover.strandL.visible = false;
       lazyCache.cableCrossover.strandR.visible = false;
     }
@@ -2345,6 +2355,7 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
       lazyCache.abWheel.wheel.rotation.set(0, 0, 0);
     }
     if (lazyCache.gymRings) {
+      lazyCache.gymRings.ringL.visible = lazyCache.gymRings.ringR.visible = true;
       lazyCache.gymRings.ringL.position.set(0, 0, 0);
       lazyCache.gymRings.ringL.rotation.set(0, 0, 0);
       lazyCache.gymRings.ringR.position.set(0, 0, 0);

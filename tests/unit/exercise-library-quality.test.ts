@@ -190,6 +190,17 @@ describe('workout exercise library quality, athleticism & 3D biomechanical fidel
       const odd = eq.built.oddProps;
       const hasOdd = (...keys: (keyof NonNullable<typeof odd>)[]) =>
         Boolean(odd?.root.visible && keys.some((k) => odd[k].visible));
+      const pressArm = eq.built.pressArmKit?.root.visible ? eq.built.pressArmKit : undefined;
+      const hasClubOrMaceVisible = Boolean(
+        pressArm &&
+        (pressArm.clubL.visible ||
+          pressArm.clubR.visible ||
+          pressArm.maceL.visible ||
+          pressArm.maceR.visible),
+      );
+      const hasSpecialtyBarVisible = Boolean(
+        pressArm && (pressArm.swissBar.visible || pressArm.footballBar.visible),
+      );
       if (
         exercise.equipment === 'kettlebell' &&
         !eq.kettlebell.visible &&
@@ -202,7 +213,8 @@ describe('workout exercise library quality, athleticism & 3D biomechanical fidel
         exercise.equipment === 'dumbbells' &&
         !eq.dumbbellL.visible &&
         !eq.dumbbellR.visible &&
-        !hasOdd('ammoCan')
+        !hasOdd('ammoCan') &&
+        !hasClubOrMaceVisible
       ) {
         missingPropIssues.push(`${exercise.id}: missing dumbbells`);
       }
@@ -213,6 +225,7 @@ describe('workout exercise library quality, athleticism & 3D biomechanical fidel
         !eq.built.camberedBar?.root.visible &&
         !(eq.built.pressKit?.root.visible && eq.built.pressKit.camberBar.visible) &&
         !hasOdd('ssb', 'dropBar', 'yoke', 'axle', 'log', 'bambooBar') &&
+        !hasSpecialtyBarVisible &&
         !hasPlateVisible
       ) {
         missingPropIssues.push(`${exercise.id}: missing barbell`);

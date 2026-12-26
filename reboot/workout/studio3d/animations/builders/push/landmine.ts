@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { LANDMINE_YOKE_GRIP, type LandmineProp } from '@/reboot/workout/studio3d/equipmentProps';
 import { positionLandmineTo, type ExerciseEvaluator } from '@/reboot/workout/studio3d/poseHelpers';
 import type { RigPose } from '@/reboot/workout/studio3d/rigTypes';
+import { legDriveWaves } from '@/reboot/workout/studio3d/animations/builders/push/overhead';
 import {
   makePressBase,
   type PressBase,
@@ -23,7 +24,7 @@ export type LandminePushSpec = {
   kind: 'landmine';
   base: PressBase;
   /** `one` presses the sleeve with the right hand, `two` cups it, `yoke` uses the wide handle. */
-  hands: 'one' | 'two' | 'yoke';
+  hands: 'one' | 'two' | 'yoke' | 'one_yoke';
   /** Where the press starts: from the front of the shoulder or lower, against the chest. */
   from?: 'shoulder' | 'chest';
   /** Forward lean of the trunk, in radians. */
@@ -32,6 +33,12 @@ export type LandminePushSpec = {
   offset?: boolean;
   /** Turns the hips and chest into the press. */
   rotate?: boolean;
+  /** Steps the left foot forward into every press. */
+  step?: boolean;
+  /** Dips and drives with the legs. */
+  drive?: boolean;
+  /** Stands further out on a longer lever, so the handles rise almost straight up. */
+  longLever?: boolean;
 };
 
 /** The bar is lengthened so its arc rises as steeply as a full-size barbell's. */
@@ -39,6 +46,8 @@ const SCALE = 1.16;
 /** Hand position along the bar, from the pivot. */
 const SLEEVE = 1.58;
 const YOKE_BAR = 0.86;
+/** Where the yoke's crossbar meets the bar. */
+const YOKE_ROOT = 1.62;
 
 /** Sets the bar from a floor pivot at (0, pivotZ) so that `reach` metres up the bar sits at `at`. */
 function aimBar(lm: LandmineProp, pivotZ: number, at: THREE.Vector3) {
@@ -56,13 +65,21 @@ function aimBar(lm: LandmineProp, pivotZ: number, at: THREE.Vector3) {
 }
 
 export function createLandminePushEvaluator(spec: LandminePushSpec): ExerciseEvaluator {
-  const { base, hands, from = 'shoulder' } = spec;
-  const barReach = (hands === 'yoke' ? LANDMINE_YOKE_GRIP.z * YOKE_BAR : SLEEVE) * SCALE;
+  const { base, from = 'shoulder' } = spec;
+  const yoke = spec.hands === 'yoke' || spec.hands === 'one_yoke';
+  const hands = spec.hands === 'one_yoke' ? 'yoke' : spec.hands;
+  const lone = spec.hands === 'one' || spec.hands === 'one_yoke';
+  const yokeBar = spec.longLever ? 1.5 : YOKE_BAR;
+  // The yoke keeps its own proportions on a longer bar, bolted to the same end of it
+  const squash = YOKE_BAR / yokeBar;
+  const gripZ = YOKE_ROOT + (LANDMINE_YOKE_GRIP.z - YOKE_ROOT) * squash;
+  const barReach = (yoke ? gripZ * yokeBar : SLEEVE) * SCALE;
 
-  const makeBody = (press: number): RigPose => {
-    const pose = makePressBase(eqRef!, base, { lean: (spec.lean ?? 0) + 0.07 * press });
+  const makeBody = (press: number, dip = 0): RigPose => {
+    const pose = makePressBase(eqRef!, base, { lean: (spec.lean ?? 0) + 0.07 * press, dip });
+    if (spec.step) stepIn(pose, press);
     if (spec.rotate) turnBody(pose, press);
-    const working: Side[] = hands === 'one' ? ['R'] : ['L', 'R'];
+    const working: Side[] = lone ? ['R'] : ['L', 'R'];
     for (const side of working) {
       pose[`shoulderLift${side}`] = 0.03 * press;
       pose[`shoulderProtract${side}`] = 0.035 * press;
@@ -107,15 +124,22 @@ export function createLandminePushEvaluator(spec: LandminePushSpec): ExerciseEva
     return arc;
   };
 
-  return ({ eq, depth, phaseIndex, cycle01 }) => {
+  return ({ eq, depth, phaseIndex: tempoPhase, cycle01 }) => {
     eqRef = eq;
-    const press = 1 - depth;
+    const legs = spec.drive ? legDriveWaves(cycle01, false) : undefined;
+    const press = legs ? legs.press : 1 - depth;
+    const phaseIndex = legs ? legs.phase : tempoPhase;
     const { pivotZ, low, high } = measure();
-    const pose = makeBody(press);
+    const sink = legs ? legs.dip * 0.1 : 0;
+    const pose = makeBody(press, sink);
     const lm = eq.use('landmine');
     lm.yoke.visible = hands === 'yoke';
-    lm.bar.scale.z = hands === 'yoke' ? YOKE_BAR : 1;
-    const at = onArc(mix(low, high, press), pivotZ, handX(press));
+    lm.bar.scale.z = yoke ? yokeBar : 1;
+    // Keeps the handle its own size on a stretched bar
+    lm.yoke.scale.z = yoke ? squash : 1;
+    lm.yoke.position.z = yoke ? YOKE_ROOT * (1 - squash) : 0;
+    // The bar sinks with the shoulders in the dip
+    const at = onArc(mix(low - sink, high, press), pivotZ, handX(press));
     aimBar(lm, pivotZ, at);
     const barUp = v(0, 0, 1).transformDirection(lm.bar.matrixWorld);
 
@@ -130,7 +154,7 @@ export function createLandminePushEvaluator(spec: LandminePushSpec): ExerciseEva
     } else if (hands === 'yoke') {
       for (const side of SIDES) {
         pose[`hand${side}`]
-          .copy(on(side, v(LANDMINE_YOKE_GRIP.x, 0, LANDMINE_YOKE_GRIP.z)))
+          .copy(on(side, v(LANDMINE_YOKE_GRIP.x, 0, gripZ)))
           .applyMatrix4(lm.bar.matrixWorld);
         pose[`elbowPole${side}`].copy(on(side, v(0.45, -0.85, -0.1))).normalize();
       }
@@ -138,6 +162,10 @@ export function createLandminePushEvaluator(spec: LandminePushSpec): ExerciseEva
       if (pose.handL.x < 0) [pose.handL, pose.handR] = [pose.handR, pose.handL];
       pose.handGripAxisL = v(1, 0, 0);
       pose.handGripAxisR = v(1, 0, 0);
+      if (lone) {
+        pose.handGripAxisL = undefined;
+        handOnHip(pose, 'L');
+      }
     } else {
       // Both palms wrap the end of the sleeve
       const fingers = barUp
@@ -158,6 +186,13 @@ export function createLandminePushEvaluator(spec: LandminePushSpec): ExerciseEva
     }
     return { pose, phaseIndex, contraction01: press, cycle01 };
   };
+}
+
+/** Weight on the back foot at the shoulder, then a step onto the left foot with the punch. */
+function stepIn(pose: RigPose, press: number) {
+  for (const p of [pose.pelvis, pose.ribcage, pose.head]) p.z += mix(-0.1, 0.07, press);
+  pose.footL.z = mix(0.02, 0.3, press);
+  pose.footL.y = 0.05 * Math.sin(press * Math.PI);
 }
 
 /** Coiled over the back hip at the start, chest and back heel turned through at the finish. */
