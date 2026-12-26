@@ -4,6 +4,7 @@ import {
   applyThumbGrip,
   positionBandBetween,
 } from '@/reboot/workout/studio3d/poseHelpers';
+import { solveRig } from '@/reboot/workout/studio3d/rigSolver';
 import type { RigPose } from '@/reboot/workout/studio3d/rigTypes';
 import {
   ahead,
@@ -124,10 +125,17 @@ const birdDog =
     both((side, s) => {
       const legOut = out[side === 'L' ? 'R' : 'L'];
       const kneeUp = sweep && side === 'L' ? 0.16 : 0;
-      if (legOut <= 0 && !kneeUp) {
-        const toes = vec(s * 0.1, MAT + 0.06 + lift * 0.4, hipZ - 0.47);
-        plant(pose, side, toes, vec(0, -1, 0.35), vec(0, -0.3, -0.95));
-      } else {
+      const toes = vec(s * 0.1, MAT + 0.06 + lift * 0.4, hipZ - 0.47);
+      const toeLine = vec(0, -0.3, -0.95);
+      plant(pose, side, toes, vec(0, -1, 0.35), toeLine);
+      if (legOut > 0 && !kneeUp) {
+        // Leaves the mat from exactly where it was kneeling.
+        const { hip, knee, ankle } = solveRig(pose)[side];
+        const thigh = knee.clone().sub(hip).normalize();
+        const shin = ankle.clone().sub(knee).normalize();
+        const point = mix(toeLine, vec(0, -0.9, -0.4), legOut);
+        leg(pose, side, mix(thigh, down(1.57), legOut), mix(shin, down(1.6), legOut), point);
+      } else if (kneeUp) {
         leg(
           pose,
           side,
@@ -143,10 +151,15 @@ const birdDog =
         return;
       }
       reach(pose, side, ahead(0.08));
-      const start = vec(s * 0.19, MAT + (sweep ? 0.1 : 0.05), shoulder.z + (sweep ? -0.05 : 0.02));
+      const start = vec(s * 0.19, MAT + (sweep ? 0.1 : 0.006), shoulder.z + (sweep ? -0.05 : 0.01));
       const at = mix(start, pose[`hand${side}`], armOut);
-      at.y -= Math.sin(armOut * Math.PI) * 0.03;
-      handTo(pose, side, at, vec(s * 0.6, 0.1, -0.8), 'fist');
+      handTo(
+        pose,
+        side,
+        at,
+        mix(vec(s * 0.3, 0.1, -0.95), vec(s * 0.6, 0.1, -0.8), armOut),
+        'fist',
+      );
     });
 
     if (pad) {

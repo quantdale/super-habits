@@ -47,7 +47,15 @@ function hold(pose: RigPose, at: THREE.Vector3, along: THREE.Vector3, drive: num
     const out = right.clone().multiplyScalar(-s);
     if (drive >= 0 && side === 'R') out.copy(mix(right, along.clone().negate(), drive)).normalize();
     if (drive > 0 && side === 'L') out.addScaledVector(along, -0.6 * drive).normalize();
-    const elbow = out.clone().add(vec(0, drive >= 0 && side === 'R' ? 0.1 : -0.75, 0));
+    const elbow = out.clone().add(vec(0, -0.75, 0));
+    if (drive >= 0 && side === 'R') {
+      // High and wide behind the ball, wherever the arm is on its way out.
+      elbow
+        .copy(right)
+        .multiplyScalar(1 - 0.8 * drive)
+        .add(vec(0, 0.15 + 0.5 * drive, 0))
+        .addScaledVector(pose.torsoForward, -0.35);
+    }
     handTo(pose, side, at.clone().addScaledVector(out, BALL + open), elbow, 'flat');
     pose[`handPalmNormal${side}`] = out;
     pose[`handForward${side}`] = mix(along, vec(0, 1, 0), side === 'R' ? Math.max(0, drive) : 0);

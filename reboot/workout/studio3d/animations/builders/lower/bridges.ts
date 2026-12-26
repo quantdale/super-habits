@@ -63,7 +63,7 @@ export const heelOn = (pose: RigPose, side: Side, x: number, top: number, z: num
 
 /** Free leg long and straight up over the hip. */
 export const straightUp = (pose: RigPose, side: Side) =>
-  aimLeg(pose, side, dir(0, 1, 0.12), dir(0, 1, 0.02), dir(0, 0.2, -0.98));
+  aimLeg(pose, side, dir(0, 1, 0.02), dir(0, 1, 0.1), dir(0, 0.2, -0.98));
 
 /** Free leg folded with its knee over the hip. */
 export const tuckLeg = (pose: RigPose, side: Side) =>

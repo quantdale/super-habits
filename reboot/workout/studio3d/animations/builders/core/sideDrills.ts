@@ -137,13 +137,11 @@ const hipHinge: CoreMove = (ctx) => {
     right: vec(0, -1, 0),
   });
   bottomForearm(pose, supportZ);
-  const knee = vec(1, 0.05, 0.1);
-  plant(pose, 'R', vec(-0.058, MAT + HALF_SHOE, ANKLE_Z), knee, vec(1, 0, -0.1));
-  plant(pose, 'L', vec(-0.058, MAT + HALF_SHOE + 0.092, ANKLE_Z), knee, vec(1, 0, -0.1));
-  if (depth < 0.02) {
-    legTo(pose, 'R', 0, MAT + HALF_SHOE, ANKLE_Z);
-    legTo(pose, 'L', 0, MAT + HALF_SHOE + 0.092, ANKLE_Z);
-  }
+  // The feet stay exactly where the long bridge has them.
+  legTo(line, 'R', 0, MAT + HALF_SHOE, ANKLE_Z);
+  legTo(line, 'L', 0, MAT + HALF_SHOE + 0.092, ANKLE_Z);
+  for (const side of ['L', 'R'] as const)
+    plant(pose, side, line[`foot${side}`], vec(1, 0.05, 0.1), line[`footForward${side}`]);
   handAcross(pose);
   return frame(ctx, pose, 1 - 0.45 * depth);
 };

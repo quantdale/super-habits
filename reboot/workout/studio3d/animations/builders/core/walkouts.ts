@@ -43,7 +43,7 @@ export function walkout(times: Times, extra: number, pushUp: boolean): CoreMove 
       const [from, to] = back ? [times.hold, times.back] : [times.down, times.out];
       const t = clamp((c - from) / (to - from), 0, 1) * 3.5 - (side === 'R' ? 0 : 0.5);
       const done = clamp(Math.floor(t), 0, 3);
-      const swing = done === 3 ? 0 : clamp((t - done) * 1.8, 0, 1);
+      const swing = done === 3 ? 0 : clamp(t - done, 0, 1);
       const share = (done + swing * swing * (3 - 2 * swing)) / 3;
       return { share: back ? 1 - share : share, lift: Math.sin(swing * Math.PI) ** 2 * 0.045 };
     };

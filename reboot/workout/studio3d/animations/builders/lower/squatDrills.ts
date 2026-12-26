@@ -256,6 +256,7 @@ export function evalZercherFloor(_spec: LowerSpec, ctx: ExerciseAnimContext) {
   applyLoad(eq, pose, 'zercher_bar');
   eq.barbell.position.add(v(0, 0.008, 0.008));
   const hooked = { L: pose.handL.clone(), R: pose.handR.clone() };
+  const hookedPole = { L: pose.elbowPoleL.clone(), R: pose.elbowPoleR.clone() };
   const crook = eq.barbell.position.clone();
   const own = back > 0 ? 1 - easeInOut(back * 3) : hook;
   if (own < 1) {
@@ -263,7 +264,8 @@ export function evalZercherFloor(_spec: LowerSpec, ctx: ExerciseAnimContext) {
       const s = signOf(side);
       const hand = barHang.clone().add(v(s * 0.3, 0, 0));
       hand.lerp(hooked[side], own).add(v(0, -0.15 * Math.sin(Math.PI * own), 0));
-      setHand(pose, side, hand, v(s * lerp(0.4, 0.22, own), -0.5 * own, lerp(-0.85, 0.58, own)));
+      const pole = v(s * lerp(0.4, 0.22, own), -0.5 * own, lerp(-0.85, 0.58, own));
+      setHand(pose, side, hand, pole.lerp(hookedPole[side], own ** 4));
       if (own < 0.5) pose[`handPosture${side}`] = 'grip';
     }
     if (own < 0.5) applyBarGrip(pose, 'pronated');

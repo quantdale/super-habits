@@ -90,9 +90,14 @@ function sliderNegative(spec: LowerSpec, ctx: ExerciseAnimContext) {
   heelOn(pose, 'L', 0.12, 0.03, heelZ(out), 0.6);
   if (spec.stiff) straightUp(pose, 'R');
   else tuckLeg(pose, 'R');
-  const [free, toe] = [pose.footR.clone(), pose.footForwardR!.clone()];
+  const [free, toe, knee] = [
+    pose.footR.clone(),
+    pose.footForwardR!.clone(),
+    pose.kneePoleR.clone(),
+  ];
   heelOn(pose, 'R', 0.12, 0.03, heelZ(0), 0.6);
   pose.footR.lerp(free, lifted);
+  pose.kneePoleR.lerp(knee, lifted).normalize();
   pose.footForwardR!.lerp(toe, lifted).normalize();
   discs(ctx, [
     [0.12, heelZ(out)],

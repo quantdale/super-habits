@@ -226,12 +226,11 @@ export function evalStepPattern(spec: LowerSpec, ctx: ExerciseAnimContext) {
   let phaseIndex: Phase;
   if (pattern === 'repeater') {
     // The lead foot stays on the corner while the other knee pumps three times.
-    leadUp = onPlatform(half, 0, 0.88, 0.11);
-    const pump =
-      half < 0.12 || half > 0.86 ? 0 : Math.sin(((half - 0.12) / 0.74) * Math.PI * 3) ** 2;
+    leadUp = onPlatform(half, 0.01, 0.8, 0.18);
+    const pump = half < 0.2 || half > 0.8 ? 0 : Math.sin(((half - 0.2) / 0.6) * Math.PI * 3) ** 2;
     knee = pump;
     trailUp = pump;
-    phaseIndex = half < 0.12 ? 0 : half < 0.61 ? 1 : half < 0.86 ? 2 : 3;
+    phaseIndex = half < 0.2 ? 0 : half < 0.6 ? 1 : half < 0.8 ? 2 : 3;
   } else if (pattern === 'poise') {
     leadUp = onPlatform(half, 0.04, 0.8, 0.18);
     trailUp = onPlatform(half, 0.22, 0.62, 0.18);
@@ -254,20 +253,21 @@ export function evalStepPattern(spec: LowerSpec, ctx: ExerciseAnimContext) {
   );
   const place = (foot: Side, up: number, high: number) => {
     const moving = Math.sin(Math.PI * up);
-    if (up < 0.02 && pattern !== 'repeater') {
-      // The foot still on the floor rolls up on to its toes as the other leg lifts the body.
-      const planted = onToes(signOf(foot) * 0.1, 0.057, 0.62 * (foot === lead ? trailUp : leadUp));
-      setFoot(pose, foot, planted.at, planted.toe, KNEE_AHEAD);
-      return;
-    }
     const x = signOf(foot) * 0.1;
-    setFoot(
-      pose,
-      foot,
-      v(x, top * easeInOut(Math.min(1, up * 1.6)) + 0.1 * moving + high, lerp(-0.12, 0.29, up)),
-      v(0, -0.3 * moving, 1),
-      KNEE_AHEAD,
+    const start =
+      pattern === 'repeater'
+        ? { at: v(x, 0, -0.12), toe: v(0, 0, 1) }
+        : onToes(x, 0.057, 0.62 * (foot === lead ? trailUp : leadUp));
+    const at = v(
+      x,
+      lerp(start.at.y, top + high, easeInOut(Math.min(1, up * 1.6))) + 0.18 * moving,
+      lerp(start.at.z, 0.29, up ** 1.35),
     );
+    const toe = start.toe
+      .clone()
+      .lerp(v(0, 0.04 * moving, 1), Math.min(1, up * 2.5))
+      .normalize();
+    setFoot(pose, foot, at, toe, KNEE_AHEAD);
   };
   place(lead, leadUp, 0);
   if (pattern === 'repeater') {

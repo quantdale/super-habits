@@ -3613,6 +3613,8 @@ export const LEGS_EXPANDED2_SPECS = [
     commonMistake:
       'Planting the working foot too far ahead of the hips, causing you to fall back onto the mat.',
     phaseLabels: ['Deep Descent', 'Tucked Back Roll', 'Close Foot Plant', 'Momentum Stand'],
+    cameraRadius: 4.6,
+    focusY: 0.8,
     motion: { family: 'lower', posture: 'candlestick_pistol', loopSec: 6 },
   },
   {
