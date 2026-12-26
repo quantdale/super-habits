@@ -898,7 +898,7 @@ export const SHOULDERS_EXPANDED2_SPECS = [
   },
   {
     id: 'steel_mace_offset_overhead_press',
-    name: 'Steel Mace Offset Barbell Overhead Press',
+    name: 'Steel Mace Offset Overhead Press',
     aliases: [
       'macebell offset strict overhead press',
       'uneven lever steel mace press',
@@ -3494,7 +3494,7 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     formCues: [
       'Hinge forward supporting your non-working hand on your thigh while the working arm hangs dead limp.',
       'Hold a very light weight and shift your body weight gently to start small passive circles.',
-      'Keep the deltoid and upper trap totally relaxed so gravity creates soothing joint traction.',
+      'Keep the deltoid and upper trap totally relaxed so the arm hangs loose and moves passively.',
     ],
     breathingCue:
       'Take slow, sighing exhales to release all guarding tension around the shoulder joint.',
@@ -3533,7 +3533,7 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     breathingCue: 'Inhale gently lifting overhead; exhale softening into the two-second stretch.',
     commonMistake:
       'Pushing into sharp pinching pain or arching the lower back to force higher arm travel.',
-    phaseLabels: ['SLOW RETURN', 'THIGH REST GRIP', 'ASSISTED LIFT UP', 'PAIN-FREE PAUSE'],
+    phaseLabels: ['SLOW RETURN', 'THIGH REST GRIP', 'ASSISTED LIFT UP', 'GENTLE TOP PAUSE'],
     focusY: 0.4,
     cameraRadius: 3,
     motion: {

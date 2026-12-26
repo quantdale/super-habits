@@ -251,6 +251,7 @@ export function showPressArmKit(
   // Straps appear one by one as they are laid
   for (const strap of kit.straps) strap.visible = false;
   kit.coneGrip.visible = parts.includes('coneGrip');
+  kit.ezHandle.visible = parts.includes('ezHandle');
   kit.strapHandleL.visible = kit.strapHandleR.visible = parts.includes('strapHandles');
   return kit;
 }

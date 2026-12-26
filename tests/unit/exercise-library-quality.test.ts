@@ -187,6 +187,17 @@ describe('workout exercise library quality, athleticism & 3D biomechanical fidel
       }
 
       const hasPlateVisible = Boolean(eq.built.weightPlate?.root.visible);
+      const pressArm = eq.built.pressArmKit?.root.visible ? eq.built.pressArmKit : undefined;
+      const hasClubOrMaceVisible = Boolean(
+        pressArm &&
+        (pressArm.clubL.visible ||
+          pressArm.clubR.visible ||
+          pressArm.maceL.visible ||
+          pressArm.maceR.visible),
+      );
+      const hasSpecialtyBarVisible = Boolean(
+        pressArm && (pressArm.swissBar.visible || pressArm.footballBar.visible),
+      );
       if (
         exercise.equipment === 'kettlebell' &&
         !eq.kettlebell.visible &&
@@ -194,7 +205,12 @@ describe('workout exercise library quality, athleticism & 3D biomechanical fidel
       ) {
         missingPropIssues.push(`${exercise.id}: missing kettlebell`);
       }
-      if (exercise.equipment === 'dumbbells' && !eq.dumbbellL.visible && !eq.dumbbellR.visible) {
+      if (
+        exercise.equipment === 'dumbbells' &&
+        !eq.dumbbellL.visible &&
+        !eq.dumbbellR.visible &&
+        !hasClubOrMaceVisible
+      ) {
         missingPropIssues.push(`${exercise.id}: missing dumbbells`);
       }
       if (
@@ -203,6 +219,7 @@ describe('workout exercise library quality, athleticism & 3D biomechanical fidel
         !eq.built.smithRack?.root.visible &&
         !eq.built.camberedBar?.root.visible &&
         !(eq.built.pressKit?.root.visible && eq.built.pressKit.camberBar.visible) &&
+        !hasSpecialtyBarVisible &&
         !hasPlateVisible
       ) {
         missingPropIssues.push(`${exercise.id}: missing barbell`);

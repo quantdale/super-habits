@@ -494,7 +494,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
       'static euro pinch endurance hold',
     ],
     bodyPart: 'arms',
-    equipment: 'barbell',
+    equipment: 'yoga block',
     trainingStyle: 'Strength',
     movementPattern: 'Tendon & Isometric',
     primaryMuscles: ['forearms'],
