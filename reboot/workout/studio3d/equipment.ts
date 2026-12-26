@@ -157,6 +157,12 @@ import {
   type StallBarsProp,
   type WristCuffsProp,
 } from '@/reboot/workout/studio3d/equipmentPullMore';
+import {
+  buildFlexBar,
+  buildRolledTowel,
+  type FlexBarProp,
+  type RolledTowelProp,
+} from '@/reboot/workout/studio3d/equipmentTendonProps';
 
 /** Where the hips rest on `inclineBench`; its low and high settings turn about this point. */
 export const INCLINE_HIP = { y: 0.472, z: 0.145 } as const;
@@ -242,6 +248,8 @@ export type LazyStations = {
   hangboard: HangboardProp;
   wristCuffs: WristCuffsProp;
   clothTails: ClothTailsProp;
+  flexBar: FlexBarProp;
+  rolledTowel: RolledTowelProp;
 };
 
 export type LazyStationKey = keyof LazyStations;
@@ -389,6 +397,8 @@ const ALL_LAZY_KEYS: readonly LazyStationKey[] = [
   'hangboard',
   'wristCuffs',
   'clothTails',
+  'flexBar',
+  'rolledTowel',
 ];
 
 function createLazyStation<K extends LazyStationKey>(
@@ -541,6 +551,10 @@ function createLazyStation<K extends LazyStationKey>(
       return buildWristCuffs(m) as LazyStations[K];
     case 'clothTails':
       return buildClothTails(m) as LazyStations[K];
+    case 'flexBar':
+      return buildFlexBar(m) as LazyStations[K];
+    case 'rolledTowel':
+      return buildRolledTowel(m) as LazyStations[K];
   }
 }
 

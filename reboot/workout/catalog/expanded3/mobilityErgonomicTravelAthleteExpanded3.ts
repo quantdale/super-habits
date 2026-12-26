@@ -298,7 +298,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     motion: {
       family: 'tendon_joint_longevity',
       kind: 'tendon_nerve_glide_floss',
-      variant: 2,
+      variant: 4,
       rom: 0.9,
     },
   },

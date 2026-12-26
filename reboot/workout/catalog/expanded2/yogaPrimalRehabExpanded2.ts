@@ -4988,7 +4988,7 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       'Actively rotate the bottom palm downward away from the top hand toward the floor (RAILs).',
     ],
     breathingCue:
-      'Keep pressure moderate and pain-free; never force through front-shoulder pinching.',
+      'Keep pressure moderate and comfortable; never force through front-shoulder tightness.',
     commonMistake:
       'Pinning the bottom scapula straight down, which jams the anterior humeral head.',
     phaseLabels: ['Set Rolled Sleeper', 'PAILs Push Upward', 'RAILs Pull Toward Mat', 'Own New IR'],
@@ -5252,7 +5252,7 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       family: 'tendon_joint_longevity',
       kind: 'kneeling_true_half_kneel_press_pull',
       equip: 'dowel',
-      variant: 2,
+      variant: 13,
       isHold: true,
       rom: 0.85,
     },
@@ -5711,6 +5711,7 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       equip: 'dowel',
       isHold: true,
       rom: 1,
+      variant: 2,
     },
   },
   {
@@ -5750,6 +5751,7 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       equip: 'dowel',
       isHold: true,
       rom: 0.85,
+      variant: 1,
     },
   },
   {
@@ -6538,7 +6540,7 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
     tempo: '3-1-3-1',
     tags: ['clinical rehab', 'scapula', 'serratus', 'foam roller', 'overhead'],
     description:
-      'Presses the outer forearms lightly into a horizontal foam roller on the wall while rolling smoothly upward to train pain-free scapular upward rotation.',
+      'Presses the outer forearms lightly into a horizontal foam roller on the wall while rolling smoothly upward to train smooth scapular upward rotation.',
     formCues: [
       'Pin a horizontal foam roller against the wall with parallel pinky-side forearms at shoulder height.',
       'Push gently into the roller to lightly protract the shoulder blades before gliding upward.',
@@ -7020,7 +7022,7 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
     formCues: [
       'Extend one arm out sideways with shoulder depressed and palm facing upward.',
       'Extend the wrist (fingers down) while simultaneously tilting your ear toward the same shoulder.',
-      'Then flex the wrist inward as you tilt your head gently away—keep every rep light and pain-free.',
+      'Then flex the wrist inward as you tilt your head gently away—keep every rep light and comfortable.',
     ],
     breathingCue: 'Breathe quietly and stop well short of numbness or strong tingling.',
     commonMistake:
@@ -7106,7 +7108,7 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
     motion: {
       family: 'tendon_joint_longevity',
       kind: 'tendon_nerve_glide_floss',
-      variant: 1,
+      variant: 3,
       rom: 0.9,
     },
   },

@@ -1362,7 +1362,7 @@ export const LEGS_EXPANDED2_SPECS = [
     unilateral: true,
     tags: ['rehab', 'pt', 'patellar-tendon', 'isometric', 'slant-board', 'single-leg'],
     description:
-      'High-tension unilateral isometric hold on a twenty-five-degree slant board delivering targeted heavy isometric patellar tendon loading for jumper-knee rehabilitation.',
+      'High-tension unilateral isometric hold on a 25-degree slant board delivering steady single-leg quadriceps and patellar tendon loading.',
     formCues: [
       'Stand on one leg on the slant board with light fingertip wall support for balance if needed',
       'Lower to roughly sixty degrees of knee flexion with an upright trunk and steady arch',
@@ -1440,7 +1440,7 @@ export const LEGS_EXPANDED2_SPECS = [
     unilateral: true,
     tags: ['rehab', 'pt', 'ankle', 'posterior-tibialis', 'eccentric', 'tendon', 'bands'],
     description:
-      'Slow-eccentric banded inversion designed specifically for posterior tibialis tendinopathy and medial shin-splint resilience.',
+      'Slow-eccentric banded inversion building posterior tibialis strength and medial lower-leg load tolerance.',
     formCues: [
       'Stabilize the lower leg across the opposite knee or bench and sweep the foot smoothly inward',
       'Hold one second at peak inversion, then brake slowly against the band for four seconds',
@@ -1478,7 +1478,7 @@ export const LEGS_EXPANDED2_SPECS = [
       'Comprehensive four-quadrant banded ankle conditioning sequence training dorsiflexion, plantarflexion, inversion, and eversion evenly around the talocrural and subtalar joints.',
     formCues: [
       'Keep the knee steady and isolate pure ankle arcs in all four cardinal compass directions',
-      'Move smoothly to pain-free end range with a crisp one-second control pause each direction',
+      'Move smoothly to comfortable end range with a crisp one-second control pause in each direction',
       'Match tempo and tension symmetrically between medial and lateral quadrants',
     ],
     breathingCue:
@@ -1490,7 +1490,7 @@ export const LEGS_EXPANDED2_SPECS = [
       family: 'tendon_joint_longevity',
       archetype: 'mobility_flow',
       kind: 'tendon_ankle_4way_eversion_band',
-      variant: 0,
+      variant: 2,
       rom: 1.0,
     },
   },
@@ -1555,7 +1555,7 @@ export const LEGS_EXPANDED2_SPECS = [
       family: 'tendon_joint_longevity',
       archetype: 'isometric_breathe',
       kind: 'tendon_short_foot_big_toe_iso',
-      variant: 1,
+      variant: 3,
       rom: 0.9,
     },
   },
@@ -1594,7 +1594,7 @@ export const LEGS_EXPANDED2_SPECS = [
       family: 'tendon_joint_longevity',
       archetype: 'isometric_breathe',
       kind: 'tendon_short_foot_big_toe_iso',
-      variant: 0,
+      variant: 2,
       isHold: true,
       rom: 0.9,
     },
@@ -2045,7 +2045,7 @@ export const LEGS_EXPANDED2_SPECS = [
     unilateral: true,
     tags: ['rehab', 'pt', 'plantar-fasciitis', 'rathleff', 'windlass', 'achilles'],
     description:
-      'Evidence-based Rathleff protocol heavy-slow calf raise placing a rolled towel under the toes to engage the windlass mechanism and remodel stubborn plantar fascia collagen.',
+      'Rathleff heavy-slow calf raise placing a rolled towel under the toes to engage the plantar windlass mechanism and load the foot arch and Achilles.',
     formCues: [
       'Stand with the forefoot on a step and a tightly rolled towel propping all five toes upward',
       'Rise deliberately over three seconds into full heel elevation and hold two full seconds at top',
@@ -3602,7 +3602,7 @@ export const LEGS_EXPANDED2_SPECS = [
       family: 'tendon_joint_longevity',
       archetype: 'strength_controlled',
       kind: 'tendon_slant_board_decline_single_leg',
-      variant: 0,
+      variant: 2,
       rom: 1.0,
     },
   },
@@ -6172,7 +6172,7 @@ export const LEGS_EXPANDED2_SPECS = [
       family: 'tendon_joint_longevity',
       archetype: 'hypertrophy_stretch',
       kind: 'tendon_single_leg_hip_thrust_bridge',
-      variant: 0,
+      variant: 3,
       rom: 0.62,
     },
   },
@@ -6404,7 +6404,7 @@ export const LEGS_EXPANDED2_SPECS = [
       family: 'tendon_joint_longevity',
       archetype: 'strength_controlled',
       kind: 'tendon_single_leg_hip_thrust_bridge',
-      variant: 1,
+      variant: 2,
       rom: 0.85,
     },
   },
@@ -6443,8 +6443,9 @@ export const LEGS_EXPANDED2_SPECS = [
       family: 'tendon_joint_longevity',
       archetype: 'strength_controlled',
       kind: 'tendon_single_leg_hip_thrust_bridge',
-      variant: 1,
+      variant: 2,
       rom: 0.85,
+      equip: 'band_hands',
     },
   },
 

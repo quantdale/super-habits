@@ -2304,8 +2304,8 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     cameraRadius: 3.35,
     motion: {
       family: 'tendon_joint_longevity',
-      kind: 'kneeling_true_half_kneel_press_pull',
-      variant: 2,
+      kind: 'kneeling_true_tall_kneel_rotation_mace',
+      variant: 5,
       equip: 'band_high',
     },
   },

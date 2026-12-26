@@ -1927,7 +1927,7 @@ export const CORE_EXPANDED2_SPECS = [
     motion: {
       family: 'tendon_joint_longevity',
       kind: 'floor_true_l_sit_v_sit_compression',
-      variant: 1,
+      variant: 5,
     },
   },
   {
@@ -2112,7 +2112,7 @@ export const CORE_EXPANDED2_SPECS = [
     motion: {
       family: 'tendon_joint_longevity',
       kind: 'floor_true_l_sit_v_sit_compression',
-      variant: 0,
+      variant: 3,
       isHold: true,
     },
   },
@@ -2148,7 +2148,7 @@ export const CORE_EXPANDED2_SPECS = [
     motion: {
       family: 'tendon_joint_longevity',
       kind: 'floor_true_l_sit_v_sit_compression',
-      variant: 0,
+      variant: 4,
     },
   },
   {
@@ -2458,7 +2458,7 @@ export const CORE_EXPANDED2_SPECS = [
     motion: {
       family: 'tendon_joint_longevity',
       kind: 'floor_true_l_sit_v_sit_compression',
-      variant: 2,
+      variant: 6,
       rom: 0.92,
     },
   },
@@ -4707,7 +4707,7 @@ export const CORE_EXPANDED2_SPECS = [
     tags: ['rehab', 'copenhagen', 'adductors', 'groin-prehab', 'isometric'],
     spatialMotion: 'stationary',
     description:
-      'Clinical groin-and-core prehab isometric resting the bent top knee and inner shin on a low bench while hovering the bent bottom leg to build pain-free adductor and oblique capacity.',
+      'Short-lever groin-and-core isometric resting the bent top knee and inner shin on a bench while hovering the bent bottom leg to build adductor and oblique capacity.',
     formCues: [
       'Place the full inside of the bent top knee and lower shin securely onto a sturdy bench.',
       'Press down through the forearm and inner knee to lift hips straight into alignment, hovering the bottom knee softly.',
@@ -5163,7 +5163,7 @@ export const CORE_EXPANDED2_SPECS = [
       family: 'tendon_joint_longevity',
       kind: 'kneeling_true_half_kneel_press_pull',
       equip: 'band_mid',
-      variant: 1,
+      variant: 4,
       rom: 0.95,
     },
   },
@@ -5263,9 +5263,9 @@ export const CORE_EXPANDED2_SPECS = [
     cameraRadius: 3.3,
     motion: {
       family: 'tendon_joint_longevity',
-      kind: 'kneeling_true_half_kneel_press_pull',
+      kind: 'kneeling_true_tall_kneel_rotation_mace',
       equip: 'landmine',
-      variant: 2,
+      variant: 4,
     },
   },
   {
