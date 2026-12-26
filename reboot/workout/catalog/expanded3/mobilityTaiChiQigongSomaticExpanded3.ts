@@ -1366,7 +1366,13 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
       'Fold Rear Kua Deeply',
       'Reach Needle Downward',
     ],
-    motion: { family: 'clinical_tactical', kind: 'lsvt_big_floor_to_sky', variant: 0, rom: 0.72 },
+    motion: {
+      family: 'clinical_tactical',
+      kind: 'lsvt_big_floor_to_sky',
+      style: 'needle_sea_bottom',
+      variant: 0,
+      rom: 0.72,
+    },
   },
   {
     id: 'taichi_fan_through_the_back_left',
@@ -2311,6 +2317,7 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'schroth_axial_wall_traction',
+      style: 'heaven_earth_press',
       variant: 1,
       rom: 0.9,
     },
@@ -2694,7 +2701,13 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
       'Sweep Left & Forward',
       'Settle Heavy Center',
     ],
-    motion: { family: 'clinical_tactical', kind: 'ergo_standing_hip_shift', variant: 0, rom: 1.0 },
+    motion: {
+      family: 'clinical_tactical',
+      kind: 'ergo_standing_hip_shift',
+      style: 'bear_waist_stir',
+      variant: 0,
+      rom: 1.0,
+    },
   },
   {
     id: 'qigong_wqx_bear_swaying_heavy_roots',
@@ -2804,7 +2817,13 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
       'Pluck With Soft Hook',
       'Gather Back & Admire',
     ],
-    motion: { family: 'clinical_tactical', kind: 'lsvt_big_step_and_reach', variant: 0, rom: 0.8 },
+    motion: {
+      family: 'clinical_tactical',
+      kind: 'lsvt_big_step_and_reach',
+      style: 'monkey_pluck',
+      variant: 0,
+      rom: 0.8,
+    },
   },
   {
     id: 'qigong_wqx_crane_stretching_upward',
@@ -3315,7 +3334,13 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
       'Pause Decompressed Fold',
       'Restack From Pelvis Up',
     ],
-    motion: { family: 'clinical_tactical', kind: 'lsvt_big_floor_to_sky', variant: 0, rom: 0.8 },
+    motion: {
+      family: 'clinical_tactical',
+      kind: 'lsvt_big_floor_to_sky',
+      style: 'segmental_roll_down',
+      variant: 0,
+      rom: 0.8,
+    },
   },
   {
     id: 'qigong_yjj_12_swinging_the_tail',
@@ -3351,7 +3376,13 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
       'Pass Through Center',
       'Curve Hip & Gaze Left',
     ],
-    motion: { family: 'clinical_tactical', kind: 'ergo_standing_hip_shift', variant: 1, rom: 1.05 },
+    motion: {
+      family: 'clinical_tactical',
+      kind: 'ergo_standing_hip_shift',
+      style: 'swinging_tail',
+      variant: 1,
+      rom: 1.05,
+    },
   },
   {
     id: 'qigong_yjj_fascial_arm_wringing_spiral',
@@ -4142,6 +4173,7 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'rehab_cervical',
+      style: 'tadasana',
       variant: 0,
       rom: 0.45,
       isHold: true,
@@ -4596,7 +4628,7 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
       'Continue 6 Through 9 to 12',
       'Rest & Compare Contact',
     ],
-    motion: { family: 'rehab_primal', kind: 'rehab_mcgill', rom: 0.75 },
+    motion: { family: 'rehab_primal', kind: 'rehab_mcgill', style: 'pelvic_clock', rom: 0.75 },
   },
   {
     id: 'somatic_feldenkrais_single_foot_pelvic_tilt',
@@ -4719,7 +4751,7 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
       'Exhale Gentle Flatten',
       'Complete Zero-Tone Rest',
     ],
-    motion: { family: 'rehab_primal', kind: 'rehab_mcgill', rom: 0.9 },
+    motion: { family: 'rehab_primal', kind: 'rehab_mcgill', style: 'posterior_tilt', rom: 0.9 },
   },
   {
     id: 'somatic_hanna_diagonal_arch_and_curl',
@@ -5291,6 +5323,7 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'ergo_standing_hip_shift',
+      style: 'ankle_crown_sway',
       variant: 1,
       rom: 0.55,
     },
@@ -5529,7 +5562,13 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
       'Rise With Framed Arms',
       'Lift Sternum Cambré Back',
     ],
-    motion: { family: 'clinical_tactical', kind: 'lsvt_big_floor_to_sky', variant: 0, rom: 0.85 },
+    motion: {
+      family: 'clinical_tactical',
+      kind: 'lsvt_big_floor_to_sky',
+      style: 'ballet_cambre',
+      variant: 0,
+      rom: 0.85,
+    },
   },
   {
     id: 'ballet_cecchetti_continuous_port_de_bras',
@@ -5601,7 +5640,13 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
       'Release Neck at Bottom',
       'Scoop Belly & Roll Up',
     ],
-    motion: { family: 'clinical_tactical', kind: 'lsvt_big_floor_to_sky', variant: 1, rom: 0.78 },
+    motion: {
+      family: 'clinical_tactical',
+      kind: 'lsvt_big_floor_to_sky',
+      style: 'segmental_roll_down',
+      variant: 1,
+      rom: 0.78,
+    },
   },
   {
     id: 'ballet_cambre_derriere_high_fifth_arch',
@@ -6085,7 +6130,13 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
       'Hang Loose Over Soft Knees',
       'Stack Pelvis to Crown',
     ],
-    motion: { family: 'clinical_tactical', kind: 'lsvt_big_floor_to_sky', variant: 1, rom: 0.88 },
+    motion: {
+      family: 'clinical_tactical',
+      kind: 'lsvt_big_floor_to_sky',
+      style: 'segmental_roll_down',
+      variant: 1,
+      rom: 0.88,
+    },
   },
   {
     id: 'dance_contemporary_z_sit_mermaid_sweep',
@@ -6200,6 +6251,7 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'ergo_standing_hip_shift',
+      style: 'ribcage_iso_fig8',
       variant: 0,
       rom: 0.88,
     },

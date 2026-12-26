@@ -239,6 +239,7 @@ export const ARMS_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'rehab_elbow_wrist',
+      style: 'self_resisted_ext',
       equip: 'none',
       isHold: true,
       variant: 0,
@@ -954,7 +955,7 @@ export const ARMS_EXPANDED2_SPECS = [
     isHold: true,
     tags: ['tfcc-rehab', 'wrist-stability', 'isometric', 'dowel'],
     description:
-      'Seated vertical dowel compression isometric recruiting the pronator quadratus and ECU to centrate the distal radioulnar joint during TFCC rehabilitation.',
+      'Seated vertical dowel compression isometric recruiting the pronator quadratus and ECU to centrate the distal radioulnar joint for distal wrist stability training.',
     formCues: [
       'Grip a dowel firmly with neutral wrists in front of your torso, elbows bent 90 degrees.',
       'Apply gentle inward axial squeeze and downward stabilization without twisting the wrist.',
@@ -968,6 +969,7 @@ export const ARMS_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'rehab_elbow_wrist',
+      style: 'dowel_tfcc_hold',
       equip: 'dowel',
       isHold: true,
       variant: 0,
@@ -1004,6 +1006,7 @@ export const ARMS_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'rehab_elbow_wrist',
+      style: 'band_drju_hold',
       equip: 'band_mid',
       isHold: true,
       variant: 0,
@@ -1191,7 +1194,8 @@ export const ARMS_EXPANDED2_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'armlifting_hub_pinch_lift',
-      equip: 'plate',
+      style: 'yoga_block_pinch',
+      equip: 'yoga_block',
       variant: 1,
       isHold: true,
       archetype: 'isometric_breathe',
@@ -1230,6 +1234,7 @@ export const ARMS_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'rehab_elbow_wrist',
+      style: 'band_finger_spread',
       equip: 'band_hands',
       rom: 0.85,
       variant: 1,
@@ -1270,6 +1275,7 @@ export const ARMS_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'rehab_elbow_wrist',
+      style: 'band_finger_spread',
       equip: 'band_hands',
       isHold: true,
       variant: 1,
@@ -1304,6 +1310,7 @@ export const ARMS_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'rehab_elbow_wrist',
+      style: 'tendon_glide',
       equip: 'none',
       rom: 0.9,
       variant: 0,
@@ -1342,6 +1349,7 @@ export const ARMS_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'rehab_elbow_wrist',
+      style: 'tendon_glide',
       equip: 'none',
       rom: 0.8,
       variant: 1,
@@ -1381,6 +1389,7 @@ export const ARMS_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'rehab_elbow_wrist',
+      style: 'pronation_supination',
       equip: 'none',
       rom: 1.0,
       variant: 1,
@@ -1415,6 +1424,7 @@ export const ARMS_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'rehab_elbow_wrist',
+      style: 'tendon_glide',
       equip: 'none',
       rom: 0.6,
       variant: 0,
@@ -1450,6 +1460,7 @@ export const ARMS_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'rehab_elbow_wrist',
+      style: 'band_finger_spread',
       equip: 'band_hands',
       rom: 0.75,
       variant: 1,
@@ -1484,6 +1495,7 @@ export const ARMS_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'rehab_elbow_wrist',
+      style: 'wrist_cars',
       equip: 'none',
       rom: 1.0,
       variant: 0,
@@ -1522,6 +1534,7 @@ export const ARMS_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'rehab_elbow_wrist',
+      style: 'prayer_reverse',
       equip: 'none',
       rom: 0.95,
       variant: 1,
@@ -1939,7 +1952,8 @@ export const ARMS_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'rehab_elbow_wrist',
-      equip: 'none',
+      style: 'lacrosse_release',
+      equip: 'lacrosse_ball',
       rom: 0.8,
       variant: 0,
       archetype: 'mobility_flow',
@@ -1978,7 +1992,8 @@ export const ARMS_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'rehab_elbow_wrist',
-      equip: 'none',
+      style: 'lacrosse_release',
+      equip: 'lacrosse_ball',
       rom: 0.8,
       variant: 1,
       archetype: 'mobility_flow',
@@ -2013,6 +2028,7 @@ export const ARMS_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'rehab_elbow_wrist',
+      style: 'tendon_glide',
       equip: 'none',
       rom: 0.75,
       variant: 1,
@@ -4166,6 +4182,7 @@ export const ARMS_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'chair_upper',
+      style: 'bicep_curl',
       equip: 'band_floor',
       rom: 0.9,
       variant: 0,
@@ -4409,6 +4426,7 @@ export const ARMS_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'chair_upper',
+      style: 'triceps_kickback',
       equip: 'band_floor',
       rom: 0.85,
       variant: 1,
@@ -4448,6 +4466,7 @@ export const ARMS_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'chair_upper',
+      style: 'triceps_pressdown',
       equip: 'band_hands',
       rom: 0.85,
       variant: 0,
@@ -4675,6 +4694,7 @@ export const ARMS_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'chair_upper',
+      style: 'under_thigh_curl',
       equip: 'none',
       isHold: true,
       variant: 0,
@@ -4714,6 +4734,7 @@ export const ARMS_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'chair_upper',
+      style: 'iso_triceps_press',
       equip: 'none',
       isHold: true,
       variant: 1,
@@ -4753,7 +4774,8 @@ export const ARMS_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'chair_upper',
-      equip: 'none',
+      style: 'under_thigh_curl',
+      equip: 'towel',
       isHold: true,
       variant: 0,
       archetype: 'isometric_breathe',
@@ -4793,7 +4815,8 @@ export const ARMS_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'chair_upper',
-      equip: 'plate',
+      style: 'block_crush',
+      equip: 'yoga_block',
       isHold: true,
       variant: 0,
       archetype: 'isometric_breathe',
@@ -4828,6 +4851,7 @@ export const ARMS_EXPANDED2_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'chair_upper',
+      style: 'plate_transfer',
       equip: 'plate',
       rom: 0.65,
       variant: 2,

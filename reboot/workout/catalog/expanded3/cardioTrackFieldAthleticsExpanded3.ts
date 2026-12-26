@@ -6123,6 +6123,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'highland_sheaf_fork_toss',
+      style: 'discus_dowel_orbit',
       variant: 0,
       equip: 'dowel',
       rom: 0.94,
@@ -6357,6 +6358,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'tactical_overhead_yeet_throw',
+      style: 'javelin_bow_throw',
       variant: 0,
       equip: 'medicine_ball',
       rom: 0.9,
@@ -6474,6 +6476,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'highland_sheaf_fork_toss',
+      style: 'hammer_three_turn',
       variant: 0,
       rom: 0.96,
       loopSec: 2.2,
@@ -6646,6 +6649,8 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'highland_sheaf_fork_toss',
+      style: 'wfd_cone_entry',
+      equip: 'cones',
       variant: 1,
       rom: 1.02,
       loopSec: 2.2,
@@ -7216,8 +7221,9 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'tactical_casualty_drag',
+      style: 'sled_drag',
       variant: 0,
-      equip: 'cable_rope',
+      equip: 'sled_drag',
       rom: 1.0,
       loopSec: 1.8,
     },
@@ -7352,7 +7358,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     tags: ['tactical', 'acft', 'hand-release-pushup', 'pacing', 'muscular-endurance'],
     spatialMotion: 'stationary',
     description:
-      'ACFT Event 3 conditioning interval executing strict index-finger-under-shoulder Hand-Release T-Extension Push-Ups on a steady 2.2-second metronome beat to prevent 60-second triceps blowout.',
+      'ACFT Event 3 conditioning interval executing strict index-finger-under-shoulder Hand-Release T-Extension Push-Ups on a steady 2.2-second metronome beat to pace upper-body output evenly.',
     formCues: [
       'Lower as one rigid plank until chest, hips, and thighs rest simultaneously on the deck.',
       'Sweep both arms briskly out to full T-extension (or clean hand release) and snap straight back under shoulders.',
@@ -7513,6 +7519,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'tactical_ruck_step_march',
+      style: 'ruck_shuffle',
       variant: 0,
       rom: 1.04,
       loopSec: 1.35,

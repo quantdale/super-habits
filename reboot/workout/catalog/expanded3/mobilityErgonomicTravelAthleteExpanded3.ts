@@ -251,7 +251,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     formCues: [
       'Sit tall with shoulders relaxed down so proximal brachial plexus tension stays low.',
       'Glide the wrists smoothly between gentle extension and flexion without sharp tingling.',
-      'Keep motion rhythmic and pain-free at roughly 70-80 percent of maximum end range.',
+      'Keep motion rhythmic and comfortable at roughly 70-80 percent of maximum end range.',
     ],
     breathingCue: 'Maintain calm, even nasal breathing so shoulder-girdle tone stays relaxed.',
     commonMistake: 'Pushing aggressively into numbness or sharp electric nerve tension.',
@@ -461,7 +461,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     tags: ['ergonomic', 'standing desk', 'micro-break', 'venous return', 'calves', 'circulation'],
     spatialMotion: 'stationary',
     description:
-      'Rhythmic standing calf raise and crisp heel settle activating the lower-leg skeletal-muscle venous pump to prevent lower-limb pooling at standing desks.',
+      'Rhythmic standing calf raise and crisp heel settle activating the lower-leg skeletal-muscle venous pump to stimulate lower-leg calf circulation at standing desks.',
     formCues: [
       'Rise evenly onto the first and second metatarsal heads without rolling onto outer toes.',
       'Pause one beat at peak calf squeeze to empty lower-leg venous sinuses.',
@@ -593,7 +593,13 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Hold Suboccipital Length',
       'Release Softly',
     ],
-    motion: { family: 'rehab_primal', kind: 'rehab_cervical', variant: 0, rom: 1 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'rehab_cervical',
+      style: 'desk_cervical_nod',
+      variant: 0,
+      rom: 1,
+    },
   },
   {
     id: 'ergo_screen_cervical_retraction_rotation_scan',
@@ -622,7 +628,13 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     breathingCue: 'Exhale calmly into each side turn to let tight contralateral neck fibers yield.',
     commonMistake: 'Jutting the chin forward as you rotate toward the stiffer monitor side.',
     phaseLabels: ['Set Axial Tuck', 'Scan Left Horizon', 'Return Center', 'Scan Right Horizon'],
-    motion: { family: 'rehab_primal', kind: 'rehab_cervical', variant: 1, rom: 1 },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'rehab_cervical',
+      style: 'desk_cervical_scan',
+      variant: 1,
+      rom: 1,
+    },
   },
   {
     id: 'ergo_screen_vor_horizontal_gaze_stabilization',
@@ -887,7 +899,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Hold Rib Control',
       'Pull Blades Down',
     ],
-    motion: { family: 'rehab_primal', kind: 'rehab_scapular', rom: 1 },
+    motion: { family: 'rehab_primal', kind: 'rehab_scapular', style: 'wall_back_slide', rom: 1 },
   },
   {
     id: 'ergo_shift_carpenter_toolbelt_cossack_hip_shift',
@@ -1383,7 +1395,12 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Open Palms Wide',
       'Breathe & Drain',
     ],
-    motion: { family: 'rehab_primal', kind: 'rehab_restorative', isHold: true },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'rehab_restorative',
+      style: 'legs_up_wall',
+      isHold: true,
+    },
   },
   {
     id: 'hotel_side_lying_open_book_ribcage_unwind',
@@ -1720,7 +1737,12 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Open Palms Passive',
       'Slow Heart Rate',
     ],
-    motion: { family: 'rehab_primal', kind: 'rehab_restorative', isHold: true },
+    motion: {
+      family: 'rehab_primal',
+      kind: 'rehab_restorative',
+      style: 'legs_up_wall',
+      isHold: true,
+    },
   },
   // =========================================================================
   // 3. SPORT-SPECIFIC PRE-GAME DYNAMIC WARM-UP & POST-GAME COOLDOWN MOBILITY FLOWS
@@ -2509,7 +2531,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     tags: ['sport', 'swimming', "swimmer's shoulder", 'prehab', 'scapula', 'serratus'],
     spatialMotion: 'stationary',
     description:
-      "Pre-practice scapular wall slide firing serratus anterior and lower trapezius upward rotators—the #1 dryland prehab shield against swimmer's shoulder impingement.",
+      'Pre-practice scapular wall slide firing serratus anterior and lower trapezius upward rotators—a key dryland drill for overhead scapular upward rotation.',
     formCues: [
       'Keep mid-back and lower ribs anchored against the wall throughout overhead elevation.',
       'Feel the inferior angles of the shoulder blades wrap forward around the ribcage at the top.',
@@ -2524,7 +2546,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Pause Clean Top',
       'Draw Blades Down',
     ],
-    motion: { family: 'rehab_primal', kind: 'rehab_scapular', rom: 1 },
+    motion: { family: 'rehab_primal', kind: 'rehab_scapular', style: 'wall_back_slide', rom: 1 },
   },
   {
     id: 'swim_premeet_breathing_side_thoracic_thread_needle',
@@ -2782,7 +2804,13 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Open Trail Psoas',
       'Rebound Upright',
     ],
-    motion: { family: 'clinical_tactical', kind: 'lsvt_big_step_and_reach', variant: 0, rom: 0.95 },
+    motion: {
+      family: 'clinical_tactical',
+      kind: 'lsvt_big_step_and_reach',
+      style: 'psoas_lunge_overhead',
+      variant: 0,
+      rom: 0.95,
+    },
   },
   {
     id: 'run_prerace_bent_knee_soleus_ankle_wall_rock',
@@ -4895,7 +4923,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Anteriorly anchored band looped behind the proximal tibia/popliteal crease providing gentle anterior tibial traction while locking into full terminal screw-home knee extension.',
     formCues: [
       'Place a padded or wide band comfortably behind the upper calf/knee crease.',
-      'Keep heel and ball of the foot planted flat as your quad pulls the knee to crisp, pain-free lockout.',
+      'Keep heel and ball of the foot planted flat as your quad pulls the knee to crisp, comfortable lockout.',
       'Squeeze VMO and glute simultaneously for 2 seconds at terminal extension.',
     ],
     breathingCue:
@@ -4908,7 +4936,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Squeeze Terminal Lock',
       'Controlled Release',
     ],
-    motion: { family: 'rehab_primal', kind: 'rehab_knee_tke', rom: 1 },
+    motion: { family: 'rehab_primal', kind: 'rehab_knee_tke', style: 'tke_split', rom: 1 },
   },
   {
     id: 'band_distract_hip_lateral_capsule_half_kneeling_rock',
@@ -4980,7 +5008,13 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Glide Into Extension',
       'Ease Back Clean',
     ],
-    motion: { family: 'clinical_tactical', kind: 'band_joint_distraction', variant: 1, rom: 1 },
+    motion: {
+      family: 'clinical_tactical',
+      kind: 'band_joint_distraction',
+      style: 'hip_anterior',
+      variant: 1,
+      rom: 1,
+    },
   },
   {
     id: 'band_distract_hip_inferior_caudal_traction_hold',
@@ -5057,7 +5091,13 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Sink Into Hip Crease',
       'Return Smooth',
     ],
-    motion: { family: 'clinical_tactical', kind: 'band_joint_distraction', variant: 1, rom: 0.92 },
+    motion: {
+      family: 'clinical_tactical',
+      kind: 'band_joint_distraction',
+      style: 'hip_posterior',
+      variant: 1,
+      rom: 0.92,
+    },
   },
   {
     id: 'band_distract_hip_pigeon_external_rot_capsule_pry',
@@ -5109,7 +5149,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     tags: ['band distraction', 'internal rotation', 'hip capsule', 'joint traction', '90/90'],
     spatialMotion: 'stationary',
     description:
-      'Lateral-distracted hip internal-rotation mobilization clearing lateral/superior impingement sensation that commonly blocks athletes in hip internal rotation.',
+      'Lateral-distracted hip internal-rotation mobilization promoting smooth lateral-hip rotation clearance that commonly blocks athletes in hip internal rotation.',
     formCues: [
       'Hike the band high to the greater-trochanter/groin fold so distraction acts directly on the joint.',
       'Bias gentle femoral internal rotation within a 100-percent pinch-free corridor.',
@@ -5410,6 +5450,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'frozen_shoulder_pendulum',
+      style: 'pendulum_band',
       equip: 'band_high',
       variant: 0,
       rom: 0.9,
@@ -5564,7 +5605,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     ],
     spatialMotion: 'stationary',
     description:
-      'Distal-carpal/crease resistance-band mobilization assisting natural palmar-to-dorsal radiocarpal joint glide to eliminate dorsal wrist pinching during push-ups and dips.',
+      'Distal-carpal/crease resistance-band mobilization assisting natural palmar-to-dorsal radiocarpal joint glide to open comfortable dorsal wrist clearance during push-ups and dips.',
     formCues: [
       'Position the band right in the distal wrist crease across the proximal carpal row, not high on the forearm.',
       'Let steady band traction clear dorsal joint crowding as you articulate smoothly through extension.',
@@ -5582,6 +5623,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'ergo_desk_wrist_tendon_glide',
+      style: 'band_wrist_distract',
       equip: 'band_floor',
       variant: 0,
       rom: 0.9,
@@ -5609,7 +5651,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     formCues: [
       'Maintain axial distraction across the wrist joint while drawing the dorsal hand back actively.',
       'Fire wrist extensors on top of the forearm simultaneously to build active end-range control.',
-      'Verify zero sharp dorsal Lunate/Scaphoid impingement.',
+      'Verify zero sharp dorsal dorsal wrist crowding.',
     ],
     breathingCue: 'Inhale setting traction; exhale actively extending fingers and wrist tall.',
     commonMistake: 'Passive bodyweight crushing without active dorsal extensor engagement.',
@@ -5622,6 +5664,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'ergo_desk_wrist_tendon_glide',
+      style: 'band_wrist_distract',
       equip: 'band_mid',
       variant: 0,
       rom: 1,
@@ -5721,7 +5764,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     tags: ['band distraction', 'elbow traction', 'humero-ulnar', 'biceps tendon', 'recovery'],
     spatialMotion: 'stationary',
     description:
-      'Long-axis forward mid-band traction across the forearm and humero-ulnar joint relieving compressive elbow fullness after heavy chin-ups, arm-wrestling/grappling, or bouldering.',
+      'Long-axis forward mid-band traction across the forearm and humero-ulnar joint unloading elbow joint compression after heavy chin-ups, arm-wrestling/grappling, or bouldering.',
     formCues: [
       'Loop band securely around the wrist/distal forearm and sit back into gentle axial traction.',
       'Keep shoulders packed down so traction acts across the elbow and forearm rather than yanking the scapula.',
@@ -5739,6 +5782,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'ergo_desk_wrist_tendon_glide',
+      style: 'band_elbow_traction',
       equip: 'band_mid',
       variant: 0,
       isHold: true,

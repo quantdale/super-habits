@@ -1181,7 +1181,13 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     phaseLabels: ['Center on Roller', 'Glide Heel Long', 'Check Rib Contact', 'Draw Heel Home'],
     focusY: 0.28,
     cameraRadius: 3.2,
-    motion: { family: 'clinical_tactical', kind: 'postpartum_supine_heel_slide', variant: 0 },
+    motion: {
+      family: 'clinical_tactical',
+      kind: 'postpartum_supine_heel_slide',
+      style: 'roller_heel_slide',
+      equip: 'foam_roller',
+      variant: 0,
+    },
   },
   {
     id: 'pilates_roller_longitudinal_arm_arc_rib_anchor',
@@ -3635,6 +3641,8 @@ export const CORE_PILATES_PROPS_SLIDER_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'postpartum_knee_fallout',
+      style: 'banded_knee_fallout',
+      equip: 'band_knees',
       variant: 0,
       rom: 0.85,
     },
