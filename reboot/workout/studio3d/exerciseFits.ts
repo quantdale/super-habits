@@ -3930,9 +3930,6 @@ export const EXERCISE_FITS: Partial<Record<MovementAnimId, ExerciseFit>> = {
     footR: [-0.053, 0, 0],
     pelvis: [0, 0.015, 0],
   },
-  cone_two_cone_crossover_shuttle: {
-    kneeL: [0.3, 0, 0],
-  },
   breath_alternate_nostril_nadi_shodhana: {
     kneeL: [0, 0.3, 0],
   },
