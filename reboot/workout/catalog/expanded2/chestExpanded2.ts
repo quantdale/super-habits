@@ -3592,6 +3592,7 @@ export const CHEST_EXPANDED2_SPECS = [
     difficulty: 'Beginner',
     tempo: '30s hold',
     isHold: true,
+    unilateral: true,
     tags: ['rehab', 'tendon', 'isometric', 'pec-prehab', 'doorframe'],
     description:
       'Gentle isometric that presses the forearm forward into a doorframe with the upper arm about 60 degrees out from the side, loading the chest without any movement.',

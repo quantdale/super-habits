@@ -279,8 +279,9 @@ export function createHandstandEvaluator({
     let shift = 0;
     let phase: Phase = phaseIndex;
     let tap: { side: Side; amount: number } | null = null;
-    // How far the feet are off the wall, and how far the knees are pulled in
+    // How far the feet are off the wall, how far the shoulders lean in a save, and knee tuck
     let away = 0;
+    let saveLean = 0;
     let tuck = 0;
     if (move === 'press' || move === 'half') {
       drop = deepest * depth;
@@ -288,13 +289,22 @@ export function createHandstandEvaluator({
     } else if (move === 'pull') {
       away = 0.13 * (1 - depth);
     } else if (move === 'save') {
+      // Float off wall -> underbalance drift back onto palm heels -> shoulder-lean save -> re-stack
       away = keyframes(cycle01, [
-        [0, 0.13],
-        [0.12, 0.13],
-        [0.42, 0.03],
-        [0.52, 0.03],
-        [0.8, 0.13],
+        [0, 0.22],
+        [0.14, 0.22],
+        [0.42, 0.02],
+        [0.54, 0.04],
+        [0.82, 0.22],
       ]);
+      saveLean = keyframes(cycle01, [
+        [0, 0],
+        [0.18, 0],
+        [0.44, 0.55],
+        [0.64, 1],
+        [0.86, 0],
+      ]);
+      drop = 0.03 * saveLean;
       phase = cycle01 < 0.14 ? 0 : cycle01 < 0.45 ? 1 : cycle01 < 0.8 ? 2 : 3;
     } else if (move === 'kip') {
       const press = keyframes(cycle01, [
@@ -344,11 +354,11 @@ export function createHandstandEvaluator({
     const y = handY + RIB_TOP - drop;
     const curve = Math.sin(Math.min(1, drop / 0.2) * (Math.PI / 2));
     // The chest comes forward of the hands a little as the head goes down between them
-    const rib = v(shift, y, handZ + facing * (0.01 + 0.03 * curve));
+    const rib = v(shift, y, handZ + facing * (0.01 + 0.03 * curve + 0.075 * saveLean));
     const pelvis = v(
       shift * 0.75,
       y + SPINE - 0.004,
-      handZ + (wall === 'back' ? -0.045 : -0.02) + away * 0.35,
+      handZ + (wall === 'back' ? -0.045 : -0.02) + away * (move === 'save' ? 0.65 : 0.35),
     );
     const pose = trunk(pelvis, rib);
     const along = rib.clone().sub(pelvis).normalize();
@@ -392,8 +402,11 @@ export function createHandstandEvaluator({
         pose[`hand${side}`].copy(at);
         gripWithThumb(pose, side, v(0, 0, -facing));
       } else {
-        // Fingers point behind the body, as they do when kicking up
-        plantHand(pose, side, at, undefined, v(-s * 0.12, 0, -facing));
+        // Fingers point behind the body, as they do when kicking up; peel fingers slightly on palm-heel save
+        const rock = 0.22 * saveLean;
+        const normal = v(0, Math.cos(rock), -facing * Math.sin(rock));
+        const fingers = v(-s * 0.12, Math.sin(rock), -facing * Math.cos(rock));
+        plantHand(pose, side, at, normal, fingers);
       }
     }
     if (parallettes) eq.use('parallettes').root.position.set(0, 0, handZ);

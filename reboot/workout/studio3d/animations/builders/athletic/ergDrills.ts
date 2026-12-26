@@ -303,7 +303,7 @@ const doublePole = () =>
     finish: holdHandles,
   });
 
-const diagonalPull = () => {
+const diagonalPull = (splitStance = false) => {
   const half = 0.55;
   const total = 2 * half;
   const arm = (side: 'L' | 'R', from: number): Key[] => {
@@ -313,19 +313,24 @@ const diagonalPull = () => {
       hands: { [side]: [s * x, y, z] },
     });
     return [
-      at(0, 0.23, 1.68, 0.2),
-      at(0.18, 0.28, 1.3, 0.3),
-      at(0.34, 0.29, 0.9, 0.1),
-      at(half, 0.29, 0.72, -0.28),
-      at(0.76, 0.29, 0.98, 0.12),
-      at(0.94, 0.28, 1.4, 0.3),
+      at(0, 0.23, splitStance ? 1.6 : 1.68, 0.2),
+      at(0.18, 0.28, splitStance ? 1.24 : 1.3, 0.3),
+      at(0.34, 0.29, splitStance ? 0.86 : 0.9, 0.1),
+      at(half, 0.29, splitStance ? 0.68 : 0.72, -0.28),
+      at(0.76, 0.29, splitStance ? 0.94 : 0.98, 0.12),
+      at(0.94, 0.28, splitStance ? 1.34 : 1.4, 0.3),
     ];
   };
+  const feet: Key['feet'] = splitStance
+    ? { L: [0.16, DECK + 0.008, 0.14], R: [-0.16, DECK + 0.008, -0.44] }
+    : STANCE;
+  const heel: Key['heel'] | undefined = splitStance ? { L: 0.02, R: 0.58 } : undefined;
+  const hipY = splitStance ? 0.76 : 0.83;
   return act({
     total,
     keys: [
-      { t: 0, hips: [0.02, 0.83, -0.22], lean: 0.26, turn: -0.3, elbows: OUT, feet: STANCE },
-      { t: half, hips: [-0.02, 0.83, -0.22], lean: 0.26, turn: 0.3 },
+      { t: 0, hips: [0.02, hipY, -0.22], lean: 0.26, turn: -0.3, elbows: OUT, feet, heel },
+      { t: half, hips: [-0.02, hipY, -0.22], lean: 0.26, turn: 0.3 },
       ...arm('L', 0),
       ...arm('R', half),
     ],
@@ -449,9 +454,9 @@ export const ERG_DRILLS: Record<string, () => ExerciseEvaluator> = {
   assault_bike_max_watt_sprint: () =>
     airBike({
       legs: true,
-      swing: 0.27,
+      swing: 0.34,
       lean: 0.62,
-      twist: 0.2,
+      twist: 0.22,
       labels: [
         [0, 0],
         [0.15, 1],
@@ -516,5 +521,6 @@ export const ERG_DRILLS: Record<string, () => ExerciseEvaluator> = {
       ],
     }),
   ski_erg_double_poling_sprint: doublePole,
-  ski_erg_alternating_arm_pull: diagonalPull,
+  ski_erg_alternating_arm_pull: () => diagonalPull(false),
+  ski_erg_split_stance_pull: () => diagonalPull(true),
 };

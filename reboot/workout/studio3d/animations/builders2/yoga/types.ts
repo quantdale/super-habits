@@ -69,7 +69,8 @@ export type YogaPilatesProp =
   | 'wall_front'
   | 'wall_heel'
   | 'wall_feet'
-  | 'strap';
+  | 'strap'
+  | 'band_thighs';
 
 /** Optional pose sub-style for authentic differentiation of distinct classical asanas and Pilates mat exercises. */
 export type YogaPilatesSubStyle =
@@ -95,6 +96,9 @@ export type YogaPilatesSubStyle =
   | 'ragdoll'
   | 'flat_back_t'
   | 'low_lunge'
+  | 'dragon_lunge'
+  | 'pyramid_to_low_lunge'
+  | 'chair_warrior_flow'
   | 'half_split_flow'
   | 'bent_boat'
   | 'low_boat'
@@ -125,6 +129,8 @@ export type YogaPilatesSubStyle =
   | 'puppy_float'
   | 'plow'
   | 'wide_plow'
+  | 'inverted_lotus'
+  | 'pindasana_fold'
   | 'ear_pressure'
   | 'roll_over'
   | 'roll_over_straddle'
@@ -139,6 +145,8 @@ export type YogaPilatesSubStyle =
   | 'half_saddle'
   | 'caterpillar'
   | 'bound_fold'
+  | 'chair_supported_flexion'
+  | 'seated_pandiculation'
   | 'sphinx'
   | 'seal'
   | 'updog'

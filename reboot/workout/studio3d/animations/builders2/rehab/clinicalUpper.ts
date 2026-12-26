@@ -1,19 +1,23 @@
 import { showOddPart } from '@/reboot/workout/studio3d/equipmentOddProps';
 import {
+  keyframes,
   makeStandingBase,
   positionBandBetween,
   swingPhase,
   type AnimationFrameOutput,
   type ExerciseAnimContext,
 } from '@/reboot/workout/studio3d/poseHelpers';
+import { transformPoseWorld } from '@/reboot/workout/studio3d/animations/builders/common';
 import type { RigPose } from '@/reboot/workout/studio3d/rigTypes';
 import {
+  V_X,
   V_Y,
   V_Z,
   lerp,
   makeChairSeated,
   mountStandardEquip,
   outFrame,
+  placeRehabBandPost,
   placeWallFace,
   repWave,
   setMoveHold,
@@ -253,22 +257,32 @@ export function evalClinicalUpper(
     }
 
     if (style === 'tennis_90_90_catch') {
-      const pulse = Math.sin(rad * 2) * 0.05 * rom;
+      // Unobstructed far-side wall target on -Z; athlete faces -Z rebounding ball against wall
+      placeWallFace(eq, 'behind', -0.78);
+      const rebound = 0.5 - 0.5 * Math.cos(rad * 2);
+      const pulse = Math.sin(rad * 2) * 0.045 * rom;
       const pose = makeStandingBase(0.87, 0.03, 0.2);
       pose.footL.set(0.2, 0.006, 0.16);
       pose.footR.set(-0.2, 0.006, -0.14);
-      // Right arm in 90/90 overhead throwing deceleration zone catching medicine ball
-      pose.handR.set(-0.46, 1.56 + pulse, 0.16 + Math.abs(pulse) * 0.8);
+      // Right arm in 90/90 overhead throwing deceleration zone catching & rebounding medicine ball
+      pose.handR.set(-0.44, 1.56 + pulse, 0.18 + rebound * 0.08);
       pose.elbowPoleR.set(-0.92, -0.22, -0.32).normalize();
       pose.handL.set(0.32, 1.12, 0.24);
       pose.elbowPoleL.set(0.6, -0.6, -0.52).normalize();
+      transformPoseWorld(pose, 0, 0, 0, Math.PI);
       const mb = eq.use('medicineBall');
-      mb.root.position.copy(pose.handR).add(v(0, 0.02, 0.14));
+      const catchPt = pose.handR.clone().add(v(0, 0.02, -0.14));
+      const wallHitZ = -0.635;
+      mb.root.position.set(
+        catchPt.x,
+        catchPt.y + Math.sin(rebound * Math.PI) * 0.05,
+        lerp(catchPt.z, wallHitZ, rebound),
+      );
       return outFrame(ctx, pose, swingPhase(t), 0.65 + 0.25 * Math.abs(sin));
     }
 
     if (style === 'wall_pushup_plus') {
-      placeWallFace(eq, 'front', 0.62);
+      placeWallFace(eq, 'behind', -0.62);
       const { amt, phase } = setMoveHold(t, isHold, rom);
       // Lean toward wall (amt=1 lower chest toward wall) -> press back & protract (amt=0)
       const lean = lerp(0.14, 0.36, amt);
@@ -288,11 +302,12 @@ export function evalClinicalUpper(
       pose.handPalmNormalR = v(0, 0, -1);
       pose.handForwardL = V_Y.clone();
       pose.handForwardR = V_Y.clone();
+      transformPoseWorld(pose, 0, 0, 0, Math.PI);
       return outFrame(ctx, pose, phase, 0.5 + 0.45 * (1 - amt));
     }
 
     if (style === 'wall_forearm_slide') {
-      placeWallFace(eq, 'front', 0.46);
+      placeWallFace(eq, 'behind', -0.46);
       const { amt, phase } = setMoveHold(t, isHold, rom);
       const liftOff = variant === 1 && amt > 0.78 ? (amt - 0.78) * 0.22 : 0;
       const pose = makeStandingBase(0.87, 0.08, 0.16);
@@ -308,12 +323,13 @@ export function evalClinicalUpper(
       pose.handR.set(-handX, handY, handZ);
       pose.elbowPoleL.set(0.25, -0.78, 0.56).normalize();
       pose.elbowPoleR.set(-0.25, -0.78, 0.56).normalize();
+      transformPoseWorld(pose, 0, 0, 0, Math.PI);
       mountStandardEquip(eq, pose, equip, { grip: 'neutral' });
       return outFrame(ctx, pose, phase, 0.52 + 0.4 * amt);
     }
 
     if (style === 'wall_clock') {
-      placeWallFace(eq, 'front', 0.54);
+      placeWallFace(eq, 'behind', -0.54);
       const pose = makeStandingBase(0.87, 0.1, 0.17);
       pose.pelvis.z = -0.06;
       pose.ribcage.z += -0.06;
@@ -328,12 +344,13 @@ export function evalClinicalUpper(
       pose.handPostureR = 'flat';
       pose.handPalmNormalL = v(0, 0, -1);
       pose.handPalmNormalR = v(0, 0, -1);
+      transformPoseWorld(pose, 0, 0, 0, Math.PI);
       mountStandardEquip(eq, pose, equip, { grip: 'neutral' });
       return outFrame(ctx, pose, t < 0.25 ? 0 : t < 0.5 ? 1 : t < 0.75 ? 2 : 3, 0.62);
     }
 
     if (style === 'wall_ball_wash') {
-      placeWallFace(eq, 'front', 0.66);
+      placeWallFace(eq, 'behind', -0.66);
       const pose = makeStandingBase(0.87, 0.06, 0.17);
       pose.pelvis.z = -0.06;
       pose.ribcage.z += -0.06;
@@ -355,26 +372,27 @@ export function evalClinicalUpper(
         pose.elbowPoleL.set(0.55, -0.65, -0.52).normalize();
         pose.elbowPoleR.set(-0.55, -0.65, -0.52).normalize();
       }
+      transformPoseWorld(pose, 0, 0, 0, Math.PI);
       const mb = eq.use('medicineBall');
-      mb.root.position.set(ballX, ballY, ballZ);
+      mb.root.position.set(-ballX, ballY, -ballZ);
       return outFrame(ctx, pose, t < 0.25 ? 0 : t < 0.5 ? 1 : t < 0.75 ? 2 : 3, 0.66);
     }
 
     if (style === 'wall_finger_walk_front' || style === 'wall_finger_walk_side') {
       const { amt, phase } = setMoveHold(t, isHold, rom);
       if (style === 'wall_finger_walk_side') {
-        placeWallFace(eq, 'left', 0.54);
+        // Wall on far -X side so 3/4 camera (+X, +Z) sees full unobstructed lateral climb
+        placeWallFace(eq, 'right', -0.54);
         const pose = makeStandingBase(0.87, 0.01, 0.17);
-        // Left arm climbs laterally up wall to the left (+X), right hand relaxed
-        pose.handL.set(0.5, lerp(1.18, 1.84, amt), 0.06);
-        pose.elbowPoleL.set(0.08, -0.78, 0.62).normalize();
-        pose.handR.set(-0.26, 0.88, 0.05);
-        pose.handPostureL = 'flat';
-        pose.handPalmNormalL = v(-1, 0, 0);
-        pose.handForwardL = V_Y.clone();
+        pose.handR.set(-0.5, lerp(1.18, 1.84, amt), 0.06);
+        pose.elbowPoleR.set(-0.08, -0.78, 0.62).normalize();
+        pose.handL.set(0.26, 0.88, 0.05);
+        pose.handPostureR = 'flat';
+        pose.handPalmNormalR = v(1, 0, 0);
+        pose.handForwardR = V_Y.clone();
         return outFrame(ctx, pose, phase, 0.45 + 0.35 * amt);
       }
-      placeWallFace(eq, 'front', 0.48);
+      placeWallFace(eq, 'behind', -0.48);
       const pose = makeStandingBase(0.87, 0.03, 0.17);
       pose.handL.set(0.2, lerp(1.18, 1.82, amt), 0.44);
       pose.elbowPoleL.set(0.35, -0.8, -0.48).normalize();
@@ -382,11 +400,12 @@ export function evalClinicalUpper(
       pose.handPostureL = 'flat';
       pose.handPalmNormalL = v(0, 0, -1);
       pose.handForwardL = V_Y.clone();
+      transformPoseWorld(pose, 0, 0, 0, Math.PI);
       return outFrame(ctx, pose, phase, 0.45 + 0.35 * amt);
     }
 
     if (style === 'wall_overhead_pails') {
-      placeWallFace(eq, 'front', 0.46);
+      placeWallFace(eq, 'behind', -0.46);
       const pulse = 0.92 + 0.06 * sin;
       const pose = makeStandingBase(0.87, 0.04, 0.17);
       pose.handL.set(0.26, 1.82, 0.42 - (1 - pulse) * 0.04);
@@ -397,6 +416,7 @@ export function evalClinicalUpper(
       pose.handPostureR = 'flat';
       pose.handPalmNormalL = v(0, 0, -1);
       pose.handPalmNormalR = v(0, 0, -1);
+      transformPoseWorld(pose, 0, 0, 0, Math.PI);
       return outFrame(ctx, pose, t < 0.25 ? 0 : t < 0.5 ? 1 : t < 0.75 ? 2 : 3, 0.78);
     }
 
@@ -465,26 +485,39 @@ export function evalClinicalUpper(
     return outFrame(ctx, pose, phase, 0.35 + 0.25 * amt);
   }
 
+  if (style === 'prayer_reverse') {
+    const isStanding = variant === 1;
+    const prPose = isStanding
+      ? makeStandingBase(0.88, 0.02, 0.17)
+      : makeChairSeated(eq, { lean: 0.04, pelvisZ: 0.04, footZ: 0.46, stanceHalf: 0.17 });
+    // Smooth hold in Prayer (palms pressed together, +1) flipping cleanly to Reverse Prayer (backs together, -1)
+    const flip = keyframes(t, [
+      [0, 1],
+      [0.34, 1],
+      [0.52, -1],
+      [0.84, -1],
+    ]);
+    const blend = 0.5 * (1 - flip);
+    const depth = Math.abs(flip) * rom;
+    const baseY = isStanding ? 1.24 : 1.02;
+    const y = baseY + lerp(-0.1, 0.08, blend) * rom;
+    const elbowY = lerp(-0.24, 0.34, blend);
+    prPose.handL.set(0.026, y, 0.34);
+    prPose.handR.set(-0.026, y, 0.34);
+    prPose.elbowPoleL.set(0.94, elbowY, -0.22).normalize();
+    prPose.elbowPoleR.set(-0.94, elbowY, -0.22).normalize();
+    prPose.handPostureL = 'flat';
+    prPose.handPostureR = 'flat';
+    const isPrayer = flip >= 0;
+    prPose.handPalmNormalL = v(isPrayer ? -1 : 1, 0, 0);
+    prPose.handPalmNormalR = v(isPrayer ? 1 : -1, 0, 0);
+    prPose.handForwardL = v(0, flip, 0.22).normalize();
+    prPose.handForwardR = v(0, flip, 0.22).normalize();
+    return outFrame(ctx, prPose, swingPhase(t), 0.45 + 0.35 * depth);
+  }
+
   // All remaining elbow/wrist drills sit cleanly on the studio chair!
   const pose = makeChairSeated(eq, { lean: 0.04, pelvisZ: 0.04, footZ: 0.46, stanceHalf: 0.17 });
-
-  if (style === 'prayer_reverse') {
-    const flip = sin;
-    const isPrayer = flip >= 0;
-    const depth = Math.abs(flip) * rom;
-    const y = 1.04 - flip * 0.1 * rom;
-    pose.handL.set(0.032, y, 0.34);
-    pose.handR.set(-0.032, y, 0.34);
-    pose.elbowPoleL.set(0.86, -0.35 * flip, -0.34).normalize();
-    pose.elbowPoleR.set(-0.86, -0.35 * flip, -0.34).normalize();
-    pose.handPostureL = 'flat';
-    pose.handPostureR = 'flat';
-    pose.handPalmNormalL = v(isPrayer ? -1 : 1, 0, 0);
-    pose.handPalmNormalR = v(isPrayer ? 1 : -1, 0, 0);
-    pose.handForwardL = v(0, isPrayer ? 1 : -1, 0.15).normalize();
-    pose.handForwardR = v(0, isPrayer ? 1 : -1, 0.15).normalize();
-    return outFrame(ctx, pose, swingPhase(t), 0.45 + 0.35 * depth);
-  }
 
   if (style === 'self_resisted_ext') {
     // Left forearm extended forward, right palm pressing down onto back of left hand (isometric hold)
@@ -514,39 +547,66 @@ export function evalClinicalUpper(
     return outFrame(ctx, pose, swingPhase(t), 0.52);
   }
 
-  if (style === 'dowel_tfcc_hold' || style === 'dowel_figure_eight') {
-    const isFig8 = style === 'dowel_figure_eight';
-    const dx = isFig8 ? sin * 0.08 * rom : 0;
-    const dy = isFig8 ? Math.sin(rad * 2) * 0.06 * rom : sin * 0.008;
-    pose.handL.set(0.18 + dx, 0.96 + dy, 0.44);
-    pose.handR.set(-0.18 + dx, 0.96 - dy, 0.44);
+  if (style === 'dowel_figure_eight') {
+    // Unilateral wrist-clock lever baton sweeping a bold Lissajous figure-8 arc with dowel tip
+    pose.handL.set(0.24, 0.68, 0.36);
+    pose.elbowPoleL.set(0.45, -0.75, -0.48).normalize();
+    pose.handPostureL = 'flat';
+    pose.handPalmNormalL = V_Y.clone();
+    pose.handR.set(-0.2 + sin * 0.045 * rom, 0.96 + Math.sin(rad * 2) * 0.035 * rom, 0.46);
+    pose.elbowPoleR.set(-0.28, -0.88, -0.38).normalize();
+    const yaw = sin * 0.72 * rom;
+    const pitch = Math.sin(rad * 2) * 0.56 * rom;
+    const shaftDir = v(Math.sin(yaw), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).normalize();
+    pose.knucklesR = shaftDir.clone();
+    pose.handRollR = sin * 0.85 * rom;
+    const dowel = eq.use('mobilityDowel');
+    dowel.root.scale.set(0.44, 1.15, 1.15);
+    dowel.root.quaternion.setFromUnitVectors(V_X, shaftDir);
+    dowel.root.position.copy(pose.handR).addScaledVector(shaftDir, 0.28);
+    pose.handGripAxisR = v(-shaftDir.z, 0, shaftDir.x).normalize();
+    return outFrame(ctx, pose, swingPhase(t), 0.58);
+  }
+
+  if (style === 'dowel_tfcc_hold') {
+    const dy = sin * 0.008;
+    pose.handL.set(0.18, 0.96 + dy, 0.44);
+    pose.handR.set(-0.18, 0.96 - dy, 0.44);
     pose.elbowPoleL.set(0.32, -0.88, -0.35).normalize();
     pose.elbowPoleR.set(-0.32, -0.88, -0.35).normalize();
     mountStandardEquip(eq, pose, 'dowel', { grip: 'neutral' });
-    return outFrame(ctx, pose, swingPhase(t), isFig8 ? 0.58 : 0.76);
+    return outFrame(ctx, pose, swingPhase(t), 0.76);
   }
 
   if (style === 'band_drju_hold') {
-    // Unilateral left wrist isometric hold resisting lateral band tension
+    // Unilateral left wrist isometric hold resisting lateral band tension anchored to a real bandPost
     const micro = sin * 0.006;
     pose.handL.set(0.22 + micro, 0.94, 0.42);
     pose.handR.set(-0.22, 0.7, 0.34);
     pose.elbowPoleL.set(0.32, -0.88, -0.35).normalize();
     pose.elbowPoleR.set(-0.45, -0.78, -0.42).normalize();
+    const ring = placeRehabBandPost(eq, v(0.84, 0, 0.42), 0.94, pose.handL);
     const band = eq.use('resistanceBand');
-    positionBandBetween(band, [pose.handL.clone(), v(0.86, 0.94, 0.42)]);
+    positionBandBetween(band, [pose.handL.clone(), ring]);
     return outFrame(ctx, pose, t < 0.25 ? 0 : t < 0.5 ? 1 : t < 0.75 ? 2 : 3, 0.76);
   }
 
   if (style === 'band_finger_spread') {
     const spread = repWave(t, isHold, rom);
-    pose.handL.set(0.22 + spread * 0.035, 0.96, 0.44);
-    pose.handR.set(-0.22 - spread * 0.035, 0.96, 0.44);
+    pose.handL.set(0.2 + spread * 0.05, 0.98, 0.44);
+    pose.handR.set(-0.2 - spread * 0.05, 0.98, 0.44);
     pose.elbowPoleL.set(0.32, -0.88, -0.35).normalize();
     pose.elbowPoleR.set(-0.32, -0.88, -0.35).normalize();
-    pose.handPostureL = spread > 0.35 ? 'flat' : 'grip';
-    pose.handPostureR = spread > 0.35 ? 'flat' : 'grip';
-    mountStandardEquip(eq, pose, 'band_hands', { grip: 'neutral' });
+    pose.handPostureL = spread > 0.3 ? 'flat' : 'grip';
+    pose.handPostureR = spread > 0.3 ? 'flat' : 'grip';
+    const band = eq.use('resistanceBand');
+    positionBandBetween(band, [
+      pose.handL.clone().add(v(0, 0.024, 0.04)),
+      pose.handR.clone().add(v(0, 0.024, 0.04)),
+      pose.handR.clone().add(v(0, -0.024, 0.04)),
+      pose.handL.clone().add(v(0, -0.024, 0.04)),
+      pose.handL.clone().add(v(0, 0.024, 0.04)),
+    ]);
     return outFrame(ctx, pose, t < 0.25 ? 0 : t < 0.5 ? 1 : t < 0.75 ? 2 : 3, 0.5 + 0.38 * spread);
   }
 
@@ -561,12 +621,17 @@ export function evalClinicalUpper(
   }
 
   if (style === 'pronation_supination') {
-    pose.handL.set(0.23, 0.96, 0.44);
-    pose.handR.set(-0.23, 0.96, 0.44);
-    pose.elbowPoleL.set(0.32, -0.88, -0.35).normalize();
-    pose.elbowPoleR.set(-0.32, -0.88, -0.35).normalize();
-    pose.handRollL = sin * 1.35 * rom;
-    pose.handRollR = -sin * 1.35 * rom;
+    // Active rice-bucket digging & full forearm pronation/supination rotation
+    pose.handL.set(0.16 + cos * 0.035 * rom, 0.84 + sin * 0.03 * rom, 0.48);
+    pose.handR.set(-0.16 - cos * 0.035 * rom, 0.84 - sin * 0.03 * rom, 0.48);
+    pose.elbowPoleL.set(0.42, -0.78, -0.45).normalize();
+    pose.elbowPoleR.set(-0.42, -0.78, -0.45).normalize();
+    pose.handRollL = sin * 1.55 * rom;
+    pose.handRollR = -sin * 1.55 * rom;
+    pose.knucklesL = v(sin * 0.35 * rom, -0.35 + cos * 0.3 * rom, 0.86).normalize();
+    pose.knucklesR = v(-sin * 0.35 * rom, -0.35 - cos * 0.3 * rom, 0.86).normalize();
+    pose.handPostureL = sin > 0 ? 'flat' : 'grip';
+    pose.handPostureR = sin < 0 ? 'flat' : 'grip';
     return outFrame(ctx, pose, swingPhase(t), 0.56);
   }
 

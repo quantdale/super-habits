@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { positionBandBetween } from '@/reboot/workout/studio3d/poseHelpers';
 import type { RigPose } from '@/reboot/workout/studio3d/rigTypes';
 import {
   mountHeldEquipment,
@@ -11,6 +12,7 @@ import {
   type V3,
 } from '@/reboot/workout/studio3d/animations/builders/athletic/acts';
 import {
+  anchorBandPost,
   hold,
   openFloor,
   withDowel,
@@ -567,7 +569,26 @@ const judoUchikomi = (
         finish: (pose, { eq }) => {
           pose.handPostureL = 'grip';
           pose.handPostureR = 'grip';
-          if (band) mountHeldEquipment(eq, pose, 'band_hands');
+          if (band) {
+            const ring = anchorBandPost(eq, -0.35, 0.62, 1.15);
+            const toPost = ring.clone().sub(pose.pelvis).setY(0).normalize();
+            const across = new THREE.Vector3(toPost.z, 0, -toPost.x);
+            const guide = (h: THREE.Vector3) => {
+              const s = h.clone().sub(pose.pelvis).dot(across) >= 0 ? 1 : -1;
+              return pose.pelvis
+                .clone()
+                .addScaledVector(across, s * 0.72)
+                .addScaledVector(toPost, -0.16)
+                .setY(0.46);
+            };
+            positionBandBetween(eq.use('resistanceBand'), [
+              pose.handL,
+              guide(pose.handL),
+              ring,
+              guide(pose.handR),
+              pose.handR,
+            ]);
+          }
         },
       }),
   };

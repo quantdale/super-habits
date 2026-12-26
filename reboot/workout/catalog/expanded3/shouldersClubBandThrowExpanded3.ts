@@ -407,7 +407,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     description:
       'Suspends the feet in low straps so protracting and flexing the straight arms draws the hips smoothly up over the wrists along the exact press-to-handstand arc.',
     formCues: [
-      'Start in a rigid straight-arm plank with feet cradles-suspended at shin height behind you.',
+      'Start in a rigid straight-arm plank with feet suspended in the cradles at shin height behind you.',
       'Push the floor away with locked elbows while piking the hips skyward until stacked over your shoulders.',
       'Pause two seconds pushing tall into full shoulder elevation before unfolding smoothly back to plank.',
     ],
@@ -738,13 +738,13 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
       'Attaching a padded wrist cuff for the low-cable PNF D2 sword-draw takes the grip out of the movement so the shoulder does the spiral work with an open hand.',
     formCues: [
       'Fasten a wrist cuff to a low cable and begin with your open hand resting near the opposite hip.',
-      'Sweep upward and outward into a spread-finger thumb-back overhead Y without clenching a fist.',
+      'Sweep upward and outward into an open-palm thumb-back overhead Y without clenching a fist.',
       'Pause two seconds feeling posterior deltoid and lower trap before guiding a slow diagonal return.',
     ],
     breathingCue: 'Exhale sweeping open-palmed into the Y; inhale lowering smoothly.',
     commonMistake:
       'Clenching the fist tightly inside the cuff and re-introducing unwanted forearm tension.',
-    phaseLabels: ['CUFFED SPIRAL DRAW', 'SPREAD-FINGER Y HOLD', '3-SEC RETURN', 'OPEN-HAND SHEATH'],
+    phaseLabels: ['CUFFED SPIRAL DRAW', 'OPEN-PALM Y HOLD', '3-SEC RETURN', 'OPEN-HAND SHEATH'],
     focusY: 1,
     cameraRadius: 4,
     threeQuarterTheta: 0.3,
@@ -1857,7 +1857,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     ],
     breathingCue: 'Exhale pressing tall into upward rotation; inhale returning to 90/90 control.',
     commonMistake: 'Letting the forward band pull the elbows inward into a narrow valgus V.',
-    phaseLabels: ['90/90 RETRACT SET', 'PRESS TO 135-DEG Y', 'REACH ARMPITS TALL', '3-SEC RETURN'],
+    phaseLabels: ['3-SEC RETURN', '90/90 RETRACT SET', 'PRESS TO 135-DEG Y', 'REACH ARMPITS TALL'],
     focusY: 0.88,
     cameraRadius: 3.24,
     motion: { family: 'pull', posture: 'face_pull', move: 'band_y_press', equip: 'band_mid' },
@@ -2960,7 +2960,7 @@ export const SHOULDERS_CLUB_BAND_EXPANDED3_SPECS = [
     breathingCue: 'Exhale sweeping open to torso alignment; inhale riding the cross-chest stretch.',
     commonMistake:
       'Opening the chest ninety degrees away from perpendicular to heave the weight past midline.',
-    phaseLabels: ['SIDE-ON EYE PULLEY', 'MAX CROSS STRETCH', 'HORIZONTAL SWEEP', '3-SEC LENGTHEN'],
+    phaseLabels: ['3-SEC LENGTHEN', 'MAX CROSS STRETCH', 'HORIZONTAL SWEEP', 'REAR-DELT LOCK'],
     focusY: 0.98,
     cameraRadius: 3.29,
     motion: { family: 'pull', posture: 'face_pull', move: 'cuffed_rear_delt', equip: 'crossover' },

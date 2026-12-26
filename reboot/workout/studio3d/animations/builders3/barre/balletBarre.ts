@@ -47,15 +47,23 @@ export function evaluateBalletBarre(
     const onBarre = useBarre || variant === 1;
     if (onBarre) mountSideBarre(eq);
 
+    const isReleveDiamond =
+      subStyle === 'releve_diamond' ||
+      (variant === 1 && useBarre && (spec.rom ?? 1) >= 0.88 && (spec.rom ?? 1) <= 1.02);
+    const releve = isReleveDiamond ? 0.062 : 0;
     const sink = 0.21 * d;
-    const pose = makeStandingBase(0.86 - sink, 0.01, 0.09);
+    const pose = makeStandingBase(0.86 + releve * 0.78 - sink, 0.01, 0.09);
     pose.spineMid = computeCurvedSpineMid(pose.pelvis, pose.ribcage, pose.torsoForward, 0.022);
-    pose.footL.set(0.092, 0.004, 0.02);
-    pose.footR.set(-0.092, 0.004, 0.02);
-    pose.footForwardL = new THREE.Vector3(0.68, 0, 0.73).normalize();
-    pose.footForwardR = new THREE.Vector3(-0.68, 0, 0.73).normalize();
-    pose.kneePoleL.set(0.78, 0.14, 0.61).normalize();
-    pose.kneePoleR.set(-0.78, 0.14, 0.61).normalize();
+    pose.footL.set(0.092, 0.004 + releve, 0.02);
+    pose.footR.set(-0.092, 0.004 + releve, 0.02);
+    pose.footForwardL = new THREE.Vector3(0.68, -releve * 5.6, 0.73).normalize();
+    pose.footForwardR = new THREE.Vector3(-0.68, -releve * 5.6, 0.73).normalize();
+    pose.kneePoleL
+      .set(isReleveDiamond ? 0.84 : 0.78, 0.14, isReleveDiamond ? 0.52 : 0.61)
+      .normalize();
+    pose.kneePoleR
+      .set(isReleveDiamond ? -0.84 : -0.78, 0.14, isReleveDiamond ? 0.52 : 0.61)
+      .normalize();
 
     pose.handR.set(-0.2 - 0.26 * d, pose.ribcage.y - 0.12 + 0.16 * d + br, 0.3 - 0.12 * d);
     pose.elbowPoleR.set(-0.82, -0.34, -0.46).normalize();
@@ -429,75 +437,57 @@ export function evaluateBalletBarre(
     eq.floorMat.visible = true;
 
     if (subStyle === 'wall_dog') {
-      // Wall Downward-Facing Dog 90-degree L-hinge: both feet grounded, flat back pressing palms into wall
+      // Wall Downward-Facing Dog 90-degree L-hinge: studioWall on FAR -Z side facing +Z so +X/+Z 3/4 camera is unobstructed
       const wall = eq.use('studioWall').root;
-      wall.rotation.set(0, Math.PI, 0);
-      wall.position.set(0, 0, 1.38);
-      const pelvis = new THREE.Vector3(0, 0.84, -0.14);
-      const ribcage = new THREE.Vector3(0, 0.88, 0.3);
-      const head = new THREE.Vector3(0, 0.89, 0.5);
+      wall.rotation.set(0, 0, 0);
+      wall.position.set(0, 0, -0.66 + 0.395);
+      const pelvis = new THREE.Vector3(0, 0.86, 0.32);
+      const ribcage = new THREE.Vector3(0, 0.88, -0.12);
+      const head = new THREE.Vector3(0, 0.88, -0.32);
       const pose: RigPose = {
         pelvis,
         ribcage,
         head,
         torsoForward: new THREE.Vector3(0, -1, 0),
-        torsoRight: new THREE.Vector3(-1, 0, 0),
-        handL: new THREE.Vector3(0.22, 0.92 + br * 0.5, 0.96),
-        handR: new THREE.Vector3(-0.22, 0.92 + br * 0.5, 0.96),
-        footL: new THREE.Vector3(0.14, 0.004, -0.14),
-        footR: new THREE.Vector3(-0.14, 0.004, -0.14),
-        elbowPoleL: new THREE.Vector3(0.45, -0.78, -0.42).normalize(),
-        elbowPoleR: new THREE.Vector3(-0.45, -0.78, -0.42).normalize(),
-        kneePoleL: new THREE.Vector3(0.08, 0.14, 0.98).normalize(),
-        kneePoleR: new THREE.Vector3(-0.08, 0.14, 0.98).normalize(),
+        torsoRight: new THREE.Vector3(1, 0, 0),
+        handL: new THREE.Vector3(-0.22, 0.9 + br * 0.5, -0.64),
+        handR: new THREE.Vector3(0.22, 0.9 + br * 0.5, -0.64),
+        footL: new THREE.Vector3(-0.15, 0.004, 0.32),
+        footR: new THREE.Vector3(0.15, 0.004, 0.32),
+        footForwardL: new THREE.Vector3(0, 0, -1),
+        footForwardR: new THREE.Vector3(0, 0, -1),
+        elbowPoleL: new THREE.Vector3(-0.45, -0.78, 0.42).normalize(),
+        elbowPoleR: new THREE.Vector3(0.45, -0.78, 0.42).normalize(),
+        kneePoleL: new THREE.Vector3(-0.08, 0.14, -0.98).normalize(),
+        kneePoleR: new THREE.Vector3(0.08, 0.14, -0.98).normalize(),
+        headForward: new THREE.Vector3(0, -0.92, -0.39).normalize(),
         handPostureL: 'flat',
         handPostureR: 'flat',
-        handPalmNormalL: new THREE.Vector3(0, 0, -1),
-        handPalmNormalR: new THREE.Vector3(0, 0, -1),
+        handPalmNormalL: new THREE.Vector3(0, 0, 1),
+        handPalmNormalR: new THREE.Vector3(0, 0, 1),
+        handForwardL: new THREE.Vector3(0, 1, 0),
+        handForwardR: new THREE.Vector3(0, 1, 0),
       };
       return finish(pose, 0.66);
     }
 
-    const useFrontRail = variant === 1 || useBarre;
+    // All barre foldover drills render the freestanding balletBarre rail with both hands cleanly on top
+    mountFrontBarre(eq, 0.65);
+    const isCurlStamp = subStyle === 'hamstring_curl_stamp' || (!useBarre && variant === 0);
     const pulse = 0.22 * d;
 
-    if (useFrontRail) {
-      mountFrontBarre(eq, 0.65);
+    const pelvis = new THREE.Vector3(0.02, 0.82, -0.04);
+    const ribcage = new THREE.Vector3(0, 0.94, 0.36);
+    const head = new THREE.Vector3(0, 1.01, 0.54);
+    const torsoForward = new THREE.Vector3(0, -0.92, 0.39).normalize();
 
-      const pelvis = new THREE.Vector3(0.02, 0.82, -0.04);
-      const ribcage = new THREE.Vector3(0, 0.94, 0.36);
-      const head = new THREE.Vector3(0, 1.01, 0.54);
-      const torsoForward = new THREE.Vector3(0, -0.92, 0.39).normalize();
-
-      const pose: RigPose = {
-        pelvis,
-        ribcage,
-        head,
-        torsoForward,
-        torsoRight: new THREE.Vector3(-1, 0, 0),
-        handL: new THREE.Vector3(0.22, 0.975, 0.64),
-        handR: new THREE.Vector3(-0.22, 0.975, 0.64),
-        footL: new THREE.Vector3(0.08, 0.004, -0.02),
-        footR: new THREE.Vector3(-0.1, 0.56 + pulse, -0.72 + pulse * 0.1),
-        elbowPoleL: new THREE.Vector3(0.62, -0.68, -0.39).normalize(),
-        elbowPoleR: new THREE.Vector3(-0.62, -0.68, -0.39).normalize(),
-        kneePoleL: new THREE.Vector3(0.18, 0.12, 0.98).normalize(),
-        kneePoleR: new THREE.Vector3(-0.34, -0.86, -0.38).normalize(),
-        footForwardR: new THREE.Vector3(0, 0.52, -0.85).normalize(),
-        headForward: new THREE.Vector3(0, -0.55, 0.83).normalize(),
-        handPostureL: 'flat',
-        handPostureR: 'flat',
-      };
-      return finish(pose, 0.72 + d * 0.25);
-    }
-
-    const box = eq.use('plyoBox');
-    box.root.position.set(0, 0, 0.68);
-
-    const pelvis = new THREE.Vector3(0.02, 0.8, -0.06);
-    const ribcage = new THREE.Vector3(0, 0.89, 0.36);
-    const head = new THREE.Vector3(0, 0.94, 0.55);
-    const torsoForward = new THREE.Vector3(0, -0.96, 0.28).normalize();
+    const footR = isCurlStamp
+      ? new THREE.Vector3(
+          -0.1,
+          THREE.MathUtils.lerp(0.68, 1.08, d),
+          THREE.MathUtils.lerp(-0.62, -0.44, d),
+        )
+      : new THREE.Vector3(-0.1, 0.56 + pulse, -0.72 + pulse * 0.1);
 
     const pose: RigPose = {
       pelvis,
@@ -505,18 +495,24 @@ export function evaluateBalletBarre(
       head,
       torsoForward,
       torsoRight: new THREE.Vector3(-1, 0, 0),
-      handL: new THREE.Vector3(0.2, 0.53, 0.54),
-      handR: new THREE.Vector3(-0.2, 0.53, 0.54),
-      footL: new THREE.Vector3(0.08, 0.004, -0.06),
-      footR: new THREE.Vector3(-0.1, 0.56 + pulse, -0.74 + pulse * 0.1),
-      elbowPoleL: new THREE.Vector3(0.55, 0.2, -0.81).normalize(),
-      elbowPoleR: new THREE.Vector3(-0.55, 0.2, -0.81).normalize(),
+      handL: new THREE.Vector3(0.22, 0.992, 0.635),
+      handR: new THREE.Vector3(-0.22, 0.992, 0.635),
+      footL: new THREE.Vector3(0.08, 0.004, -0.02),
+      footR,
+      elbowPoleL: new THREE.Vector3(0.62, -0.45, -0.64).normalize(),
+      elbowPoleR: new THREE.Vector3(-0.62, -0.45, -0.64).normalize(),
       kneePoleL: new THREE.Vector3(0.18, 0.12, 0.98).normalize(),
-      kneePoleR: new THREE.Vector3(-0.34, -0.86, -0.38).normalize(),
-      footForwardR: new THREE.Vector3(0, 0.52, -0.85).normalize(),
-      headForward: new THREE.Vector3(0, -0.72, 0.69).normalize(),
+      kneePoleR: isCurlStamp
+        ? new THREE.Vector3(-0.14, -0.22, -0.96).normalize()
+        : new THREE.Vector3(-0.34, -0.86, -0.38).normalize(),
+      footForwardR: isCurlStamp
+        ? new THREE.Vector3(0, 0.18, -0.98).normalize()
+        : new THREE.Vector3(0, 0.52, -0.85).normalize(),
+      headForward: new THREE.Vector3(0, -0.55, 0.83).normalize(),
       handPostureL: 'flat',
       handPostureR: 'flat',
+      handPalmNormalL: new THREE.Vector3(0, 1, 0),
+      handPalmNormalR: new THREE.Vector3(0, 1, 0),
     };
     return finish(pose, 0.72 + d * 0.25);
   }
@@ -525,7 +521,8 @@ export function evaluateBalletBarre(
     eq.floorMat.visible = true;
 
     const cambre = wave;
-    const sideSway = variant === 1 ? sin * 0.08 : 0;
+    const isBanded = equip === 'band_hands';
+    const sideSway = !isBanded && variant === 1 ? sin * 0.08 : 0;
     const pose = makeStandingBase(0.86 - 0.03 * wave, -0.1 * cambre, 0.092);
     pose.ribcage.x = sideSway;
     pose.head.x = sideSway * 1.45;
@@ -543,6 +540,18 @@ export function evaluateBalletBarre(
     pose.footForwardR = new THREE.Vector3(-0.66, 0, 0.75).normalize();
     pose.kneePoleL.set(0.76, 0.12, 0.64).normalize();
     pose.kneePoleR.set(-0.76, 0.12, 0.64).normalize();
+
+    if (isBanded) {
+      // Mini-Band Wrist Port de Bras: float taut banded oval straight up to High Fifth and straight down IN FRONT to Bras Bas
+      const hx = fourier4(cos, sin, cos2, 0.19, 0.21, 0.24, 0.21);
+      const hy = fourier4(cos, sin, cos2, 0.9, 1.42, 1.72, 1.24);
+      const hz = fourier4(cos, sin, cos2, 0.28, 0.36, 0.19, 0.38);
+      pose.handL.set(hx, hy, hz);
+      pose.handR.set(-hx, hy, hz);
+      pose.elbowPoleL.set(0.88, -0.22, 0.42).normalize();
+      pose.elbowPoleR.set(-0.88, -0.22, 0.42).normalize();
+      return finish(pose, 0.55 + 0.38 * cambre, swingPhase(t));
+    }
 
     const hx = fourier4(cos, sin, cos2, 0.17, 0.2, 0.21, 0.48);
     const hy = fourier4(cos, sin, cos2, 0.85, 1.24, 1.69, 1.28);

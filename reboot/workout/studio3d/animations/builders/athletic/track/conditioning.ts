@@ -192,49 +192,53 @@ const jumpRopeCustom = (mode: 'heel_toe' | 'cross_du' | 'side_swing' | 'backward
   };
 };
 
-/** Hand-over-hand seated/athletic sled rope pull. */
+/** Hand-over-hand athletic low-stance sled rope pull from a distance with thick braided tether rope. */
 const sledHandOverHand: TrackDrill = {
   seconds: 1.8,
   make: () =>
     act({
       total: 1.8,
-      center: [0, -0.25],
+      center: [0, 0.08],
       keys: [
         {
           t: 0,
-          hips: [0, 0.74, -0.4],
-          lean: 0.36,
-          turn: 0.25,
-          hands: { L: [0.16, 0.84, 0.22], R: [-0.22, 0.88, -0.24] },
-          elbows: { L: [0.55, -0.65, -0.5], R: [-0.65, -0.35, -0.65] },
-          feet: { L: [0.24, 0, -0.26], R: [-0.24, 0, -0.5] },
+          hips: [0, 0.58, -0.78],
+          lean: 0.52,
+          turn: 0.28,
+          hands: { L: [0.06, 0.78, -0.02], R: [-0.24, 0.72, -0.66] },
+          elbows: { L: [0.55, -0.65, -0.5], R: [-0.68, -0.25, -0.68] },
+          feet: { L: [0.28, 0, -0.56], R: [-0.28, 0, -0.86] },
+          heel: { L: 0.04, R: 0.16 },
         },
         {
           t: 0.45,
-          hips: [0, 0.72, -0.44],
-          lean: 0.22,
-          turn: -0.22,
-          hands: { L: [0.22, 0.88, -0.24], R: [-0.14, 0.84, 0.24] },
-          elbows: { L: [0.65, -0.35, -0.65], R: [-0.55, -0.65, -0.5] },
-          feet: { L: [0.24, 0, -0.26], R: [-0.24, 0, -0.5] },
+          hips: [0, 0.56, -0.82],
+          lean: 0.36,
+          turn: -0.26,
+          hands: { L: [0.24, 0.72, -0.66], R: [-0.06, 0.78, -0.02] },
+          elbows: { L: [0.68, -0.25, -0.68], R: [-0.55, -0.65, -0.5] },
+          feet: { L: [0.28, 0, -0.56], R: [-0.28, 0, -0.86] },
+          heel: { L: 0.04, R: 0.16 },
         },
         {
           t: 0.9,
-          hips: [0, 0.74, -0.4],
-          lean: 0.36,
-          turn: 0.25,
-          hands: { L: [0.16, 0.84, 0.22], R: [-0.22, 0.88, -0.24] },
-          elbows: { L: [0.55, -0.65, -0.5], R: [-0.65, -0.35, -0.65] },
-          feet: { L: [0.24, 0, -0.26], R: [-0.24, 0, -0.5] },
+          hips: [0, 0.58, -0.78],
+          lean: 0.52,
+          turn: 0.28,
+          hands: { L: [0.06, 0.78, -0.02], R: [-0.24, 0.72, -0.66] },
+          elbows: { L: [0.55, -0.65, -0.5], R: [-0.68, -0.25, -0.68] },
+          feet: { L: [0.28, 0, -0.56], R: [-0.28, 0, -0.86] },
+          heel: { L: 0.04, R: 0.16 },
         },
         {
           t: 1.35,
-          hips: [0, 0.72, -0.44],
-          lean: 0.22,
-          turn: -0.22,
-          hands: { L: [0.22, 0.88, -0.24], R: [-0.14, 0.84, 0.24] },
-          elbows: { L: [0.65, -0.35, -0.65], R: [-0.55, -0.65, -0.5] },
-          feet: { L: [0.24, 0, -0.26], R: [-0.24, 0, -0.5] },
+          hips: [0, 0.56, -0.82],
+          lean: 0.36,
+          turn: -0.26,
+          hands: { L: [0.24, 0.72, -0.66], R: [-0.06, 0.78, -0.02] },
+          elbows: { L: [0.68, -0.25, -0.68], R: [-0.55, -0.65, -0.5] },
+          feet: { L: [0.28, 0, -0.56], R: [-0.28, 0, -0.86] },
+          heel: { L: 0.04, R: 0.16 },
         },
       ],
       phases: [
@@ -245,20 +249,98 @@ const sledHandOverHand: TrackDrill = {
       ],
       props: ({ eq }) => showTurfTrack(eq, { showLane: true, showGrid: false }),
       finish: (pose, { eq }) => {
+        const sledZ = 1.36;
         const sled = eq.use('prowlerSled');
-        sled.root.position.set(0, 0, 1.08);
+        sled.root.position.set(0, 0, sledZ);
         sled.root.rotation.y = 0;
-        positionBandBetween(eq.use('resistanceBand'), [
-          pose.handL,
-          new THREE.Vector3(0, 0.35, 0.45),
-          new THREE.Vector3(0, 0.08, 0.62),
-          new THREE.Vector3(0, 0.35, 0.45),
-          pose.handR,
-        ]);
+
+        const ropes = eq.use('battleRopes');
+        // Tuck battleRopes base neatly inside the prowler sled's center deck & weight horn
+        ropes.root.position.set(0, 0, sledZ + 0.06 - 1.48);
+        for (const seg of ropes.ropeR) seg.visible = false;
+
+        const frontHand = pose.handL.z >= pose.handR.z ? pose.handL : pose.handR;
+        const backHand = pose.handL.z >= pose.handR.z ? pose.handR : pose.handL;
+        const sledEye = new THREE.Vector3(0, 0.12, sledZ - 0.36);
+        const sideSign = backHand.x >= 0 ? 1 : -1;
+        const outerDrop = new THREE.Vector3(sideSign * 0.46, 0.28, backHand.z - 0.04);
+        const tailMid = new THREE.Vector3(sideSign * 0.52, 0.03, -0.96);
+        const tailEnd = new THREE.Vector3(sideSign * 0.44, 0.025, -1.24);
+
+        const segs = ropes.ropeL;
+        const toLocal = (v: THREE.Vector3) => v.clone().sub(ropes.root.position);
+        const pts: THREE.Vector3[] = [];
+        for (let i = 0; i <= 6; i++) {
+          const u = i / 6;
+          const p = sledEye.clone().lerp(frontHand, u);
+          p.y = Math.max(0.03, p.y - 0.04 * Math.sin(u * Math.PI));
+          pts.push(toLocal(p));
+        }
+        pts.push(toLocal(frontHand.clone().lerp(backHand, 0.5)));
+        pts.push(toLocal(backHand));
+        pts.push(toLocal(outerDrop));
+        pts.push(toLocal(tailMid));
+        pts.push(toLocal(tailEnd));
+
+        for (let i = 0; i < segs.length; i++) {
+          if (i + 1 < pts.length) {
+            segs[i].visible = true;
+            positionSegmentBetween(segs[i], pts[i], pts[i + 1]);
+          } else {
+            segs[i].visible = false;
+          }
+        }
         pose.handPostureL = 'grip';
         pose.handPostureR = 'grip';
       },
     }),
+};
+
+/** Clean 45-degree athletic speed-push sled drive with chest-height hands on the high prowler poles. */
+const sledSpeedPushTempo: TrackDrill = {
+  seconds: 1.3,
+  make: drill(
+    {
+      time: 0.42,
+      contact: 0.24,
+      length: 0.56,
+      rise: 0,
+      width: 0.1,
+      through: [[0.3, [0.1, 0.2, 0.16]]],
+    },
+    {
+      offset: [0, -0.65],
+      height: 0.76,
+      hipShift: 0.28,
+      lean: 0.78,
+      ball: 0.45,
+      drive: 0,
+      phases: [
+        [0, 0],
+        [0.14, 1],
+        [0.42, 2],
+        [0.64, 3],
+      ],
+      finish: (pose, { eq }) => {
+        const z = -0.65 + 0.92;
+        const { root } = eq.use('prowlerSled');
+        root.position.set(0, 0, z + 0.34);
+        root.rotation.y = 0;
+        const down = new THREE.Vector3(0, -1, 0);
+        for (const [side, s] of [
+          ['L', 1],
+          ['R', -1],
+        ] as const) {
+          pose[`hand${side}`].set(s * 0.26, 0.84, z);
+          pose[`elbowPole${side}`].set(s * 0.5, -0.8, -0.3).normalize();
+          pose[`handPosture${side}`] = 'grip';
+          pose[`handGripAxis${side}`] = down.clone().multiplyScalar(s);
+        }
+        pose.headForward = new THREE.Vector3(0, -0.32, 0.95).normalize();
+        clampPoseArms(pose);
+      },
+    },
+  ),
 };
 
 /** Low-hip deep-flexion backward sled drag for quad hypertrophy. */
@@ -317,7 +399,7 @@ export const CONDITIONING_DRILLS: TrackDrills = {
   sled_backward_high_knee_quad_drag: wrap(1.4, SLED_DRILLS.reverse_sled_quad_drag),
   sled_lateral_shuffle_pull: wrap(1.6, SLED_DRILLS.lateral_crossover_sled_drag),
   sled_hand_over_hand_rope_pull: sledHandOverHand,
-  sled_speed_push_tempo_intervals: wrap(1.3, SLED_DRILLS.low_handle_prowler_sled_sprint),
+  sled_speed_push_tempo_intervals: sledSpeedPushTempo,
   tactical_low_hip_deep_knee_backward_sled_drag: lowHipReverseSled,
   tactical_lateral_crossover_rescue_sled_drag: wrap(1.6, SLED_DRILLS.lateral_crossover_sled_drag),
   tactical_heavy_breach_low_prowler_leg_drive: wrap(1.5, SLED_DRILLS.high_handle_heavy_sled_push),
@@ -342,7 +424,7 @@ export const CONDITIONING_DRILLS: TrackDrills = {
   rower_low_stroke_power_pulls: wrap(3.1, ERG_DRILLS.rowing_machine_power_10_strokes),
   rower_250m_anaerobic_sprint_repeats: wrap(1.9, ERG_DRILLS.rowing_machine_500m_pace_drive),
   skierg_100m_max_power_sprint: wrap(1.5, ERG_DRILLS.ski_erg_double_poling_sprint),
-  skierg_split_stance_pull: wrap(1.8, ERG_DRILLS.ski_erg_alternating_arm_pull),
+  skierg_split_stance_pull: wrap(1.8, ERG_DRILLS.ski_erg_split_stance_pull),
   skierg_steady_aerobic_endurance: wrap(2.2, ERG_DRILLS.ski_erg_double_poling_sprint),
 
   // Jump Rope (5)
@@ -405,20 +487,20 @@ export const CONDITIONING_DRILLS: TrackDrills = {
     [
       {
         t: 0,
-        hips: [0, 0.76, STAND],
-        lean: 0.24,
-        hands: { L: [0.24, 1.08, STAND + 0.38], R: [-0.24, 0.74, STAND + 0.38] },
+        hips: [0, 0.7, STAND - 0.04],
+        lean: 0.26,
+        hands: { L: [0.24, 1.06, STAND + 0.38], R: [-0.24, 0.7, STAND + 0.38] },
         elbows: [0.55, -0.65, -0.5],
-        feet: { L: [0.18, 0, STAND + 0.24], R: [-0.18, 0, STAND - 0.24] },
-        heel: { L: 0.04, R: 0.35 },
+        feet: { L: [0.18, 0, STAND + 0.34], R: [-0.18, 0, STAND - 0.36] },
+        heel: { L: 0.02, R: 0.62 },
       },
       {
         t: 0.5,
-        hips: [0, 0.76, STAND],
-        lean: 0.24,
-        hands: { L: [0.24, 0.74, STAND + 0.38], R: [-0.24, 1.08, STAND + 0.38] },
-        feet: { L: [0.18, 0, STAND + 0.24], R: [-0.18, 0, STAND - 0.24] },
-        heel: { L: 0.04, R: 0.35 },
+        hips: [0, 0.7, STAND - 0.04],
+        lean: 0.26,
+        hands: { L: [0.24, 0.7, STAND + 0.38], R: [-0.24, 1.06, STAND + 0.38] },
+        feet: { L: [0.18, 0, STAND + 0.34], R: [-0.18, 0, STAND - 0.36] },
+        heel: { L: 0.02, R: 0.62 },
       },
     ],
     [
@@ -552,7 +634,7 @@ export const CONDITIONING_DRILLS: TrackDrills = {
   ),
 
   // Olympic & conditioning complexes (5)
-  barbell_hang_clean_to_front_squat: wrap(3.2, LIFT_DRILLS.barbell_hang_power_clean),
+  barbell_hang_clean_to_front_squat: wrap(3.6, LIFT_DRILLS.barbell_hang_clean_to_front_squat),
   dumbbell_squat_clean_thruster_cycle: {
     seconds: 3.0,
     make: () =>

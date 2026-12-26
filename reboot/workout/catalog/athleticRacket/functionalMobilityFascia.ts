@@ -2400,7 +2400,7 @@ export const FUNCTIONAL_MOBILITY_FASCIA_SPECS = [
     tags: ['ankle-dorsiflexion', 'knee-over-toes', 'soleus', 'pickleball-nvz', 'tennis-lunge'],
     spatialMotion: 'stationary',
     description:
-      'Half-kneeling right-ankle dorsiflexion glide applying gentle two-hand overpressure atop the distal thigh to translate the knee 12 cm past the toes over a glued heel for low NVZ and wide-lunge stances.',
+      'Half-kneeling right-ankle dorsiflexion glide applying gentle two-hand overpressure atop the distal thigh to translate the knee smoothly well past the toes over a glued heel for low NVZ and wide-lunge stances.',
     formCues: [
       'Set the right foot flat facing the wall and stack both palms atop the distal right thigh.',
       'Drive the right knee cleanly past the second and third toes while keeping the heel 100 percent glued down.',
@@ -3525,7 +3525,7 @@ export const FUNCTIONAL_MOBILITY_FASCIA_SPECS = [
     primaryMuscles: ['glutes'],
     secondaryMuscles: ['quads', 'adductors', 'core'],
     difficulty: 'Beginner',
-    tempo: '4s slow 14cm glide',
+    tempo: '4s slow glide',
     unilateral: true,
     tags: ['foam-roller', 'mfr', 'tfl', 'glute-medius', 'lateral-hip', 'tennis', 'pickleball'],
     spatialMotion: 'stationary',
@@ -3533,7 +3533,7 @@ export const FUNCTIONAL_MOBILITY_FASCIA_SPECS = [
       'Forearm side-plank myofascial glide targeting the left tensor fasciae latae and glute-medius hip pocket—using the stepped-over top right foot and front bracing hand to dose exact pressure without bruising the fibrous IT band.',
     formCues: [
       'Prop cleanly on the left forearm and step the right foot over onto the mat in front to control body weight.',
-      'Roll a focused 14-centimeter zone across the muscular outer-hip pocket and upper TFL belly.',
+      'Roll a focused zone across the muscular outer-hip pocket and upper TFL belly.',
       'Keep the bottom left leg long and relaxed.',
     ],
     breathingCue:
@@ -3572,15 +3572,15 @@ export const FUNCTIONAL_MOBILITY_FASCIA_SPECS = [
     primaryMuscles: ['glutes'],
     secondaryMuscles: ['quads', 'adductors', 'core'],
     difficulty: 'Beginner',
-    tempo: '4s slow 14cm glide',
+    tempo: '4s slow glide',
     unilateral: true,
     tags: ['foam-roller', 'mfr', 'tfl', 'glute-medius', 'lateral-hip', 'tennis', 'pickleball'],
     spatialMotion: 'stationary',
     description:
       'Mirrored right-hip forearm-supported foam-roller glide releasing overworked lateral-cut stabilizers (TFL, glute medius, upper vastus lateralis interface) after wide-court lunging and lateral shuffling.',
     formCues: [
-      'Support upper-body weight cleanly through the right forearm and top left fingertips.',
-      'Use the planted top left foot to drive a slow, deliberate 14-centimeter roll across the right outer hip.',
+      'Support upper-body weight cleanly through the right forearm and top left hand.',
+      'Use the planted top left foot to drive a slow, deliberate roll across the right outer hip.',
       'Stay off the hard greater-trochanter bone prominence itself.',
     ],
     breathingCue: 'Exhale slowly whenever the roller crosses a tender lateral-hip adhesion.',
@@ -4205,7 +4205,7 @@ export const FUNCTIONAL_MOBILITY_FASCIA_SPECS = [
       'Controlled mid-range rear-wall lacrosse-ball sweep focusing on the posterior deltoid and posterior glenohumeral capsule heavily taxed by one-handed backhands and rapid NVZ backhand blocks.',
     formCues: [
       'Position the ball on the thick posterior-deltoid belly just behind the shoulder joint.',
-      'Sweep through a smooth, pain-free mid-to-high frontal arc without forcing end-range impingement.',
+      'Sweep through a smooth, comfortable mid-to-high frontal arc without forcing end-range pinching.',
       'Keep feet planted slightly forward of the wall to dial in exact lean pressure.',
     ],
     breathingCue: 'Maintain steady relaxed nasal breathing across every controlled arm pass.',

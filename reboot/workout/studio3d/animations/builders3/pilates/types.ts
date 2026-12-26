@@ -44,6 +44,7 @@ export type PilatesSuspensionProp =
   | 'floor_sliders'
   | 'foot_straps'
   | 'balance_pad'
+  | 'yoga_block'
   | 'wall';
 
 /** Optional movement sub-style for distinct variants within a Pilates/slider/TRX kind. */
@@ -57,7 +58,26 @@ export type PilatesSuspensionSubStyle =
   | 'wall_ball_alphabet'
   | 'strap_janu'
   | 'strap_heron'
-  | 'b_stance';
+  | 'b_stance'
+  | 'half_roll_back'
+  | 'tabletop_squeeze'
+  | 'rowing_from_chest'
+  | 'reclined_thunderbolt'
+  | 'high_incline'
+  | 'wide_stance'
+  | 'lengthened_partial'
+  | 'clock_wave'
+  | 'fly_low_to_high'
+  | 'fly_high_to_low'
+  | 'fly_to_press_combo'
+  | 'stir_figure_eight'
+  | 'stir_ccw'
+  | 'stir_alphabet'
+  | 'stir_saw'
+  | 'calf_rest_pelvic_tilt'
+  | 'bridge_arms_crossed'
+  | 'knee_telescope'
+  | 'ceiling_scapula_peel';
 
 export type PilatesSuspensionSpec = {
   kind: PilatesSuspensionKind;

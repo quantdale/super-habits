@@ -397,6 +397,7 @@ export const BACK_EXPANDED2_SPECS = [
     difficulty: 'Advanced',
     tempo: 'ISO',
     isHold: true,
+    unilateral: true,
     tags: ['rings', 'gymnastics', 'back-lever', 'isometric', 'tendon'],
     description:
       'Ring back-lever progression extending one leg fully straight while keeping the opposite knee tucked to scale biceps-tendon and lat torque.',
@@ -2199,8 +2200,8 @@ export const BACK_EXPANDED2_SPECS = [
     breathingCue: 'Inhale sinking into the extended stretch, exhale driving back forcefully.',
     commonMistake: 'Do not collapse the lumbar spine chasing extra bottom depth.',
     phaseLabels: ['3-SEC STRETCH', 'DEFICIT BOTTOM', 'ARC DRIVE UP', 'LAT SQUEEZE'],
-    focusY: 1.48,
-    cameraRadius: 5.2,
+    focusY: 0.82,
+    cameraRadius: 3.2,
     motion: {
       family: 'pull',
       posture: 't_bar_row',
@@ -2232,8 +2233,8 @@ export const BACK_EXPANDED2_SPECS = [
     breathingCue: 'Brace at the dead stop, sharp exhale driving the sleeve upward.',
     commonMistake: 'Avoid bouncing the plates off the floor to kick-start the next rep.',
     phaseLabels: ['LOWER TO FLOOR', 'DEAD-STOP PAUSE', 'EXPLOSIVE PULL', 'TOP SQUEEZE'],
-    focusY: 1.48,
-    cameraRadius: 5.2,
+    focusY: 0.82,
+    cameraRadius: 3.2,
     motion: {
       family: 'pull',
       posture: 't_bar_row',
@@ -3794,7 +3795,7 @@ export const BACK_EXPANDED2_SPECS = [
     isHold: true,
     tags: ['bodyweight', 'posture', 'cobra', 'rehab', 'isometric'],
     description:
-      'Classic postural prone cobra lifting the sternum softly while externally rotating palms outward to reverse rounded-shoulder desk posture.',
+      'Classic postural prone cobra lifting the sternum softly while externally rotating palms outward to strengthen upper-back extension and open the front shoulders.',
     formCues: [
       'Lie prone with toes grounded, squeeze glutes gently, and lift chest slightly off the mat.',
       'Rotate thumbs outward and upward while drawing shoulder blades down and back together.',
@@ -3960,7 +3961,7 @@ export const BACK_EXPANDED2_SPECS = [
     tempo: '2-1-1-2',
     tags: ['bands', 'pull-apart', 'supinated', 'rotator-cuff', 'posture'],
     description:
-      'Palms-up horizontal band pull-apart biasing shoulder external rotation so lower traps, rhomboids, and infraspinatus fire cleanly with zero shoulder impingement.',
+      'Palms-up horizontal band pull-apart biasing shoulder external rotation so lower traps, rhomboids, and infraspinatus fire cleanly with smooth shoulder clearance.',
     formCues: [
       'Grip a resistance band at chest height with palms turned upward and elbows softly locked.',
       'Drive hands straight outward to spread the band cleanly across your sternum.',
@@ -4855,7 +4856,7 @@ export const BACK_EXPANDED2_SPECS = [
     unilateral: true,
     tags: ['rehab', 'pt', 'scapular-setting', 'unilateral', 'bands'],
     description:
-      'Two-stage physical-therapy single-arm band row separating initial scapular setting from elbow pull to correct shoulder-blade dyskinesis.',
+      'Two-stage single-arm band row separating initial scapular setting from the elbow pull to refine shoulder-blade control and mechanics.',
     formCues: [
       'Hold a light single band at rib height and first glide only the shoulder blade cleanly back and down.',
       'Once the blade is set, smoothly draw your elbow back beside your ribs without rolling the shoulder forward.',
@@ -4889,7 +4890,7 @@ export const BACK_EXPANDED2_SPECS = [
     isHold: true,
     tags: ['rehab', 'isometric', 'lats', 'bands', 'tendon'],
     description:
-      'Standing straight-arm band isometric holding hands firmly beside the hips to build analgesic tendon load tolerance and sustained lat activation.',
+      'Standing straight-arm band isometric holding hands firmly beside the hips to build steady tendon load tolerance and sustained lat activation.',
     formCues: [
       'Anchor a resistance band high, lock elbows softly straight, and sweep hands cleanly to thigh height.',
       'Pack shoulder blades down and lock ribs over pelvis without arching the lower back.',

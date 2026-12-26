@@ -16,6 +16,8 @@ import { drill } from '@/reboot/workout/studio3d/animations/builders/athletic/sp
 import {
   hold,
   openFloor,
+  placeLeftWall,
+  rotatePoseY,
   type Label,
   type Phases,
   type TrackDrill,
@@ -31,7 +33,7 @@ const other = (s: Side): Side => (s === 'L' ? 'R' : 'L');
 
 const wallProps = ({ eq }: { eq: EquipmentSet }) => {
   openFloor(eq);
-  eq.use('studioWall').root.position.z = WALL - WALL_CENTER + 0.485;
+  placeLeftWall(eq, -(WALL - WALL_CENTER));
 };
 
 const wallFinish = (pose: RigPose) => {
@@ -45,6 +47,7 @@ const wallFinish = (pose: RigPose) => {
   pose.handPostureL = 'flat';
   pose.handPostureR = 'flat';
   pose.headForward = new THREE.Vector3(0, -0.2, 1).normalize();
+  rotatePoseY(pose, -Math.PI / 2);
 };
 
 const wallRun = (legs: Legs, seconds: number, phases: Phases, lean = 0.62): TrackDrill => ({
@@ -143,6 +146,7 @@ const wallHold = (up: Side): TrackDrill => {
         pose.handPostureL = 'flat';
         pose.handPostureR = 'flat';
         pose.headForward = new THREE.Vector3(0, -0.2, 1).normalize();
+        rotatePoseY(pose, -Math.PI / 2);
       },
     },
   );
@@ -265,7 +269,7 @@ const sprintStart = ({
         runningLane(dist)(frame);
         if (blocks) {
           const [bx, bz] = frame.view(0, 0);
-          if (Math.abs(bz) < 1.8) {
+          if (Math.abs(bz) < 2.2) {
             const sb = frame.eq.use('startingBlocks');
             sb.root.position.set(bx, 0, bz);
             sb.frontPedal.position.set(lx * 1.15, 0, frontZ - 0.16);

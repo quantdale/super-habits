@@ -9,7 +9,7 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
   // 1A. Lateral Epicondyle (Backhand / Tennis Elbow — ECRB Tendon) Continuum (10)
   {
     id: 'tendon_armor_ecrb_30deg_analgesic_db_iso',
-    name: 'Seated 30-Degree Dumbbell ECRB Analgesic Wrist Hold',
+    name: 'Seated 30-Degree Dumbbell ECRB Tendon-Load Wrist Hold',
     aliases: [
       '30-degree tennis-elbow analgesic dumbbell isometric',
       'ecrb 45-second dumbbell wrist-extensor hold',
@@ -61,7 +61,7 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
   },
   {
     id: 'tendon_armor_ecrb_banded_midrange_iso_hold',
-    name: 'Seated Floor-Band ECRB Wrist-Extensor Analgesic Hold',
+    name: 'Seated Floor-Band ECRB Wrist-Extensor Tendon Hold',
     aliases: [
       'courtside band tennis-elbow analgesic isometric',
       'floor-anchored band ecrb tendon hold',
@@ -597,7 +597,7 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
   },
   {
     id: 'tendon_armor_serve_pronator_dowel_analgesic_iso',
-    name: 'Seated Offset-Dowel Pronator Teres Analgesic Isometric',
+    name: 'Seated Offset-Dowel Pronator Teres Tendon Isometric',
     aliases: [
       'offset stick pronator teres tendon hold',
       'seated leverage-dowel medial-elbow pronation iso',
@@ -1268,7 +1268,7 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
     tags: ['nerve-glide', 'radial-nerve', 'radial-tunnel', 'tennis-elbow', 'tennis', 'pickleball'],
     spatialMotion: 'stationary',
     description:
-      'Gentle radial-tract neurodynamic slider freeing the posterior interosseous nerve through the Arcade of Frohse and supinator tunnel—a frequently missed mimic of stubborn backhand lateral elbow pain.',
+      'Gentle radial-tract neurodynamic slider mobilizing the lateral forearm tract through the supinator tunnel for smoother backhand extension mechanics.',
     formCues: [
       'Depress your working right scapula softly and extend your arm out to the side at a comfortable low angle.',
       'Coordinate smooth wrist-and-hand tilting with matching ipsilateral head tilt to slide rather than stretch the nerve.',
@@ -1362,7 +1362,7 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
     ],
     spatialMotion: 'stationary',
     description:
-      'Smooth cubital-tunnel ulnar nerve mobilization flexing the abducted elbow laterally toward the ear while coordinating gentle cervical tilt to relieve medial-elbow and ring/pinky tightness after serving.',
+      'Smooth cubital-tunnel ulnar nerve mobilization flexing the abducted elbow laterally toward the ear while coordinating gentle cervical tilt to mobilize the medial elbow and forearm tract after serving.',
     formCues: [
       'Float your right arm out laterally and bend the elbow smoothly so your open palm arcs up beside your ear.',
       'Keep your shoulder blade settled down on your ribcage rather than shrugging into your neck.',
@@ -1438,7 +1438,7 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
   // 2A. Split-Stance 90/90 External-Rotation Eccentric Catches & Isometrics (11)
   {
     id: 'tendon_armor_90_90_band_mid_er_iso_right',
-    name: 'Right-Arm Split-Stance 90/90 Band Cuff Analgesic Hold',
+    name: 'Right-Arm Split-Stance 90/90 Band Cuff Isometric Hold',
     aliases: [
       'right 90/90 split-stance band rotator-cuff isometric',
       'right serve-shoulder 90-90 infraspinatus band hold',
@@ -1490,7 +1490,7 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
   },
   {
     id: 'tendon_armor_90_90_band_mid_er_iso_left',
-    name: 'Left-Arm Split-Stance 90/90 Band Cuff Analgesic Hold',
+    name: 'Left-Arm Split-Stance 90/90 Band Cuff Isometric Hold',
     aliases: [
       'left 90/90 split-stance band rotator-cuff isometric',
       'left serve-shoulder 90-90 infraspinatus band hold',
@@ -2724,7 +2724,7 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
   // 3A. Patellar & Quadriceps Tendon Continuum (16)
   {
     id: 'tendon_armor_spanish_squat_45s_analgesic_iso',
-    name: 'Bilateral Popliteal-Band Spanish Squat 45s Analgesic Hold',
+    name: 'Bilateral Popliteal-Band Spanish Squat 45s Tendon Hold',
     aliases: [
       'hard-court patellar-tendon spanish squat 45s hold',
       'rio-protocol bilateral spanish squat analgesic iso',
@@ -3285,7 +3285,7 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
   },
   {
     id: 'tendon_armor_wall_sit_80deg_single_leg_iso_left',
-    name: 'Left-Leg 80-Degree Wall-Sit Patellar Analgesic Isometric',
+    name: 'Left-Leg 80-Degree Wall-Sit Patellar Tendon Isometric',
     aliases: [
       'left 80-degree single-leg wall-sit patellar hold',
       'pre-match left-knee analgesic wall-sit isometric',
@@ -3337,7 +3337,7 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
   },
   {
     id: 'tendon_armor_wall_sit_80deg_single_leg_iso_right',
-    name: 'Right-Leg 80-Degree Wall-Sit Patellar Analgesic Isometric',
+    name: 'Right-Leg 80-Degree Wall-Sit Patellar Tendon Isometric',
     aliases: [
       'right 80-degree single-leg wall-sit patellar hold',
       'pre-match right-knee analgesic wall-sit isometric',
@@ -3934,7 +3934,7 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
   },
   {
     id: 'tendon_armor_rathleff_plantar_peak_iso_right',
-    name: 'Right-Leg Step-Edge Plantar & Gastrocnemius Analgesic Hold',
+    name: 'Right-Leg Step-Edge Plantar & Gastrocnemius Isometric Hold',
     aliases: [
       'right step-edge windlass plantar-fascia 45s hold',
       'gastrocnemius and plantar analgesic tiptoe hold right',
@@ -4519,7 +4519,7 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
   // 3D. Wide-Lunge Copenhagen Adductor & Proximal Hamstring-Glute Armor (10)
   {
     id: 'tendon_armor_copenhagen_short_lever_analgesic_iso',
-    name: 'Short-Lever Bench Copenhagen Adductor-Origin Analgesic Hold',
+    name: 'Short-Lever Bench Copenhagen Adductor-Origin Isometric Hold',
     aliases: [
       'knee-on-bench copenhagen groin analgesic isometric',
       'short-lever adductor-longus tendon copenhagen hold',
@@ -4546,7 +4546,7 @@ export const TENDON_JOINT_PREHAB_LONGEVITY_SPECS = [
     ],
     spatialMotion: 'stationary',
     description:
-      'Short-lever knee-supported Copenhagen adductor isometric placing controlled, low-torque tensile load across the proximal adductor longus tendon and lateral oblique sling to calm groin irritation from wide court lunges.',
+      'Short-lever knee-supported Copenhagen adductor isometric placing controlled, low-torque tensile load across the proximal adductor longus tendon and lateral oblique sling to build groin tendon load tolerance for wide court lunges.',
     formCues: [
       'Plant your bottom right forearm directly beneath your shoulder on the mat and rest your top left inner knee and shin on the bench.',
       'Drive down through your top inner knee to lift your pelvis into a straight diagonal line and hover your bottom leg cleanly off the mat.',

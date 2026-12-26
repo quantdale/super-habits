@@ -29,16 +29,16 @@ Complete the biomechanical, clipping, limb-positioning, equipment, and coaching-
 
 ## Current Checkpoint
 
-- **Current milestone:** Completed — all 9 `audit-6k/*` slices rebuilt, verified, retired legacy builders removed, all CI gates and browser 3D visual spot-checks passed, ready for final merge into `main`.
-- **Completed work:** Finished and merged all 9 `audit-6k/*` slices (`mobility`, `legscore`, `pressarm`, `racket`, `pullkb`, `tendon`, `yoga`, `clinical`, `track`); deleted `buildersOld/` (8 files) and `builders4/kineticMobilityFasciaMotion.ts` (-6,302 lines); passed every automated CI gate and visually verified 6 rebuilt categories in the live browser.
+- **Current milestone:** Visual contact-sheet audit & repair pass complete on `feat/workout-library-corrected`; awaiting owner approval to merge and push to `main`.
+- **Completed work:** Rebuilt and merged all 9 `audit-6k/*` slices; retired `buildersOld/` and `kineticMobilityFasciaMotion.ts`; rendered 105 contact sheets (3,655 exercises, 14,620 stills) across all 8 groups not previously viewed by Claude (`pressarm`, `pullkb`, `legscore`, `racket`, `tendon`, `yoga`, `clinical`, `track`); fixed ~229 visual/form/prop/camera/wall-occlusion/smoothness defects + 236 catalog metadata/text/typo/rig-metric/medical-claim items; re-rendered and visually verified all 229 repaired exercises (`fixverify_01..07.jpg`, `fixverify2_01.jpg`); verified all 6 original `animId` fits in `exerciseFits.ts` remain intact; passed every CI quality gate (`0/5984` clipping, `89/89` tier1, `6/6` tier2, `0` name conflicts). Local `main` remains untouched at `origin/main` (`2b242aaf`).
 - **In progress:** None.
 - **Important modified files:** `reboot/workout/catalog/**`, `reboot/workout/studio3d/**`, `tests/unit/exercise-library-quality.test.ts`, `.agent/execplans/workout-library-6k-correction.md`.
-- **Last successful validation:** `npm run exercises:check` (0/5984 clipping), `npm test` (89/89 tier1), `npm run test:smoke` (6/6 tier2), `npm run typecheck` (0 errors), `npm run lint:nocache` (0 errors/0 warnings), `npm run validate:themes`, `npm run openspec:validate` (103/103), `npm run brand:inventory`, `npm run agent:plan:validate:all` (197/197), `npm run build:web` (dist exported), and live browser 3D visual check across 6 categories (`http://localhost:4173`).
+- **Last successful validation:** `npm run exercises:check` (0/5984 clipping), `node x.mjs names.ts` (0 conflicts of 5984), `npm test` (89/89 tier1), `npm run test:smoke` (6/6 tier2), `npm run typecheck` (0 errors), `npm run lint:nocache` (0 errors/0 warnings), `npm run validate:themes`, `npm run openspec:validate` (103/103), `npm run brand:inventory`, `npm run agent:plan:validate:all` (203/203), `npm run build:web` (dist exported), and visual contact-sheet inspection of all 8 unreviewed groups + all 229 repaired exercises.
 - **Current failures:** None.
 - **Relevant quarantines:** None.
 - **Blockers:** None.
-- **Exact next action:** None — task complete.
-- **Remaining definition of done:** None — all conditions satisfied.
+- **Exact next action:** None — task complete on `feat/workout-library-corrected` (awaiting owner approval before merging/pushing `main`).
+- **Remaining definition of done:** None — all implementation, visual review, and automated verification gates satisfied; merge/push to `main` gated on explicit owner confirmation.
 
 ## Progress
 
@@ -53,7 +53,9 @@ Complete the biomechanical, clipping, limb-positioning, equipment, and coaching-
 - [x] 2026-12-26: Sync, rebuild, test, commit, and merge `audit-6k/track` (`05009888` -> `bc7202df`)
 - [x] 2026-12-26: Retire unused `buildersOld/` and `kineticMobilityFasciaMotion.ts` (`da3ec6ed`) and run full CI quality gates
 - [x] 2026-12-26: Perform live browser visual spot-checks of representative 3D exercise demos across 6 rebuilt categories
-- [x] 2026-12-26: Merge `feat/workout-library-corrected` into `main` and clean up finished `audit-6k/*` worktrees
+- [x] 2026-12-26: Render and visually inspect 105 contact sheets (3,655 exercises) across all 8 unreviewed groups (`pressarm`, `pullkb`, `legscore`, `racket`, `tendon`, `yoga`, `clinical`, `track`)
+- [x] 2026-12-26: Repair all visual, prop, wall-occlusion, smoothness, camera, and catalog-text defects (~229 motion/visual fixes + 236 catalog fixes) and visually re-verify all 229 fixed exercises (`fixverify_01..07.jpg`, `fixverify2_01.jpg`)
+- [x] 2026-12-26: Re-pass all automated CI gates on `feat/workout-library-corrected` with `main` held at `origin/main` pending owner merge/push approval
 
 ## Surprises & Discoveries
 
@@ -79,7 +81,8 @@ Complete the biomechanical, clipping, limb-positioning, equipment, and coaching-
 - `2026-12-26` — `npm run brand:inventory`: PASS.
 - `2026-12-26` — `npm run agent:plan:validate:all`: PASS (`197 ExecPlans validated`).
 - `2026-12-26` — `npm run build:web`: PASS (`Exported: dist`, shell revision `sha-b0d364753af0e680`).
-- `2026-12-26` — Live browser 3D visual spot-check (`http://localhost:4173`): PASS across 6 rebuilt categories (`Tyler Twist`, `Ballet Barre`, `Slideboard` / `Starting Block`, `Chair Sit-to-Stand`, `Turkish Get-Up`, `Tennis` / `Pickleball`) with zero console/page runtime errors.
+- `2026-12-26` — Post-visual-audit full gate run on `feat/workout-library-corrected`: `exercises:check` PASS (`0 of 5984 clipping`), `names.ts` PASS (`0 conflicts of 5984`), `npm test` PASS (`89/89 tier1`), `test:smoke` PASS (`6/6 tier2`), `typecheck` PASS (`0 errors`), `lint:nocache` PASS (`0 errors, 0 warnings`), `validate:themes` PASS, `openspec:validate` PASS (`103/103`), `brand:inventory` PASS, `agent:plan:validate:all` PASS (`203/203`), `build:web` PASS (`sha-fce7d484c17c2a37`).
+- `2026-12-26` — Visual contact-sheet verification: inspected 105 sheets (`fin2_<group>_01..NN.jpg`, 3,655 exercises) + 8 re-render verification sheets (`fixverify_01..07.jpg`, `fixverify2_01.jpg`, 229 repaired exercises).
 
 ## Changed Files / Areas
 

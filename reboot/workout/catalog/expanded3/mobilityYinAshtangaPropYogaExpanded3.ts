@@ -267,6 +267,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     motion: {
       family: 'yoga_pilates',
       kind: 'yoga_crescent_lunge',
+      subStyle: 'dragon_lunge',
       isHold: true,
       variant: 0,
       rom: 0.95,
@@ -2292,7 +2293,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     unilateral: true,
     tags: ['ashtanga', 'primary series', 'parivrtta parsvakonasana', 'twist', 'lunge'],
     description:
-      'Deeply detoxifying Ashtanga standing twist hooking the opposite shoulder outside the bent front thigh with outer palm grounded or hands pressed in revolved prayer.',
+      'Deeply mobilizing Ashtanga standing twist hooking the opposite shoulder outside the bent front thigh with outer palm grounded or hands pressed in revolved prayer.',
     formCues: [
       'Anchor the back heel firmly at 45 degrees or lift cleanly onto the ball while squaring the pelvis.',
       'Hook the opposite tricep far past the outer front thigh before pressing palms or reaching overhead.',
@@ -3315,6 +3316,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     motion: {
       family: 'yoga_pilates',
       kind: 'yoga_boat',
+      subStyle: 'lolasana_flow',
       isHold: false,
       rom: 1,
     },
@@ -4093,6 +4095,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     motion: {
       family: 'yoga_pilates',
       kind: 'yoga_plow_shoulderstand',
+      subStyle: 'inverted_lotus',
       isHold: true,
       variant: 0,
       rom: 0.92,
@@ -4134,6 +4137,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     motion: {
       family: 'yoga_pilates',
       kind: 'yoga_plow_shoulderstand',
+      subStyle: 'pindasana_fold',
       isHold: true,
       variant: 1,
       rom: 0.85,
@@ -4422,6 +4426,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     motion: {
       family: 'yoga_pilates',
       kind: 'yoga_bow',
+      subStyle: 'side_bow',
       isHold: true,
       rom: 0.85,
     },
@@ -4546,6 +4551,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     motion: {
       family: 'pilates_suspension',
       kind: 'pilates_spine_arc_swan',
+      subStyle: 'reclined_thunderbolt',
       isHold: true,
       variant: 0,
       rom: 0.85,
@@ -6193,7 +6199,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     isHold: true,
     tags: ['prop yoga', 'yoga strap', 'iyengar', 'ustrasana', 'sacral width'],
     description:
-      'Iyengar sacroiliac-saving Ustrasana buckling a hip-width yoga strap snugly around the mid-thighs so pressing outward against the belt keeps the pelvis broad and evenly aligned.',
+      'Iyengar pelvis-stabilizing Ustrasana buckling a hip-width yoga strap snugly around the mid-thighs so pressing outward against the belt keeps the pelvis broad and evenly aligned.',
     formCues: [
       'Buckle a yoga strap at exact hip-width around your mid-thighs and kneel tall with tucked or flat toes.',
       'Press your outer thighs lightly outward into the belt while rolling inner thighs subtly backward to keep the sacrum broad.',
@@ -6209,12 +6215,11 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       'Reach Heels Or Sacrum',
     ],
     motion: {
-      family: 'clinical_tactical',
-      kind: 'band_joint_distraction',
-      style: 'camel_thigh_strap',
+      family: 'yoga_pilates',
+      kind: 'yoga_camel',
       isHold: true,
-      variant: 1,
       rom: 0.85,
+      prop: 'band_thighs',
     },
   },
 
@@ -7468,7 +7473,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     motion: {
       family: 'rehab_primal',
       kind: 'rehab_ankle_foot',
-      style: 'ankle_pumps',
+      style: 'long_sit_ankle_pumps',
       variant: 1,
       isHold: false,
       rom: 0.85,
@@ -7741,7 +7746,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
       isHold: false,
       variant: 0,
       rom: 0.9,
-      subStyle: 'low_lunge',
+      subStyle: 'pyramid_to_low_lunge',
     },
   },
   {
@@ -7824,6 +7829,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     motion: {
       family: 'barre_taichi',
       kind: 'taichi_commencing',
+      subStyle: 'moon_salutation_wave',
       isHold: false,
       variant: 0,
       rom: 0.9,
@@ -8105,7 +8111,7 @@ export const MOBILITY_YIN_ASHTANGA_PROP_EXPANDED3_SPECS = [
     formCues: [
       'Roll slowly onto your preferred side without lifting the head early, cradling your temple on your extended bottom bicep.',
       'Draw both knees gently toward hip height so the lumbar spine curves into effortless security.',
-      'Keep eyes closed as you press your top palm into the mat to float up last—head hanging heavy until seated.',
+      'Keep your gaze soft and unhurried as you press your top palm into the mat to float up last—head hanging heavy until seated.',
     ],
     breathingCue: 'Let breathing remain completely unmanipulated, quiet, and natural.',
     commonMistake:

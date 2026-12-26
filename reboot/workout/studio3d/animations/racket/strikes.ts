@@ -153,16 +153,17 @@ const rearRound = (up: number): Patch[] => {
   const base = plant(-0.18, 0.26, -30);
   return [
     from({
-      d: 0.26,
+      d: 0.18,
       ...OVER_LEAD,
       y: 0.84,
       hip: 14,
       chest: 20,
       L: base,
       R: plant(0.15, -0.2, 40, 40),
+      l: chest(-0.12, 0.06, 0.26, [-0.72, -0.62, 0.3]),
     }),
     from({
-      d: 0.24,
+      d: 0.18,
       ...OVER_LEAD,
       y: 0.85,
       hip: -30,
@@ -174,7 +175,7 @@ const rearRound = (up: number): Patch[] => {
       r: chest(0.2, -0.02, 0.18),
     }),
     from({
-      d: 0.18,
+      d: 0.22,
       ...OVER_LEAD,
       y: low ? 0.8 : 0.86,
       hip: -78,
@@ -249,6 +250,7 @@ const rearFront = (up: number, style: Snap): Patch[] => [
     lean: -4,
     L: plant(-0.14, 0.24, -18),
     R: leg([2, 34], [0, -72], 'flexed'),
+    r: chest(0.2, -0.02, 0.22, [0.65, -0.75, -0.1]),
   }),
   from({
     d: 0.2,
@@ -260,7 +262,7 @@ const rearFront = (up: number, style: Snap): Patch[] => [
     lean: style === 'push' ? -24 : -12,
     L: plant(-0.14, 0.24, -32, style === 'push' ? 20 : 6),
     R: leg([-3, up], [-3, up - 2], style === 'push' ? 'flexed' : 'ankle', [0, 80]),
-    r: aim(60, -45, 0.85),
+    r: aim(60, -45, 0.85, [0.8, -0.5, -0.3]),
   }),
   from({
     d: 0.2,
@@ -271,7 +273,7 @@ const rearFront = (up: number, style: Snap): Patch[] => [
     lean: -5,
     L: plant(-0.14, 0.24, -20),
     R: leg([2, 30], [0, -74], 'flexed'),
-    r: chest(0.26, -0.12, 0.26),
+    r: chest(0.26, -0.12, 0.26, [0.65, -0.7, -0.2]),
   }),
 ];
 const leadFront = (up: number): Patch[] => [
@@ -510,7 +512,7 @@ const MOVES = {
   teepFeint: () => move([{ ...leadFront(8)[0], d: 0.26 }, from({ d: 0.22 })]),
   lowKick: () => move([...rearRound(-34), from({ d: 0.24 })]),
   calfKick: () => move([...rearRound(-52), from({ d: 0.24 })]),
-  bodyKick: () => move([...rearRound(8), from({ d: 0.24 })]),
+  bodyKick: () => move([...rearRound(14), from({ d: 0.24 })]),
   headKick: () => move([...rearRound(52), from({ d: 0.26 })]),
   insideKick: () => move([...leadRound(-40), from({ d: 0.24 })]),
   /** Hop that swaps the feet, then the new rear leg kicks. */
@@ -518,14 +520,14 @@ const MOVES = {
     move(
       [
         from({
-          d: 0.14,
+          d: 0.12,
           y: 0.85,
           hip: 0,
           chest: 4,
           L: plant(-0.14, 0.02, 0, 26, 0.03),
           R: plant(0.14, 0.02, 0, 26, 0.03),
         }),
-        flip(from({ d: 0.14 })),
+        flip(from({ d: 0.12 })),
       ],
       { swap: true },
     ),
@@ -745,7 +747,7 @@ const MOVES = {
     move(
       [
         from({
-          d: 0.3,
+          d: 0.34,
           x: -0.09,
           z: 0.12,
           y: 0.82,
@@ -756,7 +758,7 @@ const MOVES = {
           R: plant(0.12, -0.14, 110, 40),
         }),
         from({
-          d: 0.22,
+          d: 0.28,
           x: -0.1,
           z: 0.18,
           y: 0.85,
@@ -764,21 +766,21 @@ const MOVES = {
           chest: 180,
           lean: -22,
           L: plant(-0.12, 0.24, 172, 14),
-          R: leg([176, -28], [2, -30], 'flexed'),
+          R: leg([176, -24], [2, -26], 'flexed'),
         }),
         from({
-          d: 0.18,
+          d: 0.3,
           x: -0.1,
           z: 0.16,
           y: 0.86,
           hip: 186,
           chest: 196,
-          lean: -46,
+          lean: -44,
           L: plant(-0.12, 0.24, 180, 8),
-          R: leg([1, 2], [-1, 3], 'flexed', [182, -86]),
+          R: leg([0, 14], [0, 14], 'flexed', [180, -76]),
         }),
         from({
-          d: 0.24,
+          d: 0.26,
           x: -0.06,
           z: 0.2,
           y: 0.85,
@@ -846,7 +848,7 @@ const MOVES = {
   sideKick: () => {
     const stand = { x: 0.12, z: -0.12, y: 0.86 };
     const chamber = from({
-      d: 0.28,
+      d: 0.44,
       ...stand,
       hip: 78,
       chest: 74,
@@ -857,17 +859,17 @@ const MOVES = {
     return move([
       chamber,
       from({
-        d: 0.18,
+        d: 0.4,
         ...stand,
-        hip: 98,
+        hip: 96,
         chest: 86,
-        lean: -36,
+        lean: -34,
         R: plant(0.15, -0.2, 124, 12),
-        L: leg([0, 8], [0, 8], 'flexed', [94, 12]),
+        L: leg([0, 14], [0, 14], 'flexed', [94, 14]),
         l: chest(-0.2, -0.16, 0.2),
       }),
-      { ...chamber, d: 0.2 },
-      from({ d: 0.26 }),
+      { ...chamber, d: 0.22 },
+      from({ d: 0.2 }),
     ]);
   },
   /** Rear foot glides up behind the lead foot. */

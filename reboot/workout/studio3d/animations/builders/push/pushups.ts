@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import type { EquipmentSet } from '@/reboot/workout/studio3d/equipment';
-import { showPressArmKit } from '@/reboot/workout/studio3d/equipmentPressArmProps';
 import { showPressKit } from '@/reboot/workout/studio3d/equipmentProps';
 import {
   aimLeg,
@@ -290,8 +289,8 @@ export function createPushUpEvaluator(spec: PushUpSpec): ExerciseEvaluator {
       if (move === 'archer') {
         const s = legSide === 'L' ? 1 : -1;
         if (spec.planted) {
-          shiftX = s * 0.17 * down;
-          turn = spec.twist ? s * 0.3 * down : 0;
+          shiftX = s * (surface === 'parallettes' ? 0.17 : 0.2) * down;
+          turn = spec.twist ? s * 0.42 * down : 0;
         } else {
           shiftX = s * 0.05 * down;
           at[legSide].x = s * mix(topWidth, 0.32, down);
@@ -446,9 +445,11 @@ export function createPushUpEvaluator(spec: PushUpSpec): ExerciseEvaluator {
       wall.position.set(0, 0, handZ + 0.012 - 0.395);
     }
     if (spec.sliders) {
-      const kit = showPressArmKit(eq.use('pressArmKit'), ['sliders']);
-      kit.sliderL.position.set(at.L.x, 0.012, at.L.z);
-      kit.sliderR.position.set(at.R.x, 0.012, at.R.z);
+      const sliders = eq.use('floorSliders');
+      sliders.discL.visible = true;
+      sliders.discR.visible = true;
+      sliders.discL.position.set(at.L.x, 0.012, at.L.z);
+      sliders.discR.position.set(at.R.x, 0.012, at.R.z);
     }
     if (spec.ball) eq.use('medicineBall').root.position.set(at.R.x, 0.145, at.R.z);
     if (spec.band) {

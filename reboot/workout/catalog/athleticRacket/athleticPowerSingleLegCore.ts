@@ -1029,7 +1029,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
       'Deep 180-degree turnaround isometric holding the exact penultimate-and-final dual-contact braking stance to strengthen steep lateral shin angles and groin stability.',
     formCues: [
       'Set the outside plant foot wide and inside check foot anchored underneath the opposite hip.',
-      'Drop hips low (~0.56m pelvis height) while inclining the trunk aggressively toward center court.',
+      'Drop hips into a deep low athletic crouch while inclining the trunk aggressively toward center court.',
       'Drive continuous isometric pressure through the inside edge of the wide braking shoe.',
     ],
     breathingCue:
@@ -1669,7 +1669,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     description:
       'Isometric split-stance anti-rotation hold locking the diagonal chop finish against high elastic pull to build trunk-to-pelvis stiffness for off-center ball impact.',
     formCues: [
-      'Hold the band extended 40 centimeters clear of the lower sternum at peak diagonal tension.',
+      'Hold the band extended well out in front of the lower sternum at peak diagonal tension.',
       'Squeeze the rear glute and anchor the front foot to keep the pelvis square.',
       'Maintain level shoulders and zero rotational drift throughout the timed hold.',
     ],
@@ -3010,7 +3010,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
       'Pull the working heel subtly back toward your hip to recruit deep hamstring and glute co-contraction.',
       'Keep pelvis dead-level with zero drop on the chambered-leg side.',
     ],
-    breathingCue: 'Take slow, quiet abdominal breaths while maintaining unwavering pelvic height.',
+    breathingCue: 'Take slow, quiet abdominal breaths while keeping your hips level and steady.',
     commonMistake:
       'Cramping the lower back by flaring the ribs instead of tucking the pelvis into posterior tilt.',
     phaseLabels: ['Set Heel Distance', 'Bridge To Line', 'Level Pelvis', 'Sustain Co-Contraction'],
@@ -3526,7 +3526,7 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     description:
       'Bottom-hover dumbbell split-stance isometric building deep lunge posture endurance, rear-foot big-toe extension stiffness, and front-leg braking resilience.',
     formCues: [
-      'Sink into a deep split lunge until the rear knee hovers three centimeters off the floor.',
+      'Sink into a deep split lunge until the rear knee hovers just off the floor.',
       'Hold dumbbells steady beside the hips with shoulder blades set back and chest proud.',
       'Keep front mid-foot and rear ball-of-foot driving active force into the floor throughout the hold.',
     ],

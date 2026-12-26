@@ -40,7 +40,8 @@ const overheadBar: Prop = ({ eq, pose, hand, right, left }) => {
     ['r', right],
     ['l', left],
   ] as const) {
-    if (hand(which).y > BAR + 0.05) continue;
+    const h = hand(which);
+    if (Math.abs(h.y - BAR) > 0.06 || Math.abs(h.z) > 0.1) continue;
     pose[`handGripAxis${side}`] = new THREE.Vector3(1, 0, 0);
   }
 };
@@ -69,11 +70,18 @@ const hang = (y: number, more: Patch = {}): Patch => ({
 });
 
 const climbing = {
-  /** One arm holds at 90 degrees while the other lets go and reaches. */
+  /** Working right arm locks off at 90 degrees while the left hand releases clearly off the bar. */
   lockOffHold: () => ({
     hold: true,
     props: [overheadBar],
-    keys: seq({ ...hang(1.43), x: 0.1, side: 8, chest: -8, l: aim(-10, 66, 0.96) }),
+    keys: seq({
+      ...hang(1.54),
+      x: 0.12,
+      side: 6,
+      chest: -10,
+      r: onBar(0.16),
+      l: place(-0.52, 2.34, 0.22, false, [-0.85, -0.4, 0.2]),
+    }),
   }),
   lockOffReach: () => {
     const side = (p: readonly [Phase, Phase, Phase, Phase]): Patch[] => [
@@ -805,15 +813,15 @@ const soccer = {
     };
     return {
       keys: seq(
-        { ...prone, p: 3, d: 0.9 },
+        { ...prone, p: 3, d: 0.45 },
         { ...prone, p: 0, d: 0.3, r: aim(30, -30, 0.95), l: chest(-0.3, -0.26, 0.04) },
         { ...prone, p: 0, d: 0.3, l: aim(-30, -30, 0.95), r: chest(0.3, -0.26, 0.04) },
         {
           ...prone,
           ...press,
-          y: 0.2,
-          lean: 70,
-          arch: 0.07,
+          y: 0.32,
+          lean: 64,
+          arch: 0.08,
           R: leg([178, -8], [180, -4], 'pointed', [0, -80]),
           L: leg([-178, -8], [180, -4], 'pointed', [0, -80]),
           p: 1,
@@ -822,14 +830,14 @@ const soccer = {
         {
           ...prone,
           ...press,
-          y: 0.44,
+          y: 0.46,
           z: -0.12,
-          lean: 72,
+          lean: 70,
           arch: 0,
           L: plant(-0.14, -0.86, 0, 56),
           R: plant(0.14, -0.86, 0, 56),
           p: 2,
-          d: 0.18,
+          d: 0.48,
         },
         {
           ...prone,
@@ -842,10 +850,10 @@ const soccer = {
           L: plant(-0.06, -0.02, 8, 20, 0.05),
           R: plant(0.14, -0.62, 60, 40),
           p: 2,
-          d: 0.26,
+          d: 0.44,
         },
-        { ...low, p: 3, d: 0.3 },
-        { ...low, p: 3, d: 0.6, y: 0.54 },
+        { ...low, p: 3, d: 0.5 },
+        { ...low, p: 3, d: 0.62, y: 0.54 },
         {
           ...prone,
           ...press,
@@ -856,7 +864,7 @@ const soccer = {
           L: plant(-0.12, -0.88, 0, 56),
           R: plant(0.12, -0.88, 0, 56),
           p: 3,
-          d: 0.6,
+          d: 0.35,
         },
       ),
     };

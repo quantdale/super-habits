@@ -1,4 +1,8 @@
-import { applyThumbGrip, type ExerciseAnimContext } from '@/reboot/workout/studio3d/poseHelpers';
+import {
+  aimLeg,
+  applyThumbGrip,
+  type ExerciseAnimContext,
+} from '@/reboot/workout/studio3d/poseHelpers';
 import { showOddPart } from '@/reboot/workout/studio3d/equipmentOddProps';
 import type { LowerSpec } from '@/reboot/workout/studio3d/animations/builders/lowerMotion';
 import {
@@ -15,7 +19,6 @@ import {
   bandThrough,
   lerp,
   onChest,
-  placeBlocks,
   ramp,
   setFoot,
   setHand,
@@ -32,11 +35,17 @@ const SIDES = ['L', 'R'] as const;
 const heelZ = (out: number) => 0.46 + 0.42 * out;
 const bridgeAngle = (out: number) => lerp(0.54, 0.19, out);
 
-const discs = (ctx: ExerciseAnimContext, at: number[][]) =>
-  placeBlocks(
-    ctx.eq,
-    at.map(([x, z]) => ({ x, z: z - 0.02, top: 0.026, width: 0.17, depth: 0.2 })),
-  );
+const discs = (
+  ctx: ExerciseAnimContext,
+  left: readonly [number, number] | null,
+  right: readonly [number, number] | null,
+) => {
+  const sliders = ctx.eq.use('floorSliders');
+  sliders.discL.visible = left !== null;
+  sliders.discR.visible = right !== null;
+  if (left) sliders.discL.position.set(left[0], 0, left[1] - 0.02);
+  if (right) sliders.discR.position.set(right[0], 0, right[1] - 0.02);
+};
 
 /**
  * Heel sliders under a bridge that never touches down: both legs, one leg (`side`), only the long
@@ -45,24 +54,24 @@ const discs = (ctx: ExerciseAnimContext, at: number[][]) =>
 export function evalSliderCurl(spec: LowerSpec, ctx: ExerciseAnimContext) {
   const { eq, depth, cycle01 } = ctx;
   if (spec.twoUpOneDown) return sliderNegative(spec, ctx);
-  eq.floorMat.visible = true;
+  eq.floorMat.visible = false;
   const breath = Math.sin(cycle01 * Math.PI * 2);
   const out = spec.isHold ? 0.5 : spec.pulse ? lerp(0.5, 1, depth) : depth;
   const pose = faceUp(...RIB_FLOOR, bridgeAngle(out) + (spec.isHold ? 0.008 * breath : 0));
   headOnFloor(pose);
   armsOnFloor(pose);
   const x = spec.side ? 0.08 : 0.13;
-  heelOn(pose, 'L', x, 0.03, heelZ(out), 0.6);
+  heelOn(pose, 'L', x, 0.008, heelZ(out), 0.6);
   if (spec.side) tuckLeg(pose, 'R');
-  else heelOn(pose, 'R', x, 0.03, heelZ(out), 0.6);
-  discs(ctx, spec.side ? [[x, heelZ(out)]] : [x, -x].map((at) => [at, heelZ(out)]));
+  else heelOn(pose, 'R', x, 0.008, heelZ(out), 0.6);
+  discs(ctx, [x, heelZ(out)], spec.side ? null : [-x, heelZ(out)]);
   const phaseIndex: Phase = spec.isHold ? (spec.holdPhase ?? 2) : ctx.phaseIndex;
   return { pose, phaseIndex, contraction01: spec.isHold ? 1 : 1 - out, cycle01 };
 }
 
 /** One heel glides out alone, the hips touch down, and both feet come back in to bridge again. */
 function sliderNegative(spec: LowerSpec, ctx: ExerciseAnimContext) {
-  ctx.eq.floorMat.visible = true;
+  ctx.eq.floorMat.visible = false;
   // The version that names its slide first starts the loop there.
   const t = (ctx.cycle01 + (spec.stiff ? 0.1 : 0)) % 1;
   const out = ramp(t, [
@@ -87,7 +96,7 @@ function sliderNegative(spec: LowerSpec, ctx: ExerciseAnimContext) {
   const pose = faceUp(...RIB_FLOOR, angle);
   headOnFloor(pose);
   armsOnFloor(pose);
-  heelOn(pose, 'L', 0.12, 0.03, heelZ(out), 0.6);
+  heelOn(pose, 'L', 0.12, 0.008, heelZ(out), 0.6);
   if (spec.stiff) straightUp(pose, 'R');
   else tuckLeg(pose, 'R');
   const [free, toe, knee] = [
@@ -95,14 +104,11 @@ function sliderNegative(spec: LowerSpec, ctx: ExerciseAnimContext) {
     pose.footForwardR!.clone(),
     pose.kneePoleR.clone(),
   ];
-  heelOn(pose, 'R', 0.12, 0.03, heelZ(0), 0.6);
+  heelOn(pose, 'R', 0.12, 0.008, heelZ(0), 0.6);
   pose.footR.lerp(free, lifted);
   pose.kneePoleR.lerp(knee, lifted).normalize();
   pose.footForwardR!.lerp(toe, lifted).normalize();
-  discs(ctx, [
-    [0.12, heelZ(out)],
-    [-0.12, heelZ(0)],
-  ]);
+  discs(ctx, [0.12, heelZ(out)], [-0.12, heelZ(0)]);
   const own: Phase = t < 0.1 ? 0 : t < 0.61 ? 1 : t < 0.72 ? 2 : 3;
   const slideFirst: Phase = t < 0.1 || t >= 0.86 ? 3 : t < 0.61 ? 0 : t < 0.72 ? 1 : 2;
   return {
@@ -125,13 +131,11 @@ export function evalSupineLeg(spec: LowerSpec, ctx: ExerciseAnimContext) {
   let work = depth;
   if (spec.pattern === 'leg_raise') {
     work = 1 - depth;
-    planted(pose, 'R', 0.12, 0.44, 0.05);
-    const angle = lerp(-0.06, 0.66, work);
+    planted(pose, 'R', 0.12, 0.48, 0.05);
+    const angle = lerp(-0.04, 0.72, work);
     const along = v(0, Math.sin(angle), Math.cos(angle));
     const toe = v(0, Math.cos(angle), -Math.sin(angle));
-    pose.footL.copy(v(0.1, 0.13, 0.04).addScaledVector(along, 0.868));
-    pose.footForwardL = toe;
-    pose.kneePoleL = toe.clone();
+    aimLeg(pose, 'L', along, along, toe);
   } else if (spec.pattern === 'heel_dig') {
     work = 1;
     heelOn(pose, 'L', 0.11, 0, 0.72 + 0.003 * Math.sin(cycle01 * Math.PI * 2), 0.9);

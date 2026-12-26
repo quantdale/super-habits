@@ -103,7 +103,7 @@ function heldLoad(load: LowerLoad, grip?: number): HeldLoad {
     case 'plate_rims':
       return { grip: 0.63, rest: 0.402, z: [0.12, 0.17] };
     case 'dumbbell':
-      return { grip: 0.31, rest: 0.09, z: [0.03, 0.06] };
+      return { grip: 0.31, rest: 0.28, z: [0.03, 0.06] };
     case 'kettlebell':
       return { grip: 0.31, rest: 0.208, z: [0.02, 0.04] };
     case 'sandbag':
@@ -217,7 +217,17 @@ export function evalDeadlift(spec: LowerSpec, ctx: ExerciseAnimContext) {
   const stop = hold ? 0.335 : spec.from ? stops[spec.from] : held.rest;
   const onBlocks = !!spec.from && spec.from !== 'pins';
   const reach = stop - riser + hangDrop(held.grip) - (0.212 + hangDrop(0.25));
-  const floorHips = spec.stiff ? 0.68 : sumo ? 0.47 : riser ? 0.55 : semi ? 0.5 : 0.525;
+  const floorHips = spec.stiff
+    ? 0.68
+    : sumo
+      ? 0.47
+      : riser
+        ? 0.55
+        : semi
+          ? 0.5
+          : load === 'dumbbell'
+            ? 0.505
+            : 0.525;
   const hips = riser + Math.min(0.745, floorHips + 0.62 * reach);
   const barLike = load === 'bar' || load === 'plate_rims';
   const back = (sumo ? -0.2 : semi ? -0.23 : barLike ? -0.27 : -0.22) + 0.25 * Math.max(0, reach);

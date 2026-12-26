@@ -1,5 +1,4 @@
 import type * as THREE from 'three';
-import { showOddPart } from '@/reboot/workout/studio3d/equipmentOddProps';
 import { keyframes, positionBarBetween } from '@/reboot/workout/studio3d/poseHelpers';
 import {
   ahead,
@@ -181,15 +180,15 @@ const blockCrush: CoreMove = (ctx) => {
 // Curls
 // ---------------------------------------------------------------------------
 
-/** Hands carry the head while the ribs curl up off a small soft ball. */
+/** Hands carry the head while the ribs curl up off a Pilates mini-overball under the mid-back. */
 const ballCurl: CoreMove = (ctx) => {
   const { depth, eq } = ctx;
   eq.floorMat.visible = true;
-  const pose = lying(0.36, lerp(-0.22, 0.62, depth));
+  const pose = lying(0.46, lerp(-0.1, 0.62, depth));
   feetPlanted(pose, 0.46);
-  const ball = showOddPart(eq, 'softBall');
-  ball.scale.set(1.15, 0.75, 1.15);
-  ball.position.set(0, MAT + 0.052, -0.4);
+  const { root } = eq.use('miniOverball');
+  root.scale.set(1.04, 0.78, 1.04);
+  root.position.set(0, MAT + 0.072, -0.36);
   handsAtTemples(pose);
   return frame(ctx, pose, 0.4 + 0.6 * depth);
 };

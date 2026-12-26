@@ -367,7 +367,7 @@ function crossFour(d: number, grip: 'thigh' | 'shin'): RigPose {
       .add(v(x, 0, 0));
   ankleAt(p, 'L', on(0.31, 0.115, -0.03), [1, 0.25, 0.1], [-0.25, 0.85, -0.45]);
   for (const s of sides) {
-    if (grip === 'shin') hugShin(p, s, 'R', s === 'L' ? 0.1 : 0.17);
+    if (grip === 'shin') hugShin(p, s, 'R', s === 'L' ? 0.1 : 0.17, 0.066);
     else hand(p, s, on(0.24, -0.085, s === 'L' ? 0.035 : -0.035), { elbow: [1, -0.3, -0.3] });
   }
   return p;
@@ -513,8 +513,8 @@ const HUG: Record<string, Shape> = {
     const p = lie();
     flatLeg(p, 'R', 0.05, 0.02);
     legWorld(p, 'L', [0.08, lerp(1.0, 0.5, d), lerp(-0.25, -0.86, d)], [0, -0.2, 1], [0, 1, 0.3]);
-    hugShin(p, 'L', 'L', 0.07);
-    hugShin(p, 'R', 'L', 0.14);
+    hugShin(p, 'L', 'L', 0.05);
+    hugShin(p, 'R', 'L', 0.1);
     return p;
   },
   // One hand holds a knee back, the other pushes down on the opposite thigh.
@@ -522,7 +522,7 @@ const HUG: Record<string, Shape> = {
     const p = lie();
     legWorld(p, 'L', [0.06, 0.8, -0.6], [0, -0.1, 1], [0, 1, 0.3]);
     legWorld(p, 'R', [0.02, 0.98 - 0.02 * b, 0.12], [0, -0.05, 1], [0, 1, 0.2]);
-    hugShin(p, 'L', 'L', 0.06);
+    hugShin(p, 'L', 'L', 0.05);
     hand(p, 'R', onLeg(p, 'R', 'thigh', 0.86, [0, 0, -0.09]), {
       elbow: [0.6, -0.6, -0.4],
       flat: [0, 0, -1],
@@ -535,7 +535,7 @@ const HUG: Record<string, Shape> = {
     const p = lie({ hips: { lean: lerp(BACK, BACK - 0.24, d) }, curve: lerp(0.01, -0.012, d) });
     for (const s of sides) {
       legWorld(p, s, [0.06, lerp(0.98, 0.62, d), lerp(0.06, -0.78, d)], [0, 0, 1], [0.05, 1, 0.1]);
-      hand(p, s, onLeg(p, s, 'thigh', 1, [0, lerp(0.05, 0.065, d), lerp(-0.055, -0.02, d)]), {
+      hand(p, s, onLeg(p, s, 'thigh', 1, [0, lerp(0.032, 0.044, d), lerp(-0.04, -0.015, d)]), {
         elbow: [0.9, -0.4, -0.3],
         flat: [0, 1, -0.5],
         fingers: [0, 0.5, 1],

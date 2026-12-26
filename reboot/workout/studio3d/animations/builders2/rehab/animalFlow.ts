@@ -450,17 +450,24 @@ export function evalAnimalFlow(
   if (style === 'quad_concave_reach') {
     eq.floorMat.visible = true;
     const { amt, phase } = setMoveHold(t, isHold, rom);
+    const reach = Math.min(1, amt / Math.max(0.5, rom));
     const pose = makeQuadrupedPose(0.01);
     pose.pelvis.y = 0.53;
-    pose.ribcage.y = 0.55;
-    pose.head.y = 0.57;
+    pose.ribcage.set(0.025 * reach, 0.55, 0.22);
+    pose.head.set(0.025 * reach, 0.57, 0.42);
+    pose.spineMid = computeCurvedSpineMid(
+      pose.pelvis,
+      pose.ribcage,
+      pose.torsoForward,
+      0.015 * reach,
+    );
     pose.footL.set(0.14, 0.085, -0.66);
     pose.footR.set(-0.14, 0.085, -0.66);
-    pose.handL.set(0.18, lerp(0.034, 0.56, amt), lerp(0.24, 0.68, amt));
+    pose.handL.set(0.2, lerp(0.034, 0.68, reach), lerp(0.24, 0.84, reach));
     pose.handR.set(-0.2, 0.034, 0.24);
     pose.handPostureL = 'flat';
     pose.elbowPoleL.set(0.45, -0.65, -0.6).normalize();
-    return outFrame(ctx, pose, phase, 0.5 + 0.35 * amt);
+    return outFrame(ctx, pose, phase, 0.5 + 0.38 * reach);
   }
 
   // -------------------------------------------------------------------------
@@ -584,22 +591,23 @@ export function evalAnimalFlow(
   if (style === 'upward_plank') {
     eq.floorMat.visible = true;
     const lift = repWave(t, isHold, rom);
+    // Straight-body Purvottanasana: pelvis drives high along straight shoulder-hip-ankle line
     const pose: RigPose = {
-      pelvis: v(0, lerp(0.18, 0.54, lift), 0.0),
-      ribcage: v(0, lerp(0.46, 0.62, lift), -0.38),
-      head: v(0, lerp(0.62, 0.66, lift), -0.56),
-      torsoForward: v(0, 0.98, 0.2).normalize(),
+      pelvis: v(0, lerp(0.18, 0.47, lift), 0.04),
+      ribcage: v(0, lerp(0.46, 0.64, lift), -0.36),
+      head: v(0, lerp(0.62, 0.66, lift), -0.54),
+      torsoForward: v(0, 0.92, 0.39).normalize(),
       torsoRight: v(-1, 0, 0),
-      handL: v(0.22, 0.04, -0.44),
-      handR: v(-0.22, 0.04, -0.44),
-      footL: v(0.12, 0.03, 0.74),
-      footR: v(-0.12, 0.03, 0.74),
+      handL: v(0.21, 0.038, -0.38),
+      handR: v(-0.21, 0.038, -0.38),
+      footL: v(0.11, 0.036, 0.78),
+      footR: v(-0.11, 0.036, 0.78),
       elbowPoleL: v(0.2, 0.1, -0.97).normalize(),
       elbowPoleR: v(-0.2, 0.1, -0.97).normalize(),
       kneePoleL: v(0.04, 0.95, 0.3).normalize(),
       kneePoleR: v(-0.04, 0.95, 0.3).normalize(),
-      footForwardL: v(0, -0.5, 0.86).normalize(),
-      footForwardR: v(0, -0.5, 0.86).normalize(),
+      footForwardL: v(0, -0.66, 0.75).normalize(),
+      footForwardR: v(0, -0.66, 0.75).normalize(),
       headForward: v(0, 0.85, -0.52).normalize(),
       handPostureL: 'flat',
       handPostureR: 'flat',

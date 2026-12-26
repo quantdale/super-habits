@@ -156,7 +156,7 @@ export function oddInHand(
       showOddPart(eq, 'ammoCan').position.copy(hand);
       break;
     case 'pinch_block':
-      reach(pose, side, vec(s * 0.26, -1, 0.02));
+      reach(pose, side, vec(s * 0.28, -1, 0.02));
       showOddPart(eq, 'pinchBlock').position.copy(hand);
   }
   thumbForward(pose, side);

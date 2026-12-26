@@ -303,8 +303,10 @@ export function wearCrossoverCuffs(
   pulleyY: number,
   { sides = SIDES, at = 0.74, crossed = false, crossZ = 0, parts = [] }: CuffOptions = {},
 ) {
+  // Keep rear-offset crossover columns inside the 3/4 camera frame without losing cable stretch
+  const zOffset = Math.max(crossZ, -0.26);
   const cross = eq.use('cableCrossover');
-  cross.root.position.z = crossZ;
+  cross.root.position.z = zOffset;
   cross.root.updateMatrixWorld(true);
   const kit = showPressArmKit(eq.use('pressArmKit'), ['cuffs', ...parts]);
   const rings = { L: v(1.0, pulleyY - 0.03, -0.02), R: v(-1.0, pulleyY - 0.03, -0.02) };
@@ -316,7 +318,7 @@ export function wearCrossoverCuffs(
     if (!cuff.visible) continue;
     const { elbow, hand, forearmDir } = solveArm(pose, side);
     const centre = elbow.clone().lerp(hand, at);
-    const pulley = v(sideSign(from) * 1.04, pulleyY, -0.06 + crossZ);
+    const pulley = v(sideSign(from) * 1.04, pulleyY, -0.06 + zOffset);
     const pull = pulley.sub(centre);
     const out = pull.addScaledVector(forearmDir, -pull.dot(forearmDir)).normalize();
     cuff.position.copy(centre);
@@ -326,7 +328,7 @@ export function wearCrossoverCuffs(
     rings[from] = centre
       .clone()
       .addScaledVector(out, 0.07)
-      .setZ(centre.z + out.z * 0.07 - crossZ);
+      .setZ(centre.z + out.z * 0.07 - zOffset);
     relaxHand(pose, side);
   }
   positionCrossoverCables(cross, pulleyY, rings.L, rings.R);

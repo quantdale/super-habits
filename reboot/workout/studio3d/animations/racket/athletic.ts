@@ -510,7 +510,7 @@ const boundRight = (props: Prop[], o: BoundOptions = {}): Script => {
   };
 };
 const GATE = (w: number): Prop => cones([w, 0.36], [-w, 0.36]);
-const BAND_HANDS: Carry = { r: chest(0.24, -0.12, 0.38), l: chest(-0.24, -0.12, 0.38) };
+const BAND_HANDS: Carry = { r: chest(0.32, -0.06, 0.44), l: chest(-0.32, -0.06, 0.44) };
 
 const LAYUP_R: Carry = { r: aim(0, 70, 0.96), l: aim(-30, 10, 0.7) };
 const SWEEP: Carry = ballAt(0.06, 0.36, 0.24);

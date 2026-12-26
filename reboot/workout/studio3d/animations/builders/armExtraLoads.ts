@@ -91,7 +91,7 @@ export function attachExtraLoad(
       for (const side of o.sides) openHand(pose, side, o.thumbs[side]);
       return;
     case 'kb_towel': {
-      const { straps } = kit('straps');
+      const tails = eq.use('clothTails');
       const held = o.sides.map((side) => solveArm(pose, side).hand);
       const top = held[0].clone().lerp(held[held.length - 1], 0.5);
       const half = held[0].distanceTo(top);
@@ -99,18 +99,24 @@ export function attachExtraLoad(
       const handle = top.clone().add(vec(0, -drop, 0));
       eq.kettlebell.visible = true;
       positionKettlebellAtHand(eq.kettlebell, handle, vec(0, 1, 0), vec(0, 0, 1));
-      const tail = vec(0, 0.085, 0);
-      const strands =
-        held.length > 1
-          ? held.flatMap((at): Strand[] => [
-              [at, handle],
-              [at, at.clone().add(tail)],
-            ])
-          : [-0.022, 0.022].map((dx): Strand => [
-              top.clone().add(vec(dx * 0.6, 0.07, 0)),
-              handle.clone().add(vec(dx)),
-            ]);
-      layStrands(straps, strands);
+      tails.tailL.visible = true;
+      tails.tailR.visible = true;
+      if (held.length > 1) {
+        const up = vec(0, 0.085, 0);
+        positionSegmentBetween(tails.tailL, held[0].clone().add(up), handle);
+        positionSegmentBetween(tails.tailR, held[1].clone().add(up), handle);
+      } else {
+        positionSegmentBetween(
+          tails.tailL,
+          top.clone().add(vec(-0.015, 0.075, 0)),
+          handle.clone().add(vec(-0.022, 0, 0)),
+        );
+        positionSegmentBetween(
+          tails.tailR,
+          top.clone().add(vec(0.015, 0.075, 0)),
+          handle.clone().add(vec(0.022, 0, 0)),
+        );
+      }
       return;
     }
     case 'kb_cupped': {
@@ -231,16 +237,13 @@ export function wrapDorsalBand(
 /** Hangs from suspension-trainer handles, or from towels pulled through the rings. */
 export function hangFromStraps(eq: EquipmentSet, pose: RigPose, hold: 'handle' | 'towel') {
   const rings = eq.use('gymRings');
-  const kit = showPressArmKit(
-    eq.use('pressArmKit'),
-    hold === 'handle' ? ['strapHandles'] : ['straps'],
-  );
   /** Point `length` above the hand on the line to the strap's ceiling anchor. */
   const above = (side: Side, length: number) => {
     const hand = pose[`hand${side}`];
     return hand.clone().add(vec(hand.x, 2.34, 0).sub(hand).setLength(length));
   };
   if (hold === 'handle') {
+    const kit = showPressArmKit(eq.use('pressArmKit'), ['strapHandles']);
     positionRingsAt(rings, pose.handL, pose.handR);
     rings.ringL.visible = rings.ringR.visible = false;
     for (const side of SIDES) {
@@ -260,16 +263,11 @@ export function hangFromStraps(eq: EquipmentSet, pose: RigPose, hold: 'handle' |
   }
   const top = { L: above('L', 0.24), R: above('R', 0.24) };
   positionRingsAt(rings, top.L, top.R);
-  layStrands(
-    kit.straps,
-    SIDES.flatMap((side): Strand[] => {
-      const hand = pose[`hand${side}`];
-      const end = hand.clone().addScaledVector(hand.clone().sub(top[side]).normalize(), 0.1);
-      const beside = vec(0.022);
-      return [
-        [top[side], end],
-        [top[side].clone().add(beside), end.clone().add(beside)],
-      ];
-    }),
-  );
+  const tails = eq.use('clothTails');
+  for (const side of SIDES) {
+    const tail = side === 'L' ? tails.tailL : tails.tailR;
+    tail.visible = true;
+    const hand = pose[`hand${side}`];
+    positionSegmentBetween(tail, top[side], hand);
+  }
 }

@@ -92,7 +92,7 @@ export function evalStandingAbduction(spec: LowerSpec, ctx: ExerciseAnimContext)
       // One hand on a chair next to the standing leg.
       if (spec.support) holdSupport(eq, pose, spec.support, { one: 'L', x: 0.5, z: 0.12 });
     }
-    if (!spec.unbanded) bandAroundAnkles(eq, pose);
+    if (!spec.unbanded) bandAroundAnkles(eq, pose, spec.support ? 0.24 : 0.16);
     return { pose, phaseIndex: ctx.phaseIndex, contraction01: lift, cycle01: ctx.cycle01 };
   }
   // The tower stands on the figure's left and the cuffed right leg starts across the midline.
@@ -173,7 +173,7 @@ export function evalKickback(spec: LowerSpec, ctx: ExerciseAnimContext) {
     );
     if (spec.support) holdSupport(eq, pose, spec.support);
     else applyLoad(eq, pose, 'hands_on_hips');
-    if (!spec.unbanded) bandAroundAnkles(eq, pose);
+    if (!spec.unbanded) bandAroundAnkles(eq, pose, spec.support ? 0.24 : 0.16);
   }
   return { pose, phaseIndex: ctx.phaseIndex, contraction01: kick, cycle01: ctx.cycle01 };
 }

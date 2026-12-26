@@ -151,7 +151,7 @@ const SPLIT_LEFT: Partial<Key> = {
 };
 /** Tail hand by the right hip, head up in front of the left shoulder. */
 const CHAMBER = grip([-0.17, -0.34, 0.17], [0.42, 0.62, 0.66], 'wide');
-const SPEAR = grip([-0.02, -0.08, 0.26], [0.26, 0.82, 0.5], 'wide', 0.02);
+const SPEAR = grip([0.04, 0.09, 0.15], [0.18, 0.9, 0.4], 'wide', 0.03);
 
 const thrust = (
   base: Partial<Key>,
@@ -254,10 +254,15 @@ export const LEVER_MOVES = {
     keys: bothSides([
       { at: 0, p: 0, c: 0.7, ...TALL, ...TEN, x: { gap: 0.1, xtop: 1 } },
       ...sweepAcross(0, 0.56),
-      { at: 0.64, p: 1, ...grip([-0.13, -0.22, 0.26], [0.6, 0.74, 0.25], 'wide'), x: SPLIT },
-      { at: 0.7, p: 2, ...grip([-0.13, -0.22, 0.26], [0.6, 0.74, 0.25], 'wide') },
+      { at: 0.66, p: 1, ...grip([-0.08, -0.2, 0.25], [0.58, 0.76, 0.24], 'wide'), x: SPLIT },
+      { at: 0.69, p: 2, ...grip([-0.05, -0.13, 0.22], [0.46, 0.83, 0.3], 'wide'), x: SPLIT },
       { at: 0.8, c: 1, ...SPEAR, x: SPLIT },
-      { at: 0.86, p: 3, ...SPEAR, x: SPLIT },
+      {
+        at: 0.84,
+        p: 3,
+        ...grip([0.05, 0.01, 0.18], [0.3, 0.88, 0.3], 'wide', 0.02),
+        x: { gap: 0.3, xtop: 1 },
+      },
       { at: 0.94, ...TWO, x: { gap: 0.2, xtop: 1 } },
     ]),
     hands: shaftHands,

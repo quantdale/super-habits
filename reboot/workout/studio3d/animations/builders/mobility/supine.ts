@@ -302,15 +302,25 @@ const ironCross: Motion = (ctx) => {
 // ---------------------------------------------------------------------------
 
 /** Lays a hand over the front of its own shin, or the left shin for both hands. */
-export function hugShin(p: RigPose, s: Side, shinOf: Side, down: number) {
+export function hugShin(p: RigPose, s: Side, shinOf: Side, down: number, lift = 0.044) {
   const { knee, ankle } = solveRig(p)[shinOf];
   const shin = ankle.clone().sub(knee).normalize();
   const front = v(0, 1, 0).addScaledVector(shin, -shin.y).normalize();
-  hand(p, s, knee.clone().addScaledVector(shin, down).addScaledVector(front, 0.066), {
-    elbow: [0.9, -0.5, 0],
-    flat: [0, 1, 0],
-    fingers: [s === 'L' ? -1 : 1, 0, 0.1],
-  });
+  const m = s === 'L' ? 1 : -1;
+  hand(
+    p,
+    s,
+    knee
+      .clone()
+      .addScaledVector(shin, down)
+      .addScaledVector(front, lift)
+      .add(v(m * 0.024, 0, 0)),
+    {
+      elbow: [0.9, -0.5, 0],
+      flat: [0, 1, 0],
+      fingers: [-m, 0, 0.1],
+    },
+  );
 }
 
 const kneesIn: Motion = (ctx, o) => {
@@ -322,15 +332,15 @@ const kneesIn: Motion = (ctx, o) => {
       const p = lie();
       flatLeg(p, 'R', 0.05);
       legWorld(p, 'L', [0.08, 0.62, -0.78 - 0.03 * b], [0, -0.25, 1], [0, 1, 0.3]);
-      hugShin(p, 'L', 'L', 0.07);
-      hugShin(p, 'R', 'L', 0.14);
+      hugShin(p, 'L', 'L', 0.05);
+      hugShin(p, 'R', 'L', 0.1);
       return out(ctx, p, quarter(c), 0.5 + 0.1 * b);
     }
     case 'both': {
       const p = lie({ hips: { lean: BACK - 0.28 }, curve: -0.008 });
       for (const s of sides) {
         legWorld(p, s, [0.12, 0.55, -0.83 - 0.03 * b], [-0.02, 0.02, 1], [0.05, 1, 0.1]);
-        hugShin(p, s, s, 0.12);
+        hugShin(p, s, s, 0.07);
       }
       return out(ctx, p, quarter(c), 0.4 + 0.1 * b);
     }

@@ -38,6 +38,7 @@ export type ErgoTravelStyle =
   // Standing hip / rib / somatic
   | 'pelvic_circle'
   | 'lateral_shift'
+  | 'sagittal_pelvic_align'
   | 'mdt_overpressure'
   | 'ribcage_iso_fig8'
   | 'bear_waist_stir'
@@ -155,22 +156,23 @@ export function evalErgoAndTravel(
   if (kind === 'ergo_desk_thoracic_extension') {
     const style: ErgoTravelStyle = args.style ?? 'chair_temples_arch';
     const arch = isHold ? 0.86 + 0.08 * sin : wave * rom;
-    const lean = style === 'c7_t1_glide' ? 0.03 - arch * 0.12 : 0.04 - arch * 0.24;
+    const lean = style === 'c7_t1_glide' ? 0.04 - arch * 0.28 : 0.04 - arch * 0.24;
     const pose = makeClinicalChair(eq, { lean, pelvisZ: 0.05, footZ: 0.46, stanceHalf: 0.17 });
     pose.pelvisForward = V_Z.clone();
     pose.spineMid = computeCurvedSpineMid(
       pose.pelvis,
       pose.ribcage,
       pose.torsoForward,
-      (style === 'c7_t1_glide' ? 0.028 : 0.044) * arch,
+      (style === 'c7_t1_glide' ? 0.055 : 0.044) * arch,
     );
     if (style === 'c7_t1_glide') {
-      pose.head.z -= 0.025 * arch;
-      pose.headForward = v(0, -0.08 * arch, 0.996).normalize();
-      pose.handL.set(0.24, 0.69, 0.32);
-      pose.handR.set(-0.24, 0.69, 0.32);
-      pose.elbowPoleL.set(0.48, -0.75, -0.45).normalize();
-      pose.elbowPoleR.set(-0.48, -0.75, -0.45).normalize();
+      // Fingertips cleanly at temples with wide open elbows + visible C7-T1 / upper-thoracic extension
+      pose.head.z -= 0.02 * arch;
+      pose.headForward = v(0, Math.sin(arch * 0.36), Math.cos(arch * 0.36)).normalize();
+      pose.handL.set(0.17, pose.head.y + 0.01, pose.head.z + 0.02);
+      pose.handR.set(-0.17, pose.head.y + 0.01, pose.head.z + 0.02);
+      pose.elbowPoleL.set(0.95, 0.12 + arch * 0.22, 0.08 - arch * 0.38).normalize();
+      pose.elbowPoleR.set(-0.95, 0.12 + arch * 0.22, 0.08 - arch * 0.38).normalize();
     } else {
       pose.headForward = v(0, Math.sin(arch * 0.34), Math.cos(arch * 0.34)).normalize();
       const openW = variant === 1 ? 0.21 : 0.18;
@@ -215,10 +217,33 @@ export function evalErgoAndTravel(
       return outClinical(ctx, pose, swingPhase(t), 0.35);
     }
 
+    if (style === 'sagittal_pelvic_align') {
+      // Schroth sagittal pelvic-rim glide back over ankles with lumbar neutralization
+      const glide = isHold ? 0.9 : wave;
+      const hipZ = lerp(0.11, -0.04, glide);
+      const pose = makeStandingBase(0.875, lerp(0.06, -0.02, glide), 0.18);
+      pose.pelvis.set(0, 0.875, hipZ);
+      pose.ribcage.set(0, 1.315, lerp(0.02, -0.02, glide));
+      pose.head.set(0, 1.515, lerp(0.03, -0.02, glide));
+      pose.spineMid = computeCurvedSpineMid(
+        pose.pelvis,
+        pose.ribcage,
+        pose.torsoForward,
+        lerp(0.035, -0.01, glide),
+      );
+      pose.footL.set(0.18, 0.014, 0.0);
+      pose.footR.set(-0.18, 0.014, 0.0);
+      pose.handL.set(0.2, pose.pelvis.y + 0.06, hipZ + 0.02);
+      pose.handR.set(-0.2, pose.pelvis.y + 0.06, hipZ + 0.02);
+      pose.elbowPoleL.set(0.95, 0.05, -0.3).normalize();
+      pose.elbowPoleR.set(-0.95, 0.05, -0.3).normalize();
+      return outClinical(ctx, pose, phaseIndex, 0.42 + 0.38 * glide);
+    }
+
     const hipX = style === 'mdt_overpressure' ? wave * 0.1 * rom : sin * 0.105 * rom;
     const hipZ =
       style === 'pelvic_circle' || style === 'bear_waist_stir'
-        ? 0.065 * cos * rom
+        ? 0.095 * cos * rom
         : 0.015 * sin * rom;
     const pelvisY = 0.875 - Math.abs(hipX) * 0.14;
     const pose = makeStandingBase(pelvisY, 0.01, 0.22);
@@ -226,6 +251,14 @@ export function evalErgoAndTravel(
     const spineDir = v(-hipX * 0.16, 0.44, -hipZ * 0.14).normalize();
     pose.ribcage.copy(pose.pelvis).addScaledVector(spineDir, 0.44);
     pose.head.copy(pose.pelvis).addScaledVector(spineDir, 0.64);
+    if (style === 'pelvic_circle') {
+      pose.spineMid = computeCurvedSpineMid(
+        pose.pelvis,
+        pose.ribcage,
+        pose.torsoForward,
+        cos * 0.032 * rom,
+      );
+    }
     pose.footL.set(0.22, 0.014, 0.02);
     pose.footR.set(-0.22, 0.014, 0.02);
 

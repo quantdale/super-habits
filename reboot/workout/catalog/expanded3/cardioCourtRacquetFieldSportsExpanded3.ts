@@ -2177,7 +2177,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     description:
       'Modern fast-paced squash mid-court ghosting stepping directly laterally off the T onto an open-stance outside right leg to cut through a tight forehand straight rail and step straight back onto the T.',
     formCues: [
-      'Cock the racquet head early above the wrist during the initial split-step Lateral push.',
+      'Cock the racquet head early above the wrist during the initial split-step lateral push.',
       'Load deeply into the right glute while keeping shoulders turned parallel to the sidewall.',
       'Cut cleanly down-to-through for tight sidewall glue and rebound off the outside leg to the T.',
     ],
@@ -2774,7 +2774,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
       'Perimeter shot-creation drill selling an aggressive hard jab off an anchored right pivot foot to freeze or push back the defender’s hips, then snapping cleanly back into balanced shooting alignment.',
     formCues: [
       'Sell the jab with shoulders, eyes, and hip pocket moving forward 6 inches—not just tapping a toe.',
-      'Keep the jabbing foot strike violent and brief so weight stays controllable over your base.',
+      'Keep the left jabbing foot strike crisp and brief while your right pivot foot stays anchored over your base.',
       'Snap back into square ten-toes-to-rim balance ready to elevate smoothly.',
     ],
     breathingCue:
@@ -3146,7 +3146,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     formCues: [
       'Square your hips completely back to the net on the final braking plant before elevating.',
       'Sweep arms upward close to the body plane and shrug shoulders tall to seal the net seam.',
-      'Pike slightly through the abs at peak jump to press rigid spread fingers across the tape.',
+      'Pike slightly through the abs at peak jump to press firm open palms across the tape.',
     ],
     breathingCue: 'Inhale during lateral travel and explosive exhale pressing hands over the net.',
     commonMistake:
@@ -3791,7 +3791,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
   },
   {
     id: 'netball_single_leg_hurdle_hop_and_stick_acl',
-    name: 'Netball ACL-Prep Mini-Hurdle Single-Leg Hop-and-Stick',
+    name: 'Netball Landing-Control Mini-Hurdle Single-Leg Hop-and-Stick',
     aliases: [
       'netball knee control single leg hurdle hop',
       'netball knuckling prevention lateral hop stick',
@@ -3945,6 +3945,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     secondaryMuscles: ['shoulders', 'triceps', 'core'],
     difficulty: 'Intermediate',
     tempo: 'Explosive',
+    unilateral: true,
     tags: ['american-football', 'offensive-line', '3-point-stance', 'get-off', 'pad-level'],
     spatialMotion: 'linear',
     description:
@@ -3985,7 +3986,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
     tags: ['american-football', 'pass-rush', 'defensive-line', '4-point-stance', 'get-off'],
     spatialMotion: 'linear',
     description:
-      'Third-down edge-rusher 4-point get-off loading hips slightly higher than the shoulders on all ten fingertips and exploding horizontally at 45 degrees to threaten the offensive tackle’s outside hip on step two.',
+      'Third-down edge-rusher 4-point get-off loading hips slightly higher than the shoulders with both hands planted behind the line and exploding horizontally at 45 degrees to threaten the offensive tackle’s outside hip on step two.',
     formCues: [
       'Load coiled spring tension into both ankles and quads with eyes locked on the imaginary football.',
       'Rip arms violently cheek-to-hip out of the 4-point bridge without wasting a single false step.',
@@ -5207,7 +5208,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
       'Core Kendo Ki-Ken-Tai-Ichi (spirit, sword, and body as one) conditioning whipping a dowel shinai through a crisp centerline cut with tenouchi wrist snap synchronized strictly to front-foot Fumikomi impact.',
     formCues: [
       'Power the cut primarily from the bottom left hand while the right hand guides centerline direction.',
-      'Synchronize final tenouchi grip squeeze („wringing a wet towel“) cleanly with front-foot contact.',
+      'Synchronize final tenouchi grip squeeze ("wringing a wet towel") cleanly with front-foot contact.',
       'Maintain tall vertical posture—never bow the chest forward at strike completion.',
     ],
     breathingCue:
@@ -5241,7 +5242,7 @@ export const CARDIO_COURT_RACQUET_FIELD_EXPANDED3_SPECS = [
       'Traditional Kendo Jogeburi full-range suburi conditioning sweeping a held dowel through a wide, generous arc from full thoracic extension down past knee height while anchoring hips through Okuri-Ashi steps.',
     formCues: [
       'Open the chest and lats fully at the top without letting the lower back hyperextend.',
-      'Drive the downward arc from the lats and left pinky-ring fingers rather than right-thumb pushing.',
+      'Drive the downward arc from the lats and bottom left hand rather than pushing with the right arm.',
       'Stop the bottom tip cleanly with abdominal and tenouchi control—never letting it bounce.',
     ],
     breathingCue:

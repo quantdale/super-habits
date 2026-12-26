@@ -7,12 +7,17 @@ import {
   type ExerciseAnimContext,
 } from '@/reboot/workout/studio3d/poseHelpers';
 import { solveRig } from '@/reboot/workout/studio3d/rigSolver';
-import { makeHalfKneelingBase } from '@/reboot/workout/studio3d/animations/builders/common';
+import {
+  makeHalfKneelingBase,
+  transformPoseWorld,
+} from '@/reboot/workout/studio3d/animations/builders/common';
 import type { RigPose } from '@/reboot/workout/studio3d/rigTypes';
 import {
+  V_Y,
   lerp,
   mountClinicalHeldEquip,
   outClinical,
+  placeClinicalBandPost,
   placeWallFace,
   v,
   type ClinicalEquipKind,
@@ -36,6 +41,7 @@ export type RehabPostureStyle =
   | 'morning_yawn_hug'
   | 'heel_prop_extension'
   | 'acl_quad_set'
+  | 'single_foot_pelvic_tilt'
   // Schroth & Wall Axial
   | 'wall_axial'
   | 'wall_puppy_melt'
@@ -52,6 +58,8 @@ export type RehabPostureStyle =
   | 'hip_lateral'
   | 'hip_anterior'
   | 'hip_posterior'
+  | 'hip_pigeon_er'
+  | 'hip_90_90_ir'
   | 'camel_thigh_strap';
 
 export type RehabPostureArgs = {
@@ -209,13 +217,48 @@ export function evalRehabPosture(
       roller.root.position.set(0, 0.088, -0.26);
     }
 
+    if (style === 'single_foot_pelvic_tilt') {
+      // Feldenkrais one-leg-long asymmetric pelvic clock: left foot presses into mat rolling left hip diagonally up & right
+      const roll = wave * rom;
+      const rollRad = roll * 0.36;
+      const pose: RigPose = {
+        pelvis: v(-roll * 0.045, 0.19 + roll * 0.065, 0.02),
+        ribcage: v(-roll * 0.015, 0.21 + roll * 0.015, -0.42),
+        head: v(0, 0.23, -0.62),
+        torsoForward: v(0, 1, 0),
+        torsoRight: v(-1, 0, 0),
+        pelvisForward: v(-Math.sin(rollRad), Math.cos(rollRad), 0).normalize(),
+        pelvisRight: v(-Math.cos(rollRad), -Math.sin(rollRad), 0).normalize(),
+        handL: v(0.32, 0.1, -0.08),
+        handR: v(-0.32, 0.1, -0.08),
+        footL: v(0.18, 0.032, 0.54),
+        footR: v(-0.18, 0.068, 0.84),
+        elbowPoleL: v(0.92, 0.12, 0.36).normalize(),
+        elbowPoleR: v(-0.92, 0.12, 0.36).normalize(),
+        kneePoleL: v(0.06 - roll * 0.18, 0.94, 0.32).normalize(),
+        kneePoleR: v(-0.04, 0.95, 0.3).normalize(),
+        footForwardL: v(0, 0.18, 0.98).normalize(),
+        footForwardR: v(0, 0.88, 0.47).normalize(),
+        headForward: v(0, 0.98, 0.2).normalize(),
+      };
+      pose.spineMid = computeCurvedSpineMid(
+        pose.pelvis,
+        pose.ribcage,
+        pose.torsoForward,
+        0.025 * roll,
+      );
+      return outClinical(ctx, pose, phaseIndex, 0.38 + 0.4 * roll);
+    }
+
     if (style === 'heel_prop_extension' || style === 'acl_quad_set') {
       const pulse = 0.92 + 0.05 * sin;
       const isProp = style === 'heel_prop_extension';
       if (isProp) {
-        const towel = eq.use('towel');
-        towel.scrunch(0.95);
-        towel.root.position.set(0.15, 0.02, 0.8);
+        // Real cork yogaBlock elevating the distal left heel for low-load passive terminal extension
+        const blk = eq.use('yogaBlock');
+        blk.root.scale.set(0.9, 0.88, 0.9);
+        blk.root.rotation.set(0, 0, 0);
+        blk.root.position.set(0.15, 0.024, 0.8);
       }
       const pose: RigPose = {
         pelvis: v(0, 0.19, 0.02),
@@ -225,7 +268,7 @@ export function evalRehabPosture(
         torsoRight: v(-1, 0, 0),
         handL: v(0.28, 0.12, -0.06),
         handR: v(-0.28, 0.12, -0.06),
-        footL: v(0.15, isProp ? 0.135 : 0.075, 0.82),
+        footL: v(0.15, isProp ? 0.185 : 0.075, 0.8),
         footR: v(-0.15, 0.032, 0.54),
         elbowPoleL: v(0.9, 0.15, 0.4).normalize(),
         elbowPoleR: v(-0.9, 0.15, 0.4).normalize(),
@@ -269,8 +312,8 @@ export function evalRehabPosture(
       args.style ?? (equip === 'band_high' ? 'overhead_band_lat_bully' : 'wall_axial');
 
     if (style === 'wall_puppy_melt') {
-      // Facing studio wall, palms high on wall, hips stepped back melting chest toward wall/floor!
-      placeWallFace(eq, 'front', 0.66);
+      // Unobstructed far-side wall on -Z; athlete faces -Z with palms high on wall melting chest down
+      placeWallFace(eq, 'behind', -0.66);
       const melt = isHold ? 0.92 + 0.04 * sin : wave * rom;
       const lean = lerp(0.32, 1.24, melt);
       const pose = makeStandingBase(lerp(0.87, 0.82, melt), lean, 0.18);
@@ -288,12 +331,13 @@ export function evalRehabPosture(
       pose.handPalmNormalL = v(0, 0, -1);
       pose.handPalmNormalR = v(0, 0, -1);
       pose.headForward = v(0, -0.68 * melt, 0.73).normalize();
+      transformPoseWorld(pose, 0, 0, 0, Math.PI);
       return outClinical(ctx, pose, phaseIndex, 0.42 + 0.35 * melt);
     }
 
     if (style === 'wall_pelvic_clock') {
-      // Facing studio wall with forearms braced at chest height, gentle pelvic circles!
-      placeWallFace(eq, 'front', 0.56);
+      // Unobstructed far-side wall on -Z; athlete faces -Z with forearms braced on wall circling pelvis
+      placeWallFace(eq, 'behind', -0.56);
       const hipX = sin * 0.065 * rom;
       const hipZ = cos * 0.045 * rom;
       const pose = makeStandingBase(0.85, 0.1, 0.24);
@@ -310,6 +354,7 @@ export function evalRehabPosture(
       pose.handPostureR = 'flat';
       pose.handPalmNormalL = v(0, 0, -1);
       pose.handPalmNormalR = v(0, 0, -1);
+      transformPoseWorld(pose, 0, 0, 0, Math.PI);
       return outClinical(ctx, pose, swingPhase(t), 0.42);
     }
 
@@ -410,14 +455,15 @@ export function evalRehabPosture(
     pose.head.z += -0.06 + rockZ;
     const frontFoot = v(-s * 0.2, 0.028, 0.28);
     const rearFoot = v(s * 0.2, 0.028, -0.28);
+    // Hanging working pendulum arm hangs straight & low (~y=0.38) while non-working arm braces clearly higher on front thigh (~y=0.66)
     const pendHand = v(
-      s * 0.24 + (isSagittal ? 0 : cos * 0.11 * rom * dirSign),
-      0.54,
-      0.31 + sin * (isSagittal ? 0.15 : 0.11) * rom,
+      s * 0.24 + (isSagittal ? 0 : cos * 0.14 * rom * dirSign),
+      0.38,
+      0.34 + sin * (isSagittal ? 0.18 : 0.14) * rom,
     );
-    const braceHand = v(-s * 0.22, 0.58, 0.23);
-    const pendPole = v(s * 0.55, 0.15, -0.82).normalize();
-    const bracePole = v(-s * 0.88, 0.35, -0.32).normalize();
+    const braceHand = v(-s * 0.2, 0.66, 0.22);
+    const pendPole = v(s * 0.18, 0.05, -0.98).normalize();
+    const bracePole = v(-s * 0.86, 0.36, -0.35).normalize();
     if (s === 1) {
       pose.footL.copy(rearFoot);
       pose.footR.copy(frontFoot);
@@ -425,6 +471,8 @@ export function evalRehabPosture(
       pose.handR.copy(braceHand);
       pose.elbowPoleL.copy(pendPole);
       pose.elbowPoleR.copy(bracePole);
+      pose.handPostureR = 'flat';
+      pose.handPalmNormalR = V_Y.clone();
     } else {
       pose.footL.copy(frontFoot);
       pose.footR.copy(rearFoot);
@@ -432,6 +480,8 @@ export function evalRehabPosture(
       pose.handR.copy(pendHand);
       pose.elbowPoleL.copy(bracePole);
       pose.elbowPoleR.copy(pendPole);
+      pose.handPostureL = 'flat';
+      pose.handPalmNormalL = V_Y.clone();
     }
     pose.headForward = v(0, -0.78, 0.62).normalize();
     if (style === 'pendulum_band' || equip === 'band_high') {
@@ -496,11 +546,106 @@ export function evalRehabPosture(
     return outClinical(ctx, pose, phaseIndex, 0.55 + 0.35 * arch);
   }
 
+  if (style === 'hip_pigeon_er') {
+    // True floor Pigeon external-rotation hip capsule pry with lateral bandPost distraction
+    const rock = isHold ? 0.86 + 0.06 * sin : wave * rom;
+    const pelY = lerp(0.25, 0.21, rock);
+    const lean = lerp(0.45, 0.9, rock);
+    const sinL = Math.sin(lean);
+    const cosL = Math.cos(lean);
+    const pelvis = v(0, pelY, 0.02);
+    const ribcage = v(0, pelY + 0.44 * cosL, 0.02 + 0.44 * sinL);
+    const head = v(0, pelY + 0.64 * cosL, 0.02 + 0.64 * sinL);
+    const pose: RigPose = {
+      pelvis,
+      ribcage,
+      head,
+      torsoForward: v(0, -sinL, cosL).normalize(),
+      torsoRight: v(-1, 0, 0),
+      handL: v(0.35, 0.036, 0.6),
+      handR: v(-0.35, 0.036, 0.6),
+      // Front left shin folded horizontally across in pigeon ER; rear right leg extended long on top of mat
+      footL: v(-0.18, 0.055, 0.34),
+      footR: v(-0.14, 0.11, -0.82),
+      elbowPoleL: v(0.72, 0.24, -0.65).normalize(),
+      elbowPoleR: v(-0.72, 0.24, -0.65).normalize(),
+      kneePoleL: v(0.92, 0.12, 0.37).normalize(),
+      kneePoleR: v(-0.08, 0.28, -0.95).normalize(),
+      footForwardL: v(-0.92, 0.15, 0.36).normalize(),
+      footForwardR: v(0, -0.15, -0.988).normalize(),
+      headForward: v(0, -0.55, 0.83).normalize(),
+      handPostureL: 'flat',
+      handPostureR: 'flat',
+      handPalmNormalL: V_Y.clone(),
+      handPalmNormalR: V_Y.clone(),
+    };
+    const rig = solveRig(pose);
+    const thighOuter = rig.L.hip
+      .clone()
+      .lerp(rig.L.knee, 0.22)
+      .add(v(0.115, 0.035, -0.04));
+    const ring = placeClinicalBandPost(eq, v(0.84, 0, -0.12), 0.28, thighOuter);
+    const band = eq.use('resistanceBand');
+    positionBandBetween(band, [
+      ring,
+      thighOuter.clone().add(v(0, 0.045, 0.02)),
+      thighOuter.clone().add(v(0, -0.045, -0.02)),
+      ring,
+    ]);
+    return outClinical(ctx, pose, phaseIndex, 0.48 + 0.4 * rock);
+  }
+
+  if (style === 'hip_90_90_ir') {
+    // True floor 90/90 internal-rotation hip capsule traction with anchored anterior-lateral bandPost
+    const rock = isHold ? 0.86 + 0.06 * sin : wave * rom;
+    const tw = lerp(0.12, -0.34, rock);
+    const pelvis = v(0, 0.16, 0.0);
+    const ribcage = v(-0.04 * rock, 0.59, 0.06 + rock * 0.08);
+    const head = v(-0.05 * rock, 0.79, 0.09 + rock * 0.1);
+    const pose: RigPose = {
+      pelvis,
+      ribcage,
+      head,
+      torsoForward: v(Math.sin(tw), -0.15, Math.cos(tw)).normalize(),
+      torsoRight: v(-Math.cos(tw), 0, Math.sin(tw)).normalize(),
+      handL: v(0.32, 0.036, 0.22),
+      handR: v(-0.32, 0.036, -0.18),
+      // Front left leg bent 90° ahead; trail right leg bent 90° out to the side in internal rotation
+      footL: v(-0.14, 0.045, 0.42),
+      footR: v(-0.52, 0.045, -0.44),
+      elbowPoleL: v(0.55, 0.15, -0.82).normalize(),
+      elbowPoleR: v(-0.55, 0.15, -0.82).normalize(),
+      kneePoleL: v(0.88, 0.16, 0.44).normalize(),
+      kneePoleR: v(-0.88, 0.14, 0.45).normalize(),
+      footForwardL: v(-0.92, 0.12, 0.37).normalize(),
+      footForwardR: v(-0.42, 0.15, -0.89).normalize(),
+      headForward: v(Math.sin(tw), -0.22, Math.cos(tw)).normalize(),
+      handPostureL: 'flat',
+      handPostureR: 'flat',
+      handPalmNormalL: V_Y.clone(),
+      handPalmNormalR: V_Y.clone(),
+    };
+    const rig = solveRig(pose);
+    const thighFront = rig.R.hip
+      .clone()
+      .lerp(rig.R.knee, 0.28)
+      .add(v(0, 0.085, 0.095));
+    const ring = placeClinicalBandPost(eq, v(-0.76, 0, 0.68), 0.32, thighFront);
+    const band = eq.use('resistanceBand');
+    positionBandBetween(band, [
+      ring,
+      thighFront.clone().add(v(0.03, 0.035, 0)),
+      thighFront.clone().add(v(-0.03, -0.035, 0)),
+      ring,
+    ]);
+    return outClinical(ctx, pose, phaseIndex, 0.48 + 0.4 * rock);
+  }
+
   const band = eq.use('resistanceBand');
   const rock = isHold ? 0.86 + 0.08 * sin : wave * rom;
-  const pose = makeHalfKneelingBase(0.08 + rock * 0.08, false);
-  const fwd = rock * 0.14;
-  const drop = rock * 0.024;
+  const pose = makeHalfKneelingBase(0.08 + rock * 0.1, false);
+  const fwd = rock * 0.2;
+  const drop = rock * 0.038;
   pose.pelvis.z += fwd;
   pose.pelvis.y -= drop;
   pose.ribcage.z += fwd;
@@ -515,33 +660,36 @@ export function evalRehabPosture(
   pose.elbowPoleR.set(-0.95, 0.08, -0.3).normalize();
 
   if (style === 'ankle_talocrural') {
-    const ankleZ = 0.42 + rock * 0.035;
-    const anchor = v(0.36, 0.095, -0.68);
+    const anklePt = v(0.18, 0.125, 0.44 + rock * 0.04);
+    const ring = placeClinicalBandPost(eq, v(0.28, 0, -0.78), 0.18, anklePt);
     positionBandBetween(band, [
-      anchor,
-      v(0.24, 0.125, ankleZ + 0.055),
-      v(0.12, 0.125, ankleZ + 0.055),
-      anchor,
+      ring,
+      anklePt.clone().add(v(0.055, 0.01, 0.035)),
+      anklePt.clone().add(v(-0.055, 0.01, 0.035)),
+      ring,
     ]);
   } else if (style === 'hip_anterior') {
-    const c = v(-0.18, pose.pelvis.y - 0.08, pose.pelvis.z + 0.08);
-    const anchor = v(-0.44, 0.36, 0.88);
+    const c = v(-0.18, pose.pelvis.y - 0.06, pose.pelvis.z + 0.08);
+    const ring = placeClinicalBandPost(eq, v(-0.46, 0, 0.88), 0.42, c);
     positionBandBetween(band, [
-      anchor,
-      v(c.x - 0.11, c.y + 0.04, c.z + 0.04),
-      v(c.x - 0.04, c.y + 0.08, c.z + 0.1),
-      anchor,
+      ring,
+      v(c.x - 0.1, c.y + 0.05, c.z + 0.04),
+      v(c.x - 0.03, c.y + 0.08, c.z + 0.1),
+      ring,
     ]);
   } else {
-    const c = v(0.145, pose.pelvis.y - 0.025, pose.pelvis.z + 0.17);
-    const anchor =
-      style === 'hip_posterior' ? v(0.45, 0.16, c.z - 0.62) : v(0.74, 0.14, c.z - 0.26);
+    const rig = solveRig(pose);
+    const thighPt = rig.L.hip.clone().lerp(rig.L.knee, 0.28);
+    const postPos =
+      style === 'hip_posterior' ? v(0.46, 0, thighPt.z - 0.72) : v(0.84, 0, thighPt.z);
+    const ring = placeClinicalBandPost(eq, postPos, 0.46, thighPt);
+    const outDir = v(ring.x - thighPt.x, 0, ring.z - thighPt.z).normalize();
+    const outerSurf = thighPt.clone().addScaledVector(outDir, 0.11);
     positionBandBetween(band, [
-      anchor,
-      v(c.x + 0.115, c.y + 0.08, c.z - 0.01),
-      v(c.x - 0.06, c.y + 0.11, c.z + 0.04),
-      v(c.x - 0.085, c.y - 0.095, c.z - 0.01),
-      anchor,
+      ring,
+      outerSurf.clone().add(v(0, 0.06, 0.02)),
+      outerSurf.clone().add(v(0, -0.06, -0.02)),
+      ring,
     ]);
   }
   return outClinical(ctx, pose, phaseIndex, 0.45 + 0.4 * rock);

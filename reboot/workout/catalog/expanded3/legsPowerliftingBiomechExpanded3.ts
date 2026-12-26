@@ -816,7 +816,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
     primaryMuscles: ['hamstrings', 'glutes', 'quads'],
     secondaryMuscles: ['lower_back', 'back', 'forearms', 'core'],
     difficulty: 'Advanced',
-    tempo: '0-0-0-0',
+    tempo: 'Hold 4-5s',
     isHold: true,
     tags: ['powerlifting', 'isometric', 'overcoming-isometric', 'deadlift', 'pins', 'neural-drive'],
     description:
@@ -1006,7 +1006,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
     primaryMuscles: ['quads', 'glutes'],
     secondaryMuscles: ['adductors', 'lower_back', 'core'],
     difficulty: 'Advanced',
-    tempo: '0-0-0-0',
+    tempo: 'Hold 4-5s',
     isHold: true,
     tags: [
       'powerlifting',
@@ -2168,11 +2168,11 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
     primaryMuscles: ['hamstrings', 'glutes'],
     secondaryMuscles: ['core', 'lower_back', 'calves'],
     difficulty: 'Intermediate',
-    tempo: '0-0-0-0',
+    tempo: 'Hold 30-45s',
     isHold: true,
     tags: ['trx', 'suspension', 'isometric', 'hamstrings', 'bridge-hold', 'tendon'],
     description:
-      'Isometric supine TRX bridge hold keeping knees bent at ninety degrees in suspended cradles and hips elevated inline with shoulders to build cramp-proof hamstring tendon endurance.',
+      'Isometric supine TRX bridge hold keeping knees bent at ninety degrees in suspended cradles and hips elevated inline with shoulders to build resilient hamstring tendon endurance.',
     formCues: [
       'Dig both heels down into the cradles and curl knees to ninety degrees directly below the anchor',
       'Lift hips until shoulders, pelvis, and knees form an unbroken diagonal plank',
@@ -2250,7 +2250,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
     primaryMuscles: ['quads', 'glutes'],
     secondaryMuscles: ['core', 'calves', 'hamstrings'],
     difficulty: 'Intermediate',
-    tempo: '0-0-0-0',
+    tempo: 'Hold 20-30s',
     isHold: true,
     unilateral: true,
     tags: ['trx', 'suspension', 'pistol-squat', 'isometric', 'ankle-dorsiflexion', 'hip-flexors'],
@@ -5521,7 +5521,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
     primaryMuscles: ['quads'],
     secondaryMuscles: ['core', 'glutes'],
     difficulty: 'Advanced',
-    tempo: '0-0-0-0',
+    tempo: 'Hold 30-45s',
     isHold: true,
     tags: ['biomechanics', 'spanish-squat', 'isometric', 'kettlebell', 'patellar-tendon', 'quads'],
     description:
@@ -5898,7 +5898,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
     primaryMuscles: ['quads', 'glutes'],
     secondaryMuscles: ['core', 'calves', 'hamstrings'],
     difficulty: 'Advanced',
-    tempo: '0-0-0-0',
+    tempo: 'Hold 45-90s',
     isHold: true,
     unilateral: true,
     tags: ['tactical', 'rucksack', 'isometric', 'split-squat', 'lactate-tolerance', 'tendon'],
@@ -6018,7 +6018,7 @@ export const LEGS_POWERLIFTING_BIOMECH_EXPANDED3_SPECS = [
     primaryMuscles: ['quads'],
     secondaryMuscles: ['glutes', 'calves', 'core'],
     difficulty: 'Intermediate',
-    tempo: '0-0-0-0',
+    tempo: 'Hold 45-90s',
     isHold: true,
     tags: ['mountaineering', 'alpine', 'ski-touring', 'isometric', 'slant-board', 'quad-endurance'],
     description:

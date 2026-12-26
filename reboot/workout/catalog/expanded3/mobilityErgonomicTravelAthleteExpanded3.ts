@@ -29,7 +29,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     tags: ['ergonomic', 'workplace', 'micro-break', 'desk', 'thoracic', 'posture', 'developer'],
     spatialMotion: 'stationary',
     description:
-      'Hourly seated ergonomic reset arcing the upper spine over a chair backrest with fingertips lightly framing the ears to reverse keyboard kyphosis.',
+      'Hourly seated ergonomic reset arcing the upper spine over a chair backrest with fingertips lightly framing the ears to counter hunched desk posture.',
     formCues: [
       'Sit firmly toward the front-middle seat edge with feet flat and pelvis anchored neutral.',
       'Place fingertips lightly outside the ears without pulling forward on the neck or occiput.',
@@ -286,11 +286,11 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     tags: ['ergonomic', 'workplace', 'micro-break', 'ulnar nerve', 'cubital tunnel', 'wrist'],
     spatialMotion: 'stationary',
     description:
-      'Seated neurodynamic forearm-and-wrist slider relieving ulnar nerve compression caused by resting bent elbows on hard desk surfaces or armrests.',
+      'Seated neurodynamic forearm-and-wrist slider encouraging gentle ulnar nerve mobility after resting bent elbows on hard desk surfaces or armrests.',
     formCues: [
       'Lift elbows clear of the desk or armrests with shoulders depressed away from the ears.',
       'Roll palms smoothly between supination and pronation paired with gentle wrist excursion.',
-      'Keep ring and little fingers relaxed and stops well short of any ulnar paresthesia.',
+      'Keep ring and little fingers relaxed and stop well short of any ulnar paresthesia.',
     ],
     breathingCue: 'Exhale slowly as the wrists roll outward to decrease neural guarding.',
     commonMistake: 'Shrugging the shoulders while holding deep elbow flexion simultaneously.',
@@ -981,7 +981,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     commonMistake: 'Crossing the legs at the knee or ankle, which compresses the popliteal veins.',
     phaseLabels: [
       'Sit Uncrossed Tall',
-      'Pump Left Calf / Right Shin',
+      'Pump Left Calf',
       'Switch Smoothly',
       'Roll Shoulders Softly',
     ],
@@ -1726,7 +1726,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
       'Two-minute pre-bedtime passive leg elevation increasing central venous preload to trigger carotid baroreceptor slowing of resting heart rate before sleep.',
     formCues: [
       'Rest hips comfortably back from the wall or headboard so zero hamstring strain is felt.',
-      'Close eyes or dim room lighting while palms rest open.',
+      'Soften your gaze in dim room lighting while palms rest open.',
       'Let ankles, calves, and thighs rest completely passive against the vertical support.',
     ],
     breathingCue: 'Unforced 4-second nasal inhales and 6-to-8-second whisper-quiet nasal exhales.',
@@ -2963,7 +2963,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
   },
   {
     id: 'run_prerace_tibialis_heel_to_toe_gait_primer',
-    name: 'Runner Shin-Splint Prevention Heel-Walk Gait Primer',
+    name: 'Runner Tibialis Anterior Heel-Walk Gait Primer',
     aliases: [
       'pre-run anterior tibialis heel walk activation',
       'runner shin splint prehab dorsiflexion walk',
@@ -4554,7 +4554,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
   },
   {
     id: 'racquet_prematch_ucl_forearm_flexor_pronator_glide',
-    name: 'Pitcher & Racquet UCL-Protective Forearm Tendon Glide',
+    name: 'Pitcher & Racquet Medial-Elbow Forearm Tendon Glide',
     aliases: [
       'tennis elbow medial elbow pre-match wrist tendon glide',
       'baseball ucl flexor pronator warm-up glide',
@@ -5140,7 +5140,13 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     commonMistake:
       'Cranking shin angle aggressively instead of letting band traction open the capsule.',
     phaseLabels: ['Set Lateral Band', 'Bias External Turn', 'Hinge Tall Spine', 'Release Smoothly'],
-    motion: { family: 'clinical_tactical', kind: 'band_joint_distraction', variant: 1, rom: 0.95 },
+    motion: {
+      family: 'clinical_tactical',
+      kind: 'band_joint_distraction',
+      style: 'hip_pigeon_er',
+      variant: 1,
+      rom: 0.95,
+    },
   },
   {
     id: 'band_distract_hip_90_90_internal_rotation_traction',
@@ -5171,7 +5177,13 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     commonMistake:
       'Hitching the quadratus lumborum to tilt the pelvis instead of rotating the femur.',
     phaseLabels: ['High Proximal Loop', 'Level Both Hips', 'Glide Into Clean IR', 'Return Neutral'],
-    motion: { family: 'clinical_tactical', kind: 'band_joint_distraction', variant: 1, rom: 0.88 },
+    motion: {
+      family: 'clinical_tactical',
+      kind: 'band_joint_distraction',
+      style: 'hip_90_90_ir',
+      variant: 1,
+      rom: 0.88,
+    },
   },
   {
     id: 'band_distract_shoulder_overhead_lat_bully_traction',
@@ -5575,10 +5587,10 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     breathingCue: 'Inhale into the protracted mid-back stretch; exhale centering cuff & blades.',
     commonMistake: 'Jutting the chin forward to meet the band on every rep.',
     phaseLabels: [
+      'Slow Eccentric Glide',
       '2s Banded Protraction',
       'Set Scapulae Back',
       'Externally Rotate Cuff',
-      'Slow Eccentric Glide',
     ],
     focusY: 1.02,
     cameraRadius: 3.38,
@@ -5661,7 +5673,7 @@ export const MOBILITY_ERGONOMIC_TRAVEL_EXPANDED3_SPECS = [
     formCues: [
       'Maintain axial distraction across the wrist joint while drawing the dorsal hand back actively.',
       'Fire wrist extensors on top of the forearm simultaneously to build active end-range control.',
-      'Verify zero sharp dorsal dorsal wrist crowding.',
+      'Verify zero sharp dorsal wrist crowding.',
     ],
     breathingCue: 'Inhale setting traction; exhale actively extending fingers and wrist tall.',
     commonMistake: 'Passive bodyweight crushing without active dorsal extensor engagement.',

@@ -55,6 +55,23 @@ export function applyRotatedTrunk(
   pose.torsoRight.set(-cosY, 0, sinY).normalize();
 }
 
+/** Places `bandPost` at `postPos` rotated to face `targetPos`, returning the exact chrome ring anchor. */
+export function placeClinicalBandPost(
+  eq: EquipmentSet,
+  postPos: THREE.Vector3,
+  strapY: number,
+  targetPos: THREE.Vector3,
+): THREE.Vector3 {
+  const post = eq.use('bandPost');
+  post.root.position.set(postPos.x, 0, postPos.z);
+  const toTarget = v(targetPos.x - postPos.x, 0, targetPos.z - postPos.z);
+  const yaw = toTarget.lengthSq() > 1e-4 ? Math.atan2(-toTarget.x, -toTarget.z) : 0;
+  post.root.rotation.set(0, yaw, 0);
+  post.strap.position.y = THREE.MathUtils.clamp(strapY, 0.18, 2.08);
+  const ringDir = toTarget.lengthSq() > 1e-4 ? toTarget.normalize() : v(0, 0, -1);
+  return v(postPos.x + ringDir.x * 0.06, post.strap.position.y, postPos.z + ringDir.z * 0.06);
+}
+
 export function placeWallFace(
   eq: EquipmentSet,
   side: 'front' | 'behind' | 'left' | 'right',

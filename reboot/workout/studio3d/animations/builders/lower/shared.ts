@@ -168,9 +168,9 @@ export const bandAroundKnees = (eq: EquipmentSet, pose: RigPose, along = 0.82) =
 export const bandBelowKnees = (eq: EquipmentSet, pose: RigPose) =>
   bandLoop(eq, pose, { from: 'ankle', along: 0.78, radius: 0.062, out: 0.05 });
 
-/** Mini-band loop round both ankles. */
-export const bandAroundAnkles = (eq: EquipmentSet, pose: RigPose) =>
-  bandLoop(eq, pose, { from: 'ankle', along: 0.16, radius: 0.046, out: 0.034 });
+/** Mini-band loop round both ankles or lower shins. */
+export const bandAroundAnkles = (eq: EquipmentSet, pose: RigPose, along = 0.16) =>
+  bandLoop(eq, pose, { from: 'ankle', along, radius: 0.046, out: 0.034 });
 
 /** Mini-band loop wrapped over and under both forefeet. */
 export function bandAroundForefeet(eq: EquipmentSet, pose: RigPose) {

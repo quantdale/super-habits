@@ -186,6 +186,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     motion: {
       family: 'barre_taichi',
       kind: 'barre_first_plie',
+      subStyle: 'releve_diamond',
       useBarre: true,
       variant: 1,
       rom: 0.95,
@@ -249,7 +250,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     description:
       'Contemporary barre conditioning variation adding light hand weights held in classical port-de-bras carriage during first-position demi-pliés to elevate postural core and quad demand.',
     formCues: [
-      'Hold light dumbbells with soft rounded elbows slightly forward of thefrontal plane',
+      'Hold light dumbbells with soft rounded elbows slightly forward of the frontal plane',
       'Sink straight down into turned-out demi-plié as the arms float smoothly open without shrugging',
       'Drive through both heels and draw the inner thighs together while returning arms to first position',
     ],
@@ -1962,7 +1963,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     formCues: [
       'Rotate the femur deeply outward in the socket so the knee faces back-up rather than forward',
       'Crown the free arm in high fifth to keep the entire lateral sweep pathway clear and tall',
-      'Resistleaning the upper torso toward the wooden barre as the working leg reaches apex',
+      'Resist leaning the upper torso toward the wooden barre as the working leg reaches apex',
     ],
     breathingCue:
       'Exhale sharply on the dynamic lateral brush-up; inhale steadily during the controlled close.',
@@ -2152,6 +2153,8 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'Outer-Seat Squeeze',
       'Feather Mat Touch',
     ],
+    focusY: 0.42,
+    cameraRadius: 2.85,
     motion: {
       family: 'barre_taichi',
       kind: 'barre_pretzel_seat',
@@ -2382,7 +2385,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'barre foldover posterior chain curl lift',
     ],
     bodyPart: 'legs',
-    equipment: 'plyo box',
+    equipment: 'dowel',
     trainingStyle: 'Strength',
     movementPattern: 'Isolation',
     primaryMuscles: ['hamstrings', 'glutes'],
@@ -2411,7 +2414,8 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       family: 'barre_taichi',
       archetype: 'strength_controlled',
       kind: 'barre_foldover_glute',
-      useBarre: false,
+      subStyle: 'hamstring_curl_stamp',
+      useBarre: true,
       variant: 0,
       rom: 1.08,
     },
@@ -3237,7 +3241,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     spatialMotion: 'linear',
     tags: ['otago', 'fall-prevention', 'dual-task', 'cognitive-gait', 'tandem-walk'],
     description:
-      'Real-world fall-prevention Otago progression pairing forward heel-to-toe tandem walking with aloud serial counting or word naming training upright balance under divided attention under divided attention.',
+      'Real-world fall-prevention Otago progression pairing forward heel-to-toe tandem walking with aloud serial counting or word naming training upright balance under divided attention.',
     formCues: [
       'Count backward aloud by threes or name categories steadily without stopping your footsteps',
       'Prioritize clean inline foot clearance and upright posture even while thinking',
@@ -3666,7 +3670,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     spatialMotion: 'multidirectional',
     tags: ['otago', 'fall-prevention', 'figure-8', 'turning-gait', 'curved-walk', 'seniors'],
     description:
-      'Signature Otago Exercise Programme figure-of-eight walking drill tracing smooth curved loops clockwise and Transitioning through the center crossover to train continuous turning balance.',
+      'Signature Otago Exercise Programme figure-of-eight walking drill tracing smooth curved loops clockwise and transitioning through the center crossover to train continuous turning balance.',
     formCues: [
       'Walk a smooth figure-eight loop around two floor markers placed roughly two meters apart',
       'Lead each curved turn gently with your eyes and shoulders while taking short, non-crossing steps',
@@ -4462,7 +4466,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     tempo: '2-2-3-0',
     tags: ['otago', 'fall-prevention', 'toe-raises', 'tibialis-anterior', 'dorsiflexors'],
     description:
-      'Canonical Otago Exercise Programme "Toe Raises" rocking onto both heels to pull the forefeet high off the floor with a two-second shin-contraction hold for trip-proof dorsiflexor strength.',
+      'Canonical Otago Exercise Programme "Toe Raises" rocking onto both heels to pull the forefeet high off the floor with a two-second shin-contraction hold for stronger ankle dorsiflexion and foot-clearance control.',
     formCues: [
       'Stand tall beside light finger support and lift both forefeet cleanly off the floor together',
       'Keep the trunk upright rather than sticking your hips far backward to cheat toe height',
@@ -6518,12 +6522,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     breathingCue:
       'Breathe relaxed and naturally without clenching your jaw or fingers as you coordinate the toes.',
     commonMistake: 'Rolling the entire ankle onto its outer border to fake lifting the big toe.',
-    phaseLabels: [
-      'Metatarsal Heads Glued',
-      'Hallux Up / Four Down',
-      'Neutral Flat Reset',
-      'Hallux Down / Four Up',
-    ],
+    phaseLabels: ['Metatarsal Heads Glued', 'Big Toe Up', 'Neutral Flat Reset', 'Lesser Toes Up'],
     motion: {
       family: 'clinical_tactical',
       kind: 'travel_seated_dvt_pump',
@@ -6782,7 +6781,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     formCues: [
       'Keep the sliding heel in constant friction-free contact with the mat—never lift a straight leg off the floor in Phase 1',
       'Draw the heel inward gently using hamstring pull rather than anterior hip-flexor pinching, stopping at or before 90 degrees',
-      'Keep pelvis neutral and smooth and comfortable across every slow glide out and in',
+      'Keep pelvis neutral, smooth, and comfortable across every slow glide out and in',
     ],
     breathingCue:
       'Exhale softly while drawing the heel smoothly inward; inhale gliding long back to straight.',

@@ -126,13 +126,13 @@ export function evalReverseLunge(spec: LowerSpec, ctx: ExerciseAnimContext) {
     lerp(frontZ, landed.z, step),
   );
   if (spec.slider) {
-    // The ball of the foot never leaves its disc.
+    // The ball of the foot never leaves its floor-slider disc flat on the floor.
     const ball = onToes(at.x, at.z + 0.177, lerp(0.2, 0.62, step));
-    at.y = ball.at.y + 0.022;
-    const { root } = eq.use('weightPlate');
-    root.scale.set(0.4, 0.4, 0.3);
-    root.rotation.set(Math.PI / 2, 0, 0);
-    root.position.set(at.x, 0.012, at.z + 0.13);
+    at.y = ball.at.y + 0.008;
+    const sliders = eq.use('floorSliders');
+    sliders.discL.visible = false;
+    sliders.discR.visible = true;
+    sliders.discR.position.set(at.x, 0, at.z + 0.13);
   }
   const cross = curtsy ? 0.35 * step : 0;
   setFoot(pose, 'R', at, v(cross, -Math.sin(pitch), Math.cos(pitch)), v(cross * 1.2, -0.85, 0.5));

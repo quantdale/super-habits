@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import type { EquipmentSet } from '@/reboot/workout/studio3d/equipment';
-import type { ExerciseEvaluator } from '@/reboot/workout/studio3d/poseHelpers';
+import {
+  applyBarGrip,
+  positionBarBetween,
+  type ExerciseEvaluator,
+} from '@/reboot/workout/studio3d/poseHelpers';
 import type { RigPose } from '@/reboot/workout/studio3d/rigTypes';
 import {
   mountHeldEquipment,
@@ -42,8 +46,96 @@ export const withMedBall = (pose: RigPose, { eq }: { eq: EquipmentSet }) => {
 export const withSingleDumbbell =
   (activeSide: 'L' | 'R' = 'R') =>
   (pose: RigPose, { eq }: { eq: EquipmentSet }) => {
+    if (activeSide === 'R') eq.dumbbellL.visible = false;
+    else eq.dumbbellR.visible = false;
     mountHeldEquipment(eq, pose, 'dumbbell_single', { activeSide, grip: 'neutral' });
   };
+
+/**
+ * Mounts `mobilityDowel` (1.36 m) gripped by both hands with its butt end anchored at `topHand`
+ * so the shaft projects cleanly forward past `bottomSide` without poking behind into the torso.
+ */
+export const withStick =
+  (bottomSide: 'L' | 'R' = 'R', buttMargin = 0.04) =>
+  (pose: RigPose, { eq }: { eq: EquipmentSet }) => {
+    const dowel = eq.use('mobilityDowel');
+    const topHand = bottomSide === 'R' ? pose.handL : pose.handR;
+    const botHand = bottomSide === 'R' ? pose.handR : pose.handL;
+    positionBarBetween(dowel.root, topHand, botHand);
+    const along = botHand.clone().sub(topHand);
+    if (along.lengthSq() > 1e-6) {
+      along.normalize();
+      dowel.root.position.copy(topHand).addScaledVector(along, 0.68 - buttMargin);
+    }
+    applyBarGrip(pose, 'pronated');
+  };
+
+const AXIS_Y = new THREE.Vector3(0, 1, 0);
+
+/** Rotates every position and direction vector on a `RigPose` around the Y axis by `yaw` radians. */
+export const rotatePoseY = (pose: RigPose, yaw: number): void => {
+  const rot = (v?: THREE.Vector3) => v?.applyAxisAngle(AXIS_Y, yaw);
+  rot(pose.pelvis);
+  rot(pose.ribcage);
+  rot(pose.head);
+  rot(pose.spineMid);
+  rot(pose.handL);
+  rot(pose.handR);
+  rot(pose.footL);
+  rot(pose.footR);
+  rot(pose.torsoForward);
+  rot(pose.torsoRight);
+  rot(pose.pelvisForward);
+  rot(pose.pelvisRight);
+  rot(pose.elbowPoleL);
+  rot(pose.elbowPoleR);
+  rot(pose.kneePoleL);
+  rot(pose.kneePoleR);
+  rot(pose.headForward);
+  rot(pose.footForwardL);
+  rot(pose.footForwardR);
+  rot(pose.handGripAxisL);
+  rot(pose.handGripAxisR);
+  rot(pose.handForwardL);
+  rot(pose.handForwardR);
+  rot(pose.handPalmNormalL);
+  rot(pose.handPalmNormalR);
+  rot(pose.knucklesL);
+  rot(pose.knucklesR);
+};
+
+/**
+ * Places `studioWall` on the far-left (`-X`) side facing `+X` with its front surface at `x = wallX`,
+ * keeping 100% of the mannequin unobstructed from the three_quarter (`+X, +Z`) camera.
+ */
+export const placeLeftWall = (eq: EquipmentSet, wallX: number): void => {
+  const { root } = eq.use('studioWall');
+  root.rotation.y = Math.PI / 2;
+  root.position.set(wallX + 0.395, 0, 0);
+};
+
+/**
+ * Places `bandPost` at `(postX, 0, postZ)` with its anchor strap at height `y`, rotated so the
+ * metal ring faces `(targetX, targetZ)`, and returns the world-space ring coordinate.
+ */
+export const anchorBandPost = (
+  eq: EquipmentSet,
+  postX: number,
+  y: number,
+  postZ: number,
+  targetX = 0,
+  targetZ = 0,
+): THREE.Vector3 => {
+  const post = eq.use('bandPost');
+  post.root.position.set(postX, 0, postZ);
+  const dx = targetX - postX;
+  const dz = targetZ - postZ;
+  post.root.rotation.y = Math.atan2(-dx, -dz);
+  post.strap.position.y = y;
+  const dir = new THREE.Vector3(dx, 0, dz);
+  if (dir.lengthSq() > 1e-6) dir.normalize();
+  return new THREE.Vector3(postX, y, postZ).addScaledVector(dir, 0.06);
+};
 
 export const withBand =
   (kind: 'band_mid' | 'band_high' | 'band_hands' = 'band_mid', anchor?: THREE.Vector3) =>

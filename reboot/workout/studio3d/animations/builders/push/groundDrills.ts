@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import type { EquipmentSet } from '@/reboot/workout/studio3d/equipment';
-import { showPressArmKit } from '@/reboot/workout/studio3d/equipmentPressArmProps';
 import {
   aimLeg,
   computeCurvedSpineMid,
@@ -87,9 +86,9 @@ export function createGroundDrillEvaluator(spec: GroundDrillSpec): ExerciseEvalu
 
 /** Shows a disc under each sliding hand. */
 function putSliders(eq: EquipmentSet, pose: RigPose, sides: readonly Side[]) {
-  const kit = showPressArmKit(eq.use('pressArmKit'), ['sliders']);
+  const sliders = eq.use('floorSliders');
   for (const side of SIDES) {
-    const disc = kit[`slider${side}`];
+    const disc = side === 'L' ? sliders.discL : sliders.discR;
     disc.visible = sides.includes(side);
     disc.position.copy(pose[`hand${side}`]).setY(0.012);
   }
@@ -160,23 +159,23 @@ const sliderReset: ExerciseEvaluator = ({ eq, cycle01 }) => {
   eq.floorMat.visible = true;
   const open = keyframes(cycle01, [
     [0, 0],
-    [0.5, 1],
-    [0.6, 1],
-    [0.72, 0],
+    [0.42, 1],
+    [0.54, 1],
+    [0.64, 0],
   ]);
-  // 1 while the knees carry the weight
+  // 1 while the knees carry the weight on the mat
   const kneel = keyframes(cycle01, [
     [0, 0],
-    [0.5, 0],
-    [0.6, 1],
+    [0.4, 0],
+    [0.48, 1],
     [0.84, 1],
-    [0.97, 0],
+    [0.96, 0],
   ]);
   const rise = keyframes(cycle01, [
     [0, 1],
-    [0.6, 0],
-    [0.7, 0.05],
-    [0.86, 1],
+    [0.52, 0],
+    [0.62, 0.06],
+    [0.8, 1],
   ]);
   const line = makeLine('floor');
   const at = {
@@ -205,10 +204,10 @@ const sliderReset: ExerciseEvaluator = ({ eq, cycle01 }) => {
   // The last few centimetres to the mat come as the knees go down
   const land = keyframes(cycle01, [
     [0, 0],
-    [0.5, 0],
-    [0.6, 1],
+    [0.4, 0],
+    [0.48, 1],
     [0.86, 1],
-    [1, 0],
+    [0.98, 0],
   ]);
   const pose = place(mix(Math.max(flat, plank), mix(flat, straight, rise), land));
   for (const side of SIDES) {
@@ -217,7 +216,7 @@ const sliderReset: ExerciseEvaluator = ({ eq, cycle01 }) => {
     if (kneel > 0) pose[`kneePole${side}`].set(0, -1, 0.3).normalize();
   }
   putSliders(eq, pose, SIDES);
-  const phaseIndex: Phase = cycle01 < 0.48 ? 0 : cycle01 < 0.61 ? 1 : cycle01 < 0.86 ? 2 : 3;
+  const phaseIndex: Phase = cycle01 < 0.42 ? 0 : cycle01 < 0.6 ? 1 : cycle01 < 0.84 ? 2 : 3;
   return { pose, phaseIndex, contraction01: 0.35 + 0.65 * open, cycle01 };
 };
 
@@ -276,14 +275,16 @@ function wristDrill(
   return ({ eq, depth, phaseIndex, cycle01 }) => {
     eq.floorMat.visible = true;
     const work = 1 - depth;
-    const lift = drill === 'knuckles' ? 0.035 * work : 0;
+    const lift = drill === 'knuckles' ? 0.075 * work : 0;
     // Forward at the start of the push, back at the end of it
     const rock =
       drill === 'finger_push'
-        ? mix(0.075, 0.0, work)
-        : drill === 'dorsal_rock'
-          ? mix(-0.02, -0.13, work)
-          : 0;
+        ? mix(0.15, -0.09, work)
+        : drill === 'knuckles'
+          ? mix(-0.02, 0.05, work)
+          : drill === 'dorsal_rock'
+            ? mix(-0.02, -0.13, work)
+            : 0;
     const sway = drill === 'fist_hold' ? 0.002 * breath(cycle01) : 0;
     const handZ = drill === 'dorsal_rock' ? 0.24 : 0.3;
     const y = drill === 'fist_hold' ? 0.062 : FLOOR;
@@ -298,7 +299,8 @@ function wristDrill(
     pose.torsoForward = v(0, -along.z, along.y);
     pose.torsoRight = v(-1, 0, 0);
     pose.headForward = v(0, -0.8, 0.6).normalize();
-    pose.shoulderProtractL = pose.shoulderProtractR = 0.02;
+    pose.shoulderProtractL = pose.shoulderProtractR =
+      0.02 + (drill === 'knuckles' ? 0.025 * work : 0);
     // Knees stay on their spot while the trunk rocks
     const knee = v(0, 0.082, handZ - SPINE);
     for (const side of SIDES) {
@@ -316,8 +318,8 @@ function wristDrill(
         plantHand(pose, side, at, v(0, -1, 0), on(side, v(-1, 0, 0)));
       } else {
         // The heel of the hand peels up while the knuckles and fingers stay down
-        const tip = drill === 'knuckles' ? 0.62 * work : 0.1 + 0.16 * work;
-        at.y += drill === 'knuckles' ? lift : 0.012 * work;
+        const tip = drill === 'knuckles' ? 0.98 * work : 0.08 + 0.58 * work;
+        at.y += drill === 'knuckles' ? lift : 0.042 * work;
         const fingers = on(side, v(0.08, -Math.sin(tip), Math.cos(tip)));
         const normal = v(0, Math.cos(tip), Math.sin(tip));
         plantHand(pose, side, at, normal, fingers);

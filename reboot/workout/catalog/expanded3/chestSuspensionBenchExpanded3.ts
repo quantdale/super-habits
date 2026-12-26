@@ -31,6 +31,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
     motion: {
       family: 'pilates_suspension',
       kind: 'trx_chest_press',
+      subStyle: 'high_incline',
       rom: 0.88,
       variant: 0,
     },
@@ -121,6 +122,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
     motion: {
       family: 'pilates_suspension',
       kind: 'trx_chest_press',
+      subStyle: 'wide_stance',
       rom: 0.98,
       variant: 0,
       archetype: 'hypertrophy_stretch',
@@ -341,6 +343,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
     motion: {
       family: 'pilates_suspension',
       kind: 'trx_chest_press',
+      subStyle: 'lengthened_partial',
       rom: 0.68,
       variant: 0,
       archetype: 'hypertrophy_stretch',
@@ -472,6 +475,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
     motion: {
       family: 'pilates_suspension',
       kind: 'trx_clock_fly',
+      subStyle: 'clock_wave',
       rom: 1,
       variant: 1,
     },
@@ -564,6 +568,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
     motion: {
       family: 'pilates_suspension',
       kind: 'trx_clock_fly',
+      subStyle: 'fly_low_to_high',
       rom: 0.96,
       variant: 0,
       archetype: 'hypertrophy_stretch',
@@ -597,6 +602,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
     motion: {
       family: 'pilates_suspension',
       kind: 'trx_clock_fly',
+      subStyle: 'fly_high_to_low',
       rom: 0.96,
       variant: 0,
       archetype: 'hypertrophy_stretch',
@@ -693,6 +699,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
     motion: {
       family: 'pilates_suspension',
       kind: 'trx_clock_fly',
+      subStyle: 'fly_to_press_combo',
       rom: 1,
       variant: 0,
       archetype: 'hypertrophy_stretch',
@@ -3232,7 +3239,7 @@ export const CHEST_SUSPENSION_BENCH_EXPANDED3_SPECS = [
     breathingCue: 'Quick inhale loading down; sharp percussive exhale launching into chest tap.',
     commonMistake:
       'Landing on stiff locked elbows instead of absorbing impact smoothly into chest stretch.',
-    phaseLabels: ['ELASTIC LOAD', 'EXPLOSIVE LAUNCH', 'AIRBORNE CHEST TAP', 'SOFT ELBOW CATCH'],
+    phaseLabels: ['CONTROLLED LOWER', 'ELASTIC LOAD', 'EXPLOSIVE LAUNCH', 'AIRBORNE CHEST TAP'],
     cameraRadius: 3.1,
     focusY: 0.42,
     motion: { family: 'push', kind: 'plyo_pushup', style: 'chest_tap', loopSec: 2.6 },

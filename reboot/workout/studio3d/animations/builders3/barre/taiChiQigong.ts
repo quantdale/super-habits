@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { EquipmentSet } from '@/reboot/workout/studio3d/equipment';
 import {
   computeCurvedSpineMid,
+  easeInOut,
   makeStandingBase,
   swingPhase,
   type AnimationFrameOutput,
@@ -32,6 +33,87 @@ export function evaluateTaiChiQigong(
   eq.floorMat.visible = true;
 
   if (kind === 'taichi_commencing') {
+    if (subStyle === 'moon_salutation_wave') {
+      // Chandra Namaskar Full Lateral Cooling Wave: Wide Star -> Goddess Squat -> Lateral Lunge (Skandasana) -> Opposite Crescent
+      let pelX = 0;
+      let pelY = 0.85;
+      let yaw = 0;
+      let handLX = 0.68;
+      let handLY = 1.35;
+      let handLZ = 0.04;
+      let handRX = -0.68;
+      let handRY = 1.35;
+      let handRZ = 0.04;
+      let outPhase: 0 | 1 | 2 | 3 = 0;
+
+      if (t < 0.25) {
+        // Star -> Goddess Squat (wide cactus arms, deep plié)
+        const u = easeInOut(t / 0.25);
+        pelY = THREE.MathUtils.lerp(0.85, 0.58, u);
+        handLX = THREE.MathUtils.lerp(0.68, 0.38, u);
+        handLY = THREE.MathUtils.lerp(1.35, pelY + 0.72, u);
+        handRX = -handLX;
+        handRY = handLY;
+        outPhase = 0;
+      } else if (t < 0.55) {
+        // Goddess -> Lateral Lunge (Skandasana) shifting deep onto left leg (+X)
+        const u = easeInOut((t - 0.25) / 0.3);
+        pelX = THREE.MathUtils.lerp(0, 0.24, u);
+        pelY = THREE.MathUtils.lerp(0.58, 0.52, u);
+        handLX = pelX + THREE.MathUtils.lerp(0.38, 0.14, u);
+        handRX = pelX - THREE.MathUtils.lerp(0.38, 0.14, u);
+        handLY = pelY + THREE.MathUtils.lerp(0.72, 0.44, u);
+        handRY = handLY;
+        handLZ = THREE.MathUtils.lerp(0.06, 0.26, u);
+        handRZ = handLZ;
+        outPhase = 1;
+      } else if (t < 0.82) {
+        // Lateral Lunge -> Opposite Crescent Lunge sweeping across to right (-X) with arms overhead
+        const u = easeInOut((t - 0.55) / 0.27);
+        pelX = THREE.MathUtils.lerp(0.24, -0.22, u);
+        pelY = THREE.MathUtils.lerp(0.52, 0.6, u);
+        yaw = THREE.MathUtils.lerp(0, -0.65, u);
+        handLX = pelX + THREE.MathUtils.lerp(0.14, 0.18, u);
+        handRX = pelX - THREE.MathUtils.lerp(0.14, 0.18, u);
+        handLY = pelY + THREE.MathUtils.lerp(0.44, 0.94, u);
+        handRY = handLY;
+        handLZ = THREE.MathUtils.lerp(0.26, 0.08, u);
+        handRZ = handLZ;
+        outPhase = 2;
+      } else {
+        // Smooth return to Wide Star
+        const u = easeInOut((t - 0.82) / 0.18);
+        pelX = THREE.MathUtils.lerp(-0.22, 0, u);
+        pelY = THREE.MathUtils.lerp(0.6, 0.85, u);
+        yaw = THREE.MathUtils.lerp(-0.65, 0, u);
+        handLX = pelX + THREE.MathUtils.lerp(0.18, 0.68, u);
+        handRX = pelX - THREE.MathUtils.lerp(0.18, 0.68, u);
+        handLY = THREE.MathUtils.lerp(pelY + 0.94, 1.35, u);
+        handRY = handLY;
+        handLZ = THREE.MathUtils.lerp(0.08, 0.04, u);
+        handRZ = handLZ;
+        outPhase = 3;
+      }
+
+      const pose = makeStandingBase(pelY, 0.03, 0.46);
+      pose.pelvis.set(pelX, pelY, 0);
+      pose.ribcage.set(pelX, pelY + 0.44, 0.01);
+      pose.head.set(pelX, pelY + 0.64, 0.01);
+      pose.torsoForward.set(Math.sin(yaw), -0.02, Math.cos(yaw)).normalize();
+      pose.torsoRight.set(-Math.cos(yaw), 0, Math.sin(yaw)).normalize();
+      pose.footL.set(0.46, 0.004, 0.02);
+      pose.footR.set(-0.46, 0.004, 0.02);
+      pose.footForwardL = new THREE.Vector3(0.68, 0, 0.73).normalize();
+      pose.footForwardR = new THREE.Vector3(-0.68, 0, 0.73).normalize();
+      pose.kneePoleL.set(0.82, 0.14, 0.55).normalize();
+      pose.kneePoleR.set(-0.82, 0.14, 0.55).normalize();
+      pose.handL.set(handLX, handLY + br, handLZ);
+      pose.handR.set(handRX, handRY + br, handRZ);
+      pose.elbowPoleL.set(0.85, -0.35, -0.38).normalize();
+      pose.elbowPoleR.set(-0.85, -0.35, -0.38).normalize();
+      return finish(pose, 0.55 + (0.85 - pelY) * 1.2, outPhase);
+    }
+
     const pelY = fourier4(cos, sin, cos2, 0.85, 0.83, 0.73, 0.76);
     const hy = fourier4(cos, sin, cos2, 0.86, 1.27, 1.13, 0.9);
     const hz = fourier4(cos, sin, cos2, 0.22, 0.45, 0.38, 0.28);

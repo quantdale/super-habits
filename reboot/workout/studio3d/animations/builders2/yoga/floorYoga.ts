@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {
   computeCurvedSpineMid,
+  easeInOut,
   makeSeatedBase,
   type AnimationFrameOutput,
 } from '@/reboot/workout/studio3d/poseHelpers';
@@ -9,6 +10,7 @@ import {
   makeTallKneelingBase,
 } from '@/reboot/workout/studio3d/animations/builders/common';
 import type { EquipmentSet } from '@/reboot/workout/studio3d/equipment';
+import { showOddPart } from '@/reboot/workout/studio3d/equipmentOddProps';
 import type { RigPose } from '@/reboot/workout/studio3d/rigTypes';
 import {
   FWD_Z,
@@ -36,7 +38,7 @@ export function evaluateFloorYoga(
     prop = 'none',
     subStyle = 'default',
   } = spec;
-  const { sin, wave, d, br, phaseIndex, cycle01 } = timing;
+  const { t, sin, wave, d, br, phaseIndex, cycle01 } = timing;
 
   const done = (
     pose: RigPose,
@@ -64,6 +66,107 @@ export function evaluateFloorYoga(
     const isStraddle = subStyle === 'straddle_boat';
     const isPike = subStyle === 'pike_boat';
     const isHeron = subStyle === 'heron';
+    const isLolasanaFlow =
+      subStyle === 'lolasana_flow' || (!spec.isHold && subStyle === 'default' && variant === 0);
+
+    if (isLolasanaFlow) {
+      // Ashtanga Navasana -> Crossed-Ankle Palm Plant -> Lolasana Pendant Seat Lift -> Return to Boat
+      let tuckAmt: number;
+      let liftAmt: number;
+      let outPhase: 0 | 1 | 2 | 3;
+      if (t < 0.22) {
+        tuckAmt = 0;
+        liftAmt = 0;
+        outPhase = 0;
+      } else if (t < 0.46) {
+        tuckAmt = easeInOut((t - 0.22) / 0.24);
+        liftAmt = 0;
+        outPhase = 1;
+      } else if (t < 0.72) {
+        tuckAmt = 1;
+        liftAmt = easeInOut((t - 0.46) / 0.26);
+        outPhase = 2;
+      } else {
+        const u = easeInOut((t - 0.72) / 0.28);
+        tuckAmt = 1 - u;
+        liftAmt = 1 - u;
+        outPhase = 3;
+      }
+
+      const pelY = 0.165 + 0.155 * liftAmt;
+      const pelZ = -0.05 * liftAmt;
+      const pelvis = new THREE.Vector3(0, pelY, pelZ);
+      const ribcage = new THREE.Vector3(
+        0,
+        THREE.MathUtils.lerp(0.49, 0.58, tuckAmt) + 0.14 * liftAmt,
+        THREE.MathUtils.lerp(-0.26, -0.08, tuckAmt) + 0.04 * liftAmt,
+      );
+      const head = new THREE.Vector3(
+        0,
+        THREE.MathUtils.lerp(0.67, 0.76, tuckAmt) + 0.14 * liftAmt,
+        THREE.MathUtils.lerp(-0.36, -0.04, tuckAmt) + 0.04 * liftAmt,
+      );
+      const { torsoForward, torsoRight } = buildOrthoTorsoFrame(pelvis, ribcage);
+
+      const footL = new THREE.Vector3(
+        THREE.MathUtils.lerp(0.12, -0.07, tuckAmt),
+        THREE.MathUtils.lerp(0.68, 0.14, tuckAmt) + 0.12 * liftAmt,
+        THREE.MathUtils.lerp(0.58, 0.24, tuckAmt) - 0.04 * liftAmt,
+      );
+      const footR = new THREE.Vector3(
+        THREE.MathUtils.lerp(-0.12, 0.07, tuckAmt),
+        THREE.MathUtils.lerp(0.68, 0.12, tuckAmt) + 0.12 * liftAmt,
+        THREE.MathUtils.lerp(0.58, 0.26, tuckAmt) - 0.04 * liftAmt,
+      );
+      const handArc = Math.sin(tuckAmt * Math.PI) * 0.09;
+      const handL = new THREE.Vector3(
+        THREE.MathUtils.lerp(0.24, 0.34, tuckAmt) + handArc,
+        THREE.MathUtils.lerp(0.52, 0.036, tuckAmt),
+        THREE.MathUtils.lerp(0.32, 0.04, tuckAmt),
+      );
+      const handR = new THREE.Vector3(
+        THREE.MathUtils.lerp(-0.24, -0.34, tuckAmt) - handArc,
+        THREE.MathUtils.lerp(0.52, 0.036, tuckAmt),
+        THREE.MathUtils.lerp(0.32, 0.04, tuckAmt),
+      );
+
+      const pose: RigPose = {
+        pelvis,
+        spineMid: computeCurvedSpineMid(pelvis, ribcage, torsoForward, -0.035 * liftAmt),
+        ribcage,
+        head,
+        torsoForward,
+        torsoRight,
+        handL,
+        handR,
+        footL,
+        footR,
+        elbowPoleL: new THREE.Vector3(0.45, -0.35 + 0.5 * tuckAmt, -0.82).normalize(),
+        elbowPoleR: new THREE.Vector3(-0.45, -0.35 + 0.5 * tuckAmt, -0.82).normalize(),
+        kneePoleL: new THREE.Vector3(
+          0.12 + 0.26 * tuckAmt,
+          0.86,
+          -0.48 + 0.88 * tuckAmt,
+        ).normalize(),
+        kneePoleR: new THREE.Vector3(
+          -0.12 - 0.26 * tuckAmt,
+          0.86,
+          -0.48 + 0.88 * tuckAmt,
+        ).normalize(),
+        handPostureL: tuckAmt > 0.5 ? 'flat' : 'neutral',
+        handPostureR: tuckAmt > 0.5 ? 'flat' : 'neutral',
+        handPalmNormalL: UP.clone(),
+        handPalmNormalR: UP.clone(),
+      };
+      clampPoseArms(pose);
+      mountYogaAuxProps(eq, pose, equip, prop, useYogaBlock, useStrap);
+      return {
+        pose,
+        phaseIndex: outPhase,
+        contraction01: THREE.MathUtils.clamp(0.74 + 0.22 * liftAmt, 0, 1),
+        cycle01,
+      };
+    }
 
     if (isHeron) {
       // Krounchasana: left leg folded beside hip, right leg extended high skyward, hands gripping calf/foot
@@ -234,15 +337,43 @@ export function evaluateFloorYoga(
       pose.footForwardL = new THREE.Vector3(0.85, 0, 0.52).normalize();
       pose.kneePoleL.set(0.45, 0.85, 0.25).normalize();
       if (isCounter) {
-        // Counter-side reach: right hand plants on floor to the right, left arm arcs long overhead
+        // Counter-side reach into full kneeling Modified Side Plank: bottom right palm flat under shoulder, top left arm long over ear
         const arc = d;
-        pose.pelvis.y += 0.035;
-        pose.ribcage.set(-0.24 * arc, pose.pelvis.y + 0.44 - 0.1 * arc, 0.02);
-        pose.head.set(-0.36 * arc, pose.pelvis.y + 0.62 - 0.16 * arc, 0.02);
-        pose.handR.set(-0.5, THREE.MathUtils.lerp(0.68, 0.04, arc), 0.04);
-        pose.handL.set(-0.34 * arc + 0.16 * (1 - arc), pose.head.y + 0.32, 0.06);
+        pose.footL.set(0.74, 0.024, 0.04);
+        pose.footR.set(-0.14, 0.095, -0.36);
+        pose.kneePoleR.set(-0.08, -0.94, 0.32).normalize();
+        const pelX = -0.12 * arc;
+        const pelY = THREE.MathUtils.lerp(0.55, 0.565, arc);
+        pose.pelvis.set(pelX, pelY, 0.02);
+        const tiltRad = arc * 0.94; // leans cleanly into ~36-deg side-plank diagonal while right knee rests ON TOP of mat
+        pose.ribcage.set(pelX - Math.sin(tiltRad) * 0.44, pelY + Math.cos(tiltRad) * 0.44, 0.02);
+        pose.head.set(pelX - Math.sin(tiltRad) * 0.64, pelY + Math.cos(tiltRad) * 0.64, 0.02);
+        const rightHint = new THREE.Vector3(-Math.cos(tiltRad), -Math.sin(tiltRad), 0).normalize();
+        const { torsoForward, torsoRight } = buildOrthoTorsoFrame(
+          pose.pelvis,
+          pose.ribcage,
+          rightHint,
+        );
+        pose.torsoForward = torsoForward;
+        pose.torsoRight = torsoRight;
+        pose.spineMid = computeCurvedSpineMid(pose.pelvis, pose.ribcage, pose.torsoForward, 0.015);
+        // Bottom right palm plants flat on mat directly beneath right shoulder
+        pose.handR.set(
+          THREE.MathUtils.lerp(-0.28, -0.52, arc),
+          THREE.MathUtils.lerp(0.62, 0.036, arc),
+          0.04,
+        );
+        pose.elbowPoleR.set(-0.25, 0.15, -0.95).normalize();
         pose.handPostureR = 'flat';
         pose.handPalmNormalR = UP.clone();
+        pose.handForwardR = new THREE.Vector3(-0.7, 0, 0.71).normalize();
+        // Top left arm sweeps long over the ear with clear head clearance
+        pose.handL.set(
+          THREE.MathUtils.lerp(0.28, pose.head.x - 0.32, arc),
+          THREE.MathUtils.lerp(0.64, pose.head.y + 0.34 + br, arc),
+          0.1,
+        );
+        pose.elbowPoleL.set(0.35, 0.78, 0.52).normalize();
       } else {
         // Parighasana: side bend over extended left leg, right arm arcing overhead
         const bend = 0.24 * d;
@@ -398,6 +529,39 @@ export function evaluateFloorYoga(
     if (kind === 'yoga_bow') {
       const isHalfBow = subStyle === 'half_bow';
       const isFrog = subStyle === 'frog_press';
+      const isSideBow = subStyle === 'side_bow';
+
+      if (isSideBow) {
+        // Ashtanga Parsva Dhanurasana: Bow shape rolled 90° onto outer right shoulder & hip (side-lying Bow)
+        const kick = 0.05 * d;
+        const pelvis = new THREE.Vector3(0.02, 0.255, -0.06);
+        const ribcage = new THREE.Vector3(0.14 + kick, 0.275, 0.34);
+        const head = new THREE.Vector3(0.12 + kick * 0.6, 0.295, 0.52);
+        const { torsoForward, torsoRight } = buildOrthoTorsoFrame(
+          pelvis,
+          ribcage,
+          new THREE.Vector3(0, -1, 0),
+        );
+        const pose: RigPose = {
+          pelvis,
+          spineMid: computeCurvedSpineMid(pelvis, ribcage, torsoForward, 0.065),
+          ribcage,
+          head,
+          torsoForward,
+          torsoRight,
+          handL: new THREE.Vector3(-0.22 - kick, 0.405, -0.24),
+          handR: new THREE.Vector3(-0.22 - kick, 0.195, -0.24),
+          footL: new THREE.Vector3(-0.28 - kick, 0.415, -0.34),
+          footR: new THREE.Vector3(-0.28 - kick, 0.175, -0.34),
+          elbowPoleL: new THREE.Vector3(-0.48, 0.68, 0.55).normalize(),
+          elbowPoleR: new THREE.Vector3(-0.48, -0.68, 0.55).normalize(),
+          kneePoleL: new THREE.Vector3(0.55, 0.24, -0.8).normalize(),
+          kneePoleR: new THREE.Vector3(0.55, -0.14, -0.82).normalize(),
+          headForward: new THREE.Vector3(0.88, 0.1, 0.46).normalize(),
+        };
+        return done(pose, 0.8);
+      }
+
       const arch = 0.22 + 0.14 * d;
       const pelvis = new THREE.Vector3(0, 0.245, -0.06);
       const ribcage = new THREE.Vector3(0, 0.3 + arch, 0.34);
@@ -638,43 +802,80 @@ export function evaluateFloorYoga(
       (subStyle === 'default' && variant === 1);
     const isWide = subStyle === 'wide_plow' || subStyle === 'roll_over_straddle';
     const isEar = subStyle === 'ear_pressure';
+    const isInvertedLotus = subStyle === 'inverted_lotus';
+    const isPindasana = subStyle === 'pindasana_fold';
     const isRoll = subStyle === 'roll_over' || subStyle === 'roll_over_straddle';
     const isJack = subStyle === 'jackknife';
     const isControl = subStyle === 'control_balance';
 
-    const inv = isRoll || isJack || isControl ? d : 0.85 + 0.15 * d;
+    const inv = isRoll || isJack ? d : 0.92 + 0.08 * d;
     const pelvis = new THREE.Vector3(
       0,
-      THREE.MathUtils.lerp(0.18, isPlow ? 0.62 : 0.64, inv),
-      THREE.MathUtils.lerp(0.08, -0.2, inv),
+      THREE.MathUtils.lerp(0.18, isPlow || isPindasana ? 0.58 : 0.64, inv),
+      THREE.MathUtils.lerp(0.08, isPlow || isPindasana ? -0.31 : -0.22, inv),
     );
     const ribcage = new THREE.Vector3(0, 0.21, -0.36);
     const head = new THREE.Vector3(0, 0.19, -0.56);
     const { torsoForward, torsoRight } = buildOrthoTorsoFrame(pelvis, ribcage);
 
-    const spreadX = isWide ? 0.36 : 0.12;
+    const spreadX = isWide ? 0.44 : 0.12;
     let footL: THREE.Vector3;
     let footR: THREE.Vector3;
+    let kneePoleL = new THREE.Vector3(isWide || isEar ? 0.55 : 0.12, 0.3, 0.85).normalize();
+    let kneePoleR = new THREE.Vector3(isWide || isEar ? -0.55 : -0.12, 0.3, 0.85).normalize();
+
     if (isControl) {
-      // Control Balance: one leg overhead, opposite leg extended straight vertical skyward
+      // Control Balance: hips stay poised high while legs scissor cleanly overhead & skyward
       const sw = sin;
       footL = new THREE.Vector3(
-        0.12,
+        0.13,
         THREE.MathUtils.lerp(0.32, 1.38, 0.5 + 0.5 * sw),
-        THREE.MathUtils.lerp(-0.88, -0.18, 0.5 + 0.5 * sw),
+        THREE.MathUtils.lerp(-0.88, -0.2, 0.5 + 0.5 * sw),
       );
       footR = new THREE.Vector3(
-        -0.12,
+        -0.13,
         THREE.MathUtils.lerp(0.32, 1.38, 0.5 - 0.5 * sw),
-        THREE.MathUtils.lerp(-0.88, -0.18, 0.5 - 0.5 * sw),
+        THREE.MathUtils.lerp(-0.88, -0.2, 0.5 - 0.5 * sw),
       );
+      kneePoleL = new THREE.Vector3(0.14, 0.55, 0.82).normalize();
+      kneePoleR = new THREE.Vector3(-0.14, 0.55, 0.82).normalize();
+    } else if (isInvertedLotus) {
+      // Ashtanga Urdhva Padmasana: knees bent wide & ankles/shins crossed compactly overhead in shoulderstand
+      footL = new THREE.Vector3(-0.08, 0.92, -0.18);
+      footR = new THREE.Vector3(0.08, 0.9, -0.22);
+      kneePoleL = new THREE.Vector3(0.84, 0.44, 0.32).normalize();
+      kneePoleR = new THREE.Vector3(-0.84, 0.44, 0.32).normalize();
+    } else if (isPindasana) {
+      // Ashtanga Pindasana: crossed lotus knees folded compactly down toward forehead/brow
+      footL = new THREE.Vector3(-0.08, 0.59, -0.56);
+      footR = new THREE.Vector3(0.08, 0.51, -0.64);
+      kneePoleL = new THREE.Vector3(0.58, -0.32, -0.75).normalize();
+      kneePoleR = new THREE.Vector3(-0.58, -0.32, -0.75).normalize();
     } else if (isEar) {
       // Karnapidasana: knees folded softly framing temples
-      footL = new THREE.Vector3(0.22, 0.38, -0.84);
-      footR = new THREE.Vector3(-0.22, 0.38, -0.84);
-    } else if (isPlow || isRoll) {
-      // Halasana / Roll-Over: legs sweep smoothly overhead toward floor behind head
-      const ang = THREE.MathUtils.lerp(0.55, 2.38, inv);
+      footL = new THREE.Vector3(0.2, 0.14, -0.88);
+      footR = new THREE.Vector3(-0.2, 0.14, -0.88);
+      kneePoleL = new THREE.Vector3(0.55, -0.28, -0.78).normalize();
+      kneePoleR = new THREE.Vector3(-0.55, -0.28, -0.78).normalize();
+    } else if (isPlow) {
+      // Halasana & Supta Konasana: hinge hips further overhead so toes reach down to floor behind head
+      const ang = THREE.MathUtils.lerp(0.65, Math.PI + 0.72, inv);
+      const legR = isWide ? 0.68 : 0.76;
+      footL = new THREE.Vector3(
+        spreadX,
+        Math.max(0.085, pelvis.y + Math.sin(ang) * legR),
+        pelvis.z + Math.cos(ang) * legR,
+      );
+      footR = new THREE.Vector3(
+        -spreadX,
+        Math.max(0.085, pelvis.y + Math.sin(ang) * legR),
+        pelvis.z + Math.cos(ang) * legR,
+      );
+      kneePoleL = new THREE.Vector3(isWide ? 0.52 : 0.08, 0.72, 0.68).normalize();
+      kneePoleR = new THREE.Vector3(isWide ? -0.52 : -0.08, 0.72, 0.68).normalize();
+    } else if (isRoll) {
+      // Pilates Roll-Over: smooth sweep overhead past horizontal
+      const ang = THREE.MathUtils.lerp(0.55, Math.PI + 0.35, inv);
       footL = new THREE.Vector3(
         spreadX,
         Math.max(0.16, pelvis.y + Math.sin(ang) * 0.74),
@@ -688,12 +889,34 @@ export function evaluateFloorYoga(
     } else {
       // Salamba Sarvangasana / Jackknife: vertical legs stacked skyward above shoulders
       const legY = THREE.MathUtils.lerp(0.72, 1.4, inv);
-      const legZ = THREE.MathUtils.lerp(0.46, -0.2, inv);
+      const legZ = THREE.MathUtils.lerp(0.46, -0.22, inv);
       footL = new THREE.Vector3(0.12, legY, legZ);
       footR = new THREE.Vector3(-0.12, legY, legZ);
     }
 
-    const handsOnMat = isRoll || isJack || isEar;
+    const handsOnMat = isRoll || isJack || isEar || (isPlow && !isWide);
+    let handL: THREE.Vector3;
+    let handR: THREE.Vector3;
+    if (subStyle === 'wide_plow') {
+      // Supta Konasana: reach both hands back toward the wide feet overhead
+      handL = new THREE.Vector3(footL.x - 0.04, Math.max(0.1, footL.y + 0.02), footL.z + 0.04);
+      handR = new THREE.Vector3(footR.x + 0.04, Math.max(0.1, footR.y + 0.02), footR.z + 0.04);
+    } else if (isPindasana) {
+      // Arms wrap around folded legs/knees
+      handL = new THREE.Vector3(0.28, 0.44, -0.44);
+      handR = new THREE.Vector3(-0.28, 0.44, -0.44);
+    } else if (isControl) {
+      // Frame hips laterally with elbows angled outward/forward clear of scissoring legs
+      handL = new THREE.Vector3(0.28, Math.max(0.42, pelvis.y - 0.14), pelvis.z + 0.04);
+      handR = new THREE.Vector3(-0.28, Math.max(0.42, pelvis.y - 0.14), pelvis.z + 0.04);
+    } else if (handsOnMat) {
+      handL = new THREE.Vector3(0.22, 0.048, 0.14);
+      handR = new THREE.Vector3(-0.22, 0.048, 0.14);
+    } else {
+      handL = new THREE.Vector3(0.22, Math.max(0.34, pelvis.y - 0.1), pelvis.z - 0.04);
+      handR = new THREE.Vector3(-0.22, Math.max(0.34, pelvis.y - 0.1), pelvis.z - 0.04);
+    }
+
     const pose: RigPose = {
       pelvis,
       spineMid: computeCurvedSpineMid(pelvis, ribcage, torsoForward, -0.02),
@@ -701,18 +924,20 @@ export function evaluateFloorYoga(
       head,
       torsoForward,
       torsoRight,
-      handL: handsOnMat
-        ? new THREE.Vector3(0.26, 0.048, 0.14)
-        : new THREE.Vector3(0.22, Math.max(0.34, pelvis.y - 0.1), pelvis.z - 0.04),
-      handR: handsOnMat
-        ? new THREE.Vector3(-0.26, 0.048, 0.14)
-        : new THREE.Vector3(-0.22, Math.max(0.34, pelvis.y - 0.1), pelvis.z - 0.04),
+      handL,
+      handR,
       footL,
       footR,
-      elbowPoleL: new THREE.Vector3(0.68, 0.12, -0.72).normalize(),
-      elbowPoleR: new THREE.Vector3(-0.68, 0.12, -0.72).normalize(),
-      kneePoleL: new THREE.Vector3(isWide || isEar ? 0.55 : 0.12, 0.3, 0.85).normalize(),
-      kneePoleR: new THREE.Vector3(isWide || isEar ? -0.55 : -0.12, 0.3, 0.85).normalize(),
+      elbowPoleL: (isControl
+        ? new THREE.Vector3(0.86, -0.22, 0.46)
+        : new THREE.Vector3(0.68, 0.12, -0.72)
+      ).normalize(),
+      elbowPoleR: (isControl
+        ? new THREE.Vector3(-0.86, -0.22, 0.46)
+        : new THREE.Vector3(-0.68, 0.12, -0.72)
+      ).normalize(),
+      kneePoleL,
+      kneePoleR,
     };
     return done(pose, 0.78);
   }
@@ -795,7 +1020,45 @@ export function evaluateFloorYoga(
       return done(pose, 0.62, onBlock);
     }
 
-    // Seated Forward Fold (Paschimottanasana, Caterpillar, Janu Sirsasana, Revolved Head-to-Knee)
+    // Seated Forward Fold (Paschimottanasana, Caterpillar, Janu Sirsasana, Revolved Head-to-Knee, Chair Lumbar Unload)
+    if (subStyle === 'chair_supported_flexion') {
+      // Clinical Stenosis Seated Supported Lumbar Flexion Unload on chair with wide feet & forearms braced on thighs
+      eq.floorMat.visible = false;
+      showOddPart(eq, 'chair');
+      const flex = 0.56 + 0.12 * d;
+      const pelvis = new THREE.Vector3(0, 0.64, 0.06);
+      const ribcage = new THREE.Vector3(
+        0,
+        pelvis.y + 0.44 * Math.cos(flex),
+        pelvis.z + 0.44 * Math.sin(flex),
+      );
+      const head = new THREE.Vector3(
+        0,
+        pelvis.y + 0.64 * Math.cos(flex + 0.12),
+        pelvis.z + 0.64 * Math.sin(flex + 0.12),
+      );
+      const { torsoForward, torsoRight } = buildOrthoTorsoFrame(pelvis, ribcage);
+      const pose: RigPose = {
+        pelvis,
+        spineMid: computeCurvedSpineMid(pelvis, ribcage, torsoForward, -0.045),
+        ribcage,
+        head,
+        torsoForward,
+        torsoRight,
+        // Wide feet flat on floor; elbows braced squarely on thighs with forearms resting inward
+        footL: new THREE.Vector3(0.28, 0.004, 0.48),
+        footR: new THREE.Vector3(-0.28, 0.004, 0.48),
+        kneePoleL: new THREE.Vector3(0.42, 0.38, 0.82).normalize(),
+        kneePoleR: new THREE.Vector3(-0.42, 0.38, 0.82).normalize(),
+        handL: new THREE.Vector3(0.08, 0.64, 0.45),
+        handR: new THREE.Vector3(-0.08, 0.64, 0.45),
+        elbowPoleL: new THREE.Vector3(0.28, -0.92, -0.28).normalize(),
+        elbowPoleR: new THREE.Vector3(-0.28, -0.92, -0.28).normalize(),
+        headForward: new THREE.Vector3(0, -0.62, 0.78).normalize(),
+      };
+      return done(pose, 0.45);
+    }
+
     const isRevolved = subStyle === 'revolved' || (kind === 'yoga_janu_sirsasana' && variant === 1);
     const isHalfSaddle = subStyle === 'half_saddle';
     const isBound = subStyle === 'bound_fold';

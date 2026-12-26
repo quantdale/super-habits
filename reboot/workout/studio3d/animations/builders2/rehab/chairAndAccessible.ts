@@ -1,6 +1,7 @@
 import {
   computeCurvedSpineMid,
   keyframes,
+  makeSeatedBase,
   makeStandingBase,
   positionBandBetween,
   swingPhase,
@@ -24,6 +25,7 @@ import {
   placeBandAroundFeet,
   placeBandAroundKnees,
   placeFloorTowel,
+  placeRehabBandPost,
   placeYogaBlockAt,
   repWave,
   setMoveHold,
@@ -156,24 +158,33 @@ export function evalChairAccessible(
 
     if (style === 'patellar_glide') {
       eq.floorMat.visible = true;
-      const glide = sin * 0.015 * rom;
+      const glide = sin * 0.028 * rom;
       const pose: RigPose = {
-        pelvis: v(0, 0.16, -0.16),
-        ribcage: v(0, 0.55, -0.02),
-        head: v(0, 0.72, 0.06),
-        torsoForward: v(0, -0.3, 0.95).normalize(),
+        pelvis: v(0, 0.16, -0.18),
+        ribcage: v(0.05, 0.53, 0.02),
+        head: v(0.05, 0.69, 0.11),
+        torsoForward: v(0, -0.4, 0.92).normalize(),
         torsoRight: v(-1, 0, 0),
-        handL: v(0.16, 0.26, 0.26 + glide),
-        handR: v(0.08, 0.28, 0.28 + glide),
-        footL: v(0.14, 0.075, 0.66),
-        footR: v(-0.28, 0.036, 0.64),
-        elbowPoleL: v(0.62, -0.45, -0.64).normalize(),
-        elbowPoleR: v(-0.84, 0.22, 0.48).normalize(),
+        handL: v(0.16, 0.2, 0.26),
+        handR: v(0.08, 0.2, 0.26),
+        footL: v(0.14, 0.075, 0.68),
+        footR: v(-0.34, 0.068, 0.66),
+        elbowPoleL: v(0.68, 0.24, -0.68).normalize(),
+        elbowPoleR: v(-0.55, 0.74, -0.39).normalize(),
         kneePoleL: v(0.04, 0.95, 0.3).normalize(),
-        kneePoleR: v(-0.12, 0.92, 0.37).normalize(),
+        kneePoleR: v(-0.28, 0.88, 0.38).normalize(),
         footForwardL: v(0, 0.9, 0.44).normalize(),
-        headForward: v(0, -0.55, 0.83).normalize(),
+        headForward: v(0.1, -0.58, 0.81).normalize(),
+        handPostureL: 'flat',
+        handPostureR: 'flat',
+        handPalmNormalL: v(0, -1, 0),
+        handPalmNormalR: v(0, -1, 0),
       };
+      // Place both hands directly contacting the solved superior/inferior patellar borders
+      const rig = solveRig(pose);
+      const patella = rig.L.knee;
+      pose.handL.copy(patella).add(v(0.042, 0.06, 0.022 + glide));
+      pose.handR.copy(patella).add(v(-0.042, 0.065, -0.022 + glide));
       return outFrame(ctx, pose, swingPhase(t), 0.35);
     }
 
@@ -266,21 +277,30 @@ export function evalChairAccessible(
             return { l: r2.amt, r: 0, phase: r2.phase };
           })();
       const extraLift = style === 'seated_slr' ? 0.18 : 0;
-      pose.footL.set(0.17, lerp(0.01, 0.46 + extraLift, l), lerp(0.46, 0.84, l));
       if (style === 'seated_knee_ext_assisted') {
-        // Sound right foot cradles underneath left ankle lifting it smoothly!
-        pose.footR.set(lerp(-0.14, 0.14, l), lerp(0.01, 0.39, l), lerp(0.46, 0.81, l));
-        pose.kneePoleR.set(-0.08, 0.62, 0.78).normalize();
+        // Sound right foot hooks & cradles directly underneath working left ankle throughout full lift
+        pose.footL.set(0.12, lerp(0.085, 0.48, l), lerp(0.47, 0.84, l));
+        pose.footR.set(0.11, lerp(0.01, 0.4, l), lerp(0.45, 0.82, l));
+        pose.kneePoleL.set(0.04, 0.55, 0.83).normalize();
+        pose.kneePoleR.set(-0.04, 0.58, 0.81).normalize();
+        pose.footForwardL = v(0, lerp(0.1, 0.86, l), lerp(0.99, 0.51, l)).normalize();
+        pose.footForwardR = v(0.06, lerp(0.28, 0.88, l), lerp(0.96, 0.47, l)).normalize();
       } else {
+        pose.footL.set(0.17, lerp(0.01, 0.46 + extraLift, l), lerp(0.46, 0.84, l));
         pose.footR.set(-0.17, lerp(0.01, 0.46 + extraLift, r), lerp(0.46, 0.84, r));
+        pose.footForwardL = v(0, lerp(0.02, 0.86, l), lerp(0.99, 0.51, l)).normalize();
+        pose.footForwardR = v(0, lerp(0.02, 0.86, r), lerp(0.99, 0.51, r)).normalize();
       }
-      pose.footForwardL = v(0, lerp(0.02, 0.86, l), lerp(0.99, 0.51, l)).normalize();
-      pose.footForwardR = v(0, lerp(0.02, 0.86, r), lerp(0.99, 0.51, r)).normalize();
       if (equip === 'band_ankle' || equip === 'band_floor') {
         const band = eq.use('resistanceBand');
         const rig = solveRig(pose);
-        const ankleBack = rig.L.ankle.clone().add(v(0.04, 0.02, -0.08));
-        positionBandBetween(band, [v(0.18, 0.14, -0.16), ankleBack]);
+        const legAnchor = v(0.2, 0.14, -0.2);
+        positionBandBetween(band, [
+          legAnchor,
+          rig.L.ankle.clone().add(v(0.05, 0.03, 0.02)),
+          rig.L.ankle.clone().add(v(-0.05, 0.03, 0.02)),
+          legAnchor,
+        ]);
       }
       return outFrame(ctx, pose, phase, 0.45 + 0.5 * Math.max(l, r));
     }
@@ -316,13 +336,14 @@ export function evalChairAccessible(
 
     if (style === 'seated_block_adduction') {
       const squeeze = repWave(t, isHold, rom);
-      pose.footL.set(0.15, 0.004, 0.46);
-      pose.footR.set(-0.15, 0.004, 0.46);
+      const kneeSep = lerp(0.155, 0.125, squeeze);
+      pose.footL.set(kneeSep, 0.004, 0.46);
+      pose.footR.set(-kneeSep, 0.004, 0.46);
       pose.kneePoleL.set(0.02, 0.36, 0.93).normalize();
       pose.kneePoleR.set(-0.02, 0.36, 0.93).normalize();
       const rig = solveRig(pose);
       const midKnee = rig.L.knee.clone().lerp(rig.R.knee, 0.5);
-      placeYogaBlockAt(eq, midKnee, 0, Math.PI / 2, 0, [0.95, 0.95, 0.95]);
+      placeYogaBlockAt(eq, midKnee, 0, Math.PI / 2, 0, [0.95, 0.95, lerp(1.0, 0.84, squeeze)]);
       return outFrame(
         ctx,
         pose,
@@ -444,6 +465,26 @@ export function evalChairAccessible(
       return outFrame(ctx, pose, phase, 0.48 + 0.42 * amt);
     }
 
+    if (style === 'knee_propped_er') {
+      // Poliquin seated knee-propped DB external rotation: seated on flatBench, right foot perched on bench, right elbow propped on inner right knee, 1 DB!
+      eq.flatBench.visible = true;
+      eq.flatBench.position.set(0, 0, 0);
+      const { amt, phase } = setMoveHold(t, isHold, rom);
+      const bPose = makeSeatedBase(0.56, 0.02, 0.08, 0.54, 0.18);
+      bPose.footL.set(0.24, 0.004, 0.52);
+      // Right foot perched cleanly on front edge of flatBench pad (pad top y = 0.44)
+      bPose.footR.set(-0.02, 0.445, 0.47);
+      bPose.kneePoleR.set(-0.04, 0.88, 0.47).normalize();
+      bPose.handL.set(0.24, 0.62, 0.3);
+      bPose.elbowPoleL.set(0.45, -0.75, -0.48).normalize();
+      // Right elbow propped cleanly atop outer/inner right knee, forearm rotating 1 DB through ER
+      const erAng = lerp(0.08, 1.48, amt);
+      bPose.handR.set(-0.22, 0.875 + Math.sin(erAng) * 0.3, 0.44 + Math.cos(erAng) * 0.3);
+      bPose.elbowPoleR.set(-0.36, -0.87, 0.33).normalize();
+      mountStandardEquip(eq, bPose, 'dumbbell_single', { activeSide: 'R', grip: 'neutral' });
+      return outFrame(ctx, bPose, phase, 0.45 + 0.48 * amt);
+    }
+
     const pose = makeChairSeated(eq, { lean: 0.03, pelvisZ: 0.05, footZ: 0.46, stanceHalf: 0.17 });
 
     if (style === 'chest_press') {
@@ -454,14 +495,13 @@ export function evalChairAccessible(
       pose.handR.set(-w, 1.08, z);
       pose.elbowPoleL.set(0.76, -0.15, -0.63).normalize();
       pose.elbowPoleR.set(-0.76, -0.15, -0.63).normalize();
-      if (equip === 'band_mid') {
+      if (equip === 'band_mid' || equip === 'band_high' || equip === 'band_floor') {
+        // 4 points = 3 segments (within ResistanceBand 4-segment limit) wrapped cleanly around chair backrest
         const band = eq.use('resistanceBand');
         positionBandBetween(band, [
           pose.handL.clone(),
-          v(0.42, 0.76, 0.16),
-          v(0.28, 0.76, -0.24),
-          v(-0.28, 0.76, -0.24),
-          v(-0.42, 0.76, 0.16),
+          v(0.32, 0.92, -0.22),
+          v(-0.32, 0.92, -0.22),
           pose.handR.clone(),
         ]);
       } else {
@@ -481,10 +521,8 @@ export function evalChairAccessible(
       const band = eq.use('resistanceBand');
       positionBandBetween(band, [
         pose.handL.clone(),
-        v(0.46, 0.76, 0.08),
-        v(0.28, 0.76, -0.24),
-        v(-0.28, 0.76, -0.24),
-        v(-0.46, 0.76, 0.08),
+        v(0.32, 0.92, -0.22),
+        v(-0.32, 0.92, -0.22),
         pose.handR.clone(),
       ]);
       return outFrame(ctx, pose, phase, 0.45 + 0.5 * amt);
@@ -493,10 +531,10 @@ export function evalChairAccessible(
     if (style === 'svend_press' || style === 'block_crush') {
       const { amt, phase } = setMoveHold(t, isHold, rom);
       const isCrush = style === 'block_crush';
-      const sep = isCrush ? 0.115 : 0.04;
-      const z = isCrush ? 0.38 : lerp(0.32, 0.58, amt);
-      pose.handL.set(sep, 0.96, z);
-      pose.handR.set(-sep, 0.96, z);
+      const sep = isCrush ? 0.115 : 0.045;
+      const z = isCrush ? 0.38 : lerp(0.32, 0.6, amt);
+      pose.handL.set(sep, 0.98, z);
+      pose.handR.set(-sep, 0.98, z);
       pose.elbowPoleL.set(0.84, -0.36, -0.4).normalize();
       pose.elbowPoleR.set(-0.84, -0.36, -0.4).normalize();
       pose.handPostureL = 'flat';
@@ -504,9 +542,15 @@ export function evalChairAccessible(
       pose.handPalmNormalL = v(-1, 0, 0);
       pose.handPalmNormalR = v(1, 0, 0);
       if (isCrush) {
-        placeYogaBlockAt(eq, v(0, 0.96, z), 0, 0, 0, [0.95, 0.95, 0.95]);
-      } else if (equip === 'band_hands') {
-        mountStandardEquip(eq, pose, 'band_hands', { grip: 'neutral' });
+        placeYogaBlockAt(eq, v(0, 0.98, z), 0, 0, 0, [0.95, 0.95, 0.95]);
+      } else if (equip === 'band_hands' || equip === 'band_mid') {
+        const band = eq.use('resistanceBand');
+        positionBandBetween(band, [
+          pose.handL.clone(),
+          v(0.32, 0.9, -0.22),
+          v(-0.32, 0.9, -0.22),
+          pose.handR.clone(),
+        ]);
       }
       return outFrame(ctx, pose, phase, 0.62 + 0.3 * amt);
     }
@@ -520,10 +564,10 @@ export function evalChairAccessible(
       pose.handR.set(-0.24, handY, handZ);
       pose.elbowPoleL.set(0.45, -0.42, -0.78).normalize();
       pose.elbowPoleR.set(-0.45, -0.42, -0.78).normalize();
+      const anchorY = isHigh ? 1.66 : equip === 'band_floor' ? 0.2 : 0.92;
+      const ring = placeRehabBandPost(eq, v(0, 0, 1.14), anchorY, pose.ribcage);
       const band = eq.use('resistanceBand');
-      const anchorY = isHigh ? 1.66 : equip === 'band_floor' ? 0.14 : 0.92;
-      const anchor = v(0, anchorY, 1.24);
-      positionBandBetween(band, [pose.handL.clone(), anchor, pose.handR.clone()]);
+      positionBandBetween(band, [pose.handL.clone(), ring, pose.handR.clone()]);
       return outFrame(ctx, pose, phase, 0.45 + 0.5 * amt);
     }
 
@@ -536,8 +580,9 @@ export function evalChairAccessible(
       pose.handR.set(-0.24 - r * 0.08, 0.92, lerp(0.56, 0.18, r));
       pose.elbowPoleL.set(0.55, -0.35, -0.75).normalize();
       pose.elbowPoleR.set(-0.55, -0.35, -0.75).normalize();
+      const ring = placeRehabBandPost(eq, v(0, 0, 1.14), 0.92, pose.ribcage);
       const band = eq.use('resistanceBand');
-      positionBandBetween(band, [pose.handL.clone(), v(0, 0.92, 1.24), pose.handR.clone()]);
+      positionBandBetween(band, [pose.handL.clone(), ring, pose.handR.clone()]);
       return outFrame(ctx, pose, phase, 0.5 + 0.45 * Math.max(l, r));
     }
 
@@ -610,8 +655,8 @@ export function evalChairAccessible(
     if (style === 'scaption_y_raise' || style === 'diagonal_reach') {
       const { amt, phase } = setMoveHold(t, isHold, rom);
       const isDiag = style === 'diagonal_reach';
-      const x = isDiag ? lerp(0.12, 0.48, amt) : lerp(0.28, 0.52, amt);
-      const y = isDiag ? lerp(0.84, 1.54, amt) : lerp(0.76, 1.18, amt);
+      const x = isDiag ? lerp(0.12, 0.48, amt) : lerp(0.28, 0.54, amt);
+      const y = isDiag ? lerp(0.84, 1.54, amt) : lerp(0.74, 1.38, amt);
       const z = isDiag ? lerp(0.46, 0.34, amt) : lerp(0.22, 0.44, amt);
       pose.handL.set(x, y, z);
       pose.handR.set(-x, y, z);
@@ -665,11 +710,21 @@ export function evalChairAccessible(
     if (style === 'triceps_kickback') {
       const p2 = makeChairSeated(eq, { lean: 0.36, pelvisZ: 0.06, footZ: 0.46 });
       const { amt, phase } = setMoveHold(t, isHold, rom);
-      p2.handL.set(0.26, lerp(0.74, 0.82, amt), lerp(0.36, -0.06, amt));
-      p2.handR.set(-0.26, lerp(0.74, 0.82, amt), lerp(0.36, -0.06, amt));
+      p2.handL.set(0.26, lerp(0.74, 0.84, amt), lerp(0.36, -0.08, amt));
+      p2.handR.set(-0.26, lerp(0.74, 0.84, amt), lerp(0.36, -0.08, amt));
       p2.elbowPoleL.set(0.35, 0.32, -0.88).normalize();
       p2.elbowPoleR.set(-0.35, 0.32, -0.88).normalize();
-      mountStandardEquip(eq, p2, equip, { grip: 'neutral' });
+      if (equip === 'band_floor' || equip === 'band_mid') {
+        const band = eq.use('resistanceBand');
+        positionBandBetween(band, [
+          p2.handL.clone(),
+          v(0.2, 0.03, 0.48),
+          v(-0.2, 0.03, 0.48),
+          p2.handR.clone(),
+        ]);
+      } else {
+        mountStandardEquip(eq, p2, equip, { grip: 'neutral' });
+      }
       return outFrame(ctx, p2, phase, 0.45 + 0.5 * amt);
     }
 
@@ -685,11 +740,18 @@ export function evalChairAccessible(
         return outFrame(ctx, pose, phase, 0.74);
       }
       // Left hand anchors band at sternum while right arm presses smoothly downward!
-      pose.handL.set(0.06, 1.04, 0.28);
-      pose.handR.set(-0.22, lerp(0.98, 0.64, amt), lerp(0.34, 0.3, amt));
+      pose.handL.set(0.06, 1.06, 0.28);
+      pose.handR.set(-0.24, lerp(0.98, 0.6, amt), lerp(0.34, 0.3, amt));
       pose.elbowPoleL.set(0.55, -0.65, -0.52).normalize();
       pose.elbowPoleR.set(-0.35, -0.78, -0.52).normalize();
-      mountStandardEquip(eq, pose, 'band_hands', { grip: 'neutral' });
+      const band = eq.use('resistanceBand');
+      positionBandBetween(band, [
+        pose.handL.clone().add(v(0, 0.015, 0.02)),
+        pose.handR.clone().add(v(0, 0.015, 0.02)),
+        pose.handR.clone().add(v(0, -0.015, 0.02)),
+        pose.handL.clone().add(v(0, -0.015, 0.02)),
+        pose.handL.clone().add(v(0, 0.015, 0.02)),
+      ]);
       return outFrame(ctx, pose, phase, 0.48 + 0.48 * amt);
     }
 
@@ -723,8 +785,10 @@ export function evalChairAccessible(
       pose.handR.set(-0.05, 0.98, z);
       pose.elbowPoleL.set(0.7, -0.45, -0.55).normalize();
       pose.elbowPoleR.set(-0.7, -0.45, -0.55).normalize();
+      const midHands = v(0, 0.98, z);
+      const ring = placeRehabBandPost(eq, v(-0.84, 0, 0.46), 0.98, midHands);
       const band = eq.use('resistanceBand');
-      positionBandBetween(band, [v(0.88, 0.98, z), v(0, 0.98, z)]);
+      positionBandBetween(band, [ring, midHands]);
       return outFrame(ctx, pose, phase, 0.55 + 0.4 * amt);
     }
 
@@ -766,22 +830,11 @@ export function evalChairAccessible(
       return outFrame(ctx, pose, swingPhase(t), 0.55 + 0.4 * Math.abs(sin));
     }
 
-    if (style === 'knee_propped_er') {
-      // Unilateral: right foot perched slightly forward, right elbow propped near right knee rotating DB!
-      const { amt, phase } = setMoveHold(t, isHold, rom);
-      pose.footR.set(-0.2, 0.08, 0.48);
-      pose.handL.set(0.22, 0.68, 0.34);
-      pose.handR.set(-0.22 - amt * 0.06, lerp(1.06, 0.78, amt), lerp(0.4, 0.6, amt));
-      pose.elbowPoleR.set(-0.28, -0.82, 0.5).normalize();
-      mountStandardEquip(eq, pose, 'dumbbell_single', { activeSide: 'R', grip: 'neutral' });
-      return outFrame(ctx, pose, phase, 0.45 + 0.48 * amt);
-    }
-
     if (style === 'cable_lateral' || style === 'rear_delt_x_pull') {
       const { amt, phase } = setMoveHold(t, isHold, rom);
       const isRear = style === 'rear_delt_x_pull';
-      const x = isRear ? lerp(0.08, 0.56, amt) : lerp(0.08, 0.58, amt);
-      const y = isRear ? lerp(1.26, 0.96, amt) : lerp(0.74, 1.12, amt);
+      const x = isRear ? lerp(0.08, 0.56, amt) : lerp(0.1, 0.64, amt);
+      const y = isRear ? lerp(1.26, 0.96, amt) : lerp(0.74, 1.24, amt);
       const z = isRear ? lerp(0.52, 0.24, amt) : lerp(0.42, 0.26, amt);
       pose.handL.set(x, y, z);
       pose.handR.set(-x, y, z);
@@ -794,26 +847,38 @@ export function evalChairAccessible(
       return outFrame(ctx, pose, phase, 0.48 + 0.48 * amt);
     }
 
-    // Seated torso twist / backrest spinal twist / med-ball twist
-    const tw = isHold ? 0.52 * rom : sin * 0.54 * rom;
+    // Seated torso twist / T-spine open-book shoulder opener / med-ball twist
+    const isOpenBook = equip === 'none' && !isHold;
+    const tw = isHold ? 0.52 * rom : sin * (isOpenBook ? 0.78 : 0.54) * rom;
     pose.torsoForward.set(Math.sin(tw), 0, Math.cos(tw)).normalize();
     pose.torsoRight.set(-Math.cos(tw), 0, Math.sin(tw)).normalize();
-    pose.headForward = v(Math.sin(tw * 1.1), 0, Math.cos(tw * 1.1)).normalize();
-    const reach = equip === 'medicine_ball' ? 0.46 : 0.38;
-    const sep = equip === 'medicine_ball' ? 0.13 : 0.16;
-    pose.handL.set(
-      Math.sin(tw) * reach + Math.cos(tw) * sep,
-      0.96,
-      0.05 + Math.cos(tw) * reach - Math.sin(tw) * sep,
-    );
-    pose.handR.set(
-      Math.sin(tw) * reach - Math.cos(tw) * sep,
-      0.96,
-      0.05 + Math.cos(tw) * reach + Math.sin(tw) * sep,
-    );
-    pose.elbowPoleL.set(0.55, -0.6, -0.58).normalize();
-    pose.elbowPoleR.set(-0.55, -0.6, -0.58).normalize();
-    mountStandardEquip(eq, pose, equip, { grip: 'neutral' });
+    pose.headForward = v(Math.sin(tw * 1.15), 0.04, Math.cos(tw * 1.15)).normalize();
+    if (isOpenBook) {
+      const openL = Math.max(0, sin) * rom;
+      const openR = Math.max(0, -sin) * rom;
+      pose.handL.set(lerp(0.16, 0.64, openL), lerp(0.96, 1.16, openL), lerp(0.42, -0.18, openL));
+      pose.handR.set(lerp(-0.16, -0.64, openR), lerp(0.96, 1.16, openR), lerp(0.42, -0.18, openR));
+      pose.elbowPoleL.set(0.78, -0.25, -0.58).normalize();
+      pose.elbowPoleR.set(-0.78, -0.25, -0.58).normalize();
+      pose.handPostureL = 'flat';
+      pose.handPostureR = 'flat';
+    } else {
+      const reach = equip === 'medicine_ball' ? 0.46 : 0.38;
+      const sep = equip === 'medicine_ball' ? 0.13 : 0.16;
+      pose.handL.set(
+        Math.sin(tw) * reach + Math.cos(tw) * sep,
+        0.96,
+        0.05 + Math.cos(tw) * reach - Math.sin(tw) * sep,
+      );
+      pose.handR.set(
+        Math.sin(tw) * reach - Math.cos(tw) * sep,
+        0.96,
+        0.05 + Math.cos(tw) * reach + Math.sin(tw) * sep,
+      );
+      pose.elbowPoleL.set(0.55, -0.6, -0.58).normalize();
+      pose.elbowPoleR.set(-0.55, -0.6, -0.58).normalize();
+      mountStandardEquip(eq, pose, equip, { grip: 'neutral' });
+    }
     return outFrame(ctx, pose, isHold ? 2 : swingPhase(t), 0.5 + 0.4 * Math.abs(tw));
   }
 

@@ -72,30 +72,30 @@ const handWalk: Motion = (ctx, o) => {
   const keys = (rows: Rows) => keyframes(c, rows);
   const lean = keys([
     [0, 0],
-    [0.1, 2.6 - 2.5 * round],
-    [0.17, 2.58 - 2.5 * round],
+    [0.1, 2.66 - 1.5 * round],
+    [0.17, 2.64 - 1.5 * round],
     [0.31, 1.36],
     [0.34, 1.34],
     [0.45, 0.62],
     [0.55, 0.62],
     [0.69, 2.5],
     [0.74, 2.5],
-    [0.88, 2.55 - 2 * round],
-    [0.9, 2.55 - 2 * round],
+    [0.88, 2.62 - 1.5 * round],
+    [0.9, 2.62 - 1.5 * round],
   ]);
   const p = hipsOnArc(
     keys([
       [0, 1.6],
-      [0.1, 1.68],
-      [0.15, 1.68],
+      [0.1, 1.56],
+      [0.13, 1.54],
       [0.31, 0.45],
       [0.34, 0.42],
       [0.45, low],
       [0.55, low],
       [0.69, 1.13],
       [0.74, 1.13],
-      [0.88, 1.68],
-      [0.9, 1.68],
+      [0.88, 1.56],
+      [0.9, 1.56],
     ]),
     {
       lean,
@@ -134,7 +134,7 @@ const handWalk: Motion = (ctx, o) => {
     const go = (a: number) => ramp(c, a + lag, a + lag + 0.05);
     const walked = 0.5 * (go(0.115) + go(0.21)) - 0.5 * (go(0.69) + go(0.785));
     const lift = Math.sin(Math.PI * ((walked * 2) % 1));
-    const at = v(m * half, 0.034 + 0.018 * lift, lerp(z + 0.32 + round, z + 0.96, walked));
+    const at = v(m * half, 0.026 + 0.014 * lift, lerp(z + 0.25 + round * 0.5, z + 0.96, walked));
     p[`hand${s}`].lerp(at, down);
     p[`elbowPole${s}`].lerp(v(m * 0.4, 0.3, -0.5), down);
     if (down > 0.98) aimHand(p, s, [m * (half - 0.18), 0, 1], [0, 1, 0]);

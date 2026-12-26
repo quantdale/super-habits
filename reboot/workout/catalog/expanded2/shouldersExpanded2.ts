@@ -649,7 +649,7 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     isHold: true,
     tags: ['rings', 'rto', 'straight-arm', 'gymnastics', 'shoulder-stability'],
     description:
-      'Classic gymnastics rings-turned-out support hold rotating palms forward with locked elbows to bulletproof shoulder depression and straight-arm strength.',
+      'Classic gymnastics rings-turned-out support hold rotating palms forward with locked elbows to fortify shoulder depression and straight-arm strength.',
     formCues: [
       'Press to straight-arm support on the rings and depress shoulders firmly away from the ears.',
       'Rotate both rings outward forty-five to ninety degrees so palms face forward and biceps turn out.',
@@ -1111,6 +1111,7 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     secondaryMuscles: ['forearms', 'triceps', 'core', 'back'],
     difficulty: 'Intermediate',
     tempo: '2-0-2-0',
+    unilateral: true,
     tags: ['indian-clubs', 'clubbell', 'inside-mill', 'rotator-cuff', 'mobility'],
     description:
       'Classic Indian club inward mill pairing a front inward circle with a behind-the-shoulder wrist cast for seamless 360-degree cuff mobility.',
@@ -1144,6 +1145,7 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     secondaryMuscles: ['forearms', 'back', 'triceps', 'core'],
     difficulty: 'Intermediate',
     tempo: '2-0-2-0',
+    unilateral: true,
     tags: ['indian-clubs', 'clubbell', 'outside-mill', 'external-rotation'],
     description:
       'Outward Indian club mill emphasizing open-chest external rotation by casting behind the ear first and sweeping outward across the front.',
@@ -3875,7 +3877,7 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     ],
     breathingCue: 'Exhale lifting smoothly into the T; inhale controlling the slow descent.',
     commonMistake: 'Using momentum or allowing thumbs to rotate downward into internal rotation.',
-    phaseLabels: ['PRONE T-START', 'THUMB-UP LIFT', '2-SEC SCAP SQUEEZE', '3-SEC LOWER'],
+    phaseLabels: ['3-SEC LOWER', 'PRONE T-START', 'THUMB-UP LIFT', '2-SEC SCAP SQUEEZE'],
     focusY: 0.34,
     cameraRadius: 3.25,
     motion: {
@@ -5213,7 +5215,7 @@ export const SHOULDERS_EXPANDED2_SPECS = [
     ],
     breathingCue: 'Exhale pulling and rotating into the W; inhale controlling the lowering.',
     commonMistake: 'Using heavy weights that force you to lift your chest off the bench pad.',
-    phaseLabels: ['CHEST-DOWN HANG', 'PULL & ROTATE W', '2-SEC TOP SQUEEZE', 'CONTROLLED LOWER'],
+    phaseLabels: ['CONTROLLED LOWER', 'CHEST-DOWN HANG', 'PULL & ROTATE W', '2-SEC TOP SQUEEZE'],
     focusY: 1.02,
     cameraRadius: 3.45,
     motion: {
@@ -5252,7 +5254,7 @@ export const SHOULDERS_EXPANDED2_SPECS = [
       'Exhale sweeping out into the T; inhale controlling the slow three-second descent.',
     commonMistake:
       'Swinging the dumbbells backward toward the hips instead of moving cleanly straight out to the sides.',
-    phaseLabels: ['SUPPORTED HANG', 'WIDE T-SWEEP', 'TORSO-LINE PAUSE', '3-SEC LOWER'],
+    phaseLabels: ['3-SEC LOWER', 'SUPPORTED HANG', 'WIDE T-SWEEP', 'TORSO-LINE PAUSE'],
     focusY: 1.02,
     cameraRadius: 3.45,
     motion: {

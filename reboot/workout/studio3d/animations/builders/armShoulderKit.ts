@@ -541,14 +541,21 @@ function standTower(eq: EquipmentSet, pull: PullFrom, x: number, z: number): THR
   const tower = eq.cableTower;
   tower.visible = true;
   if (from === 'front') {
-    tower.position.set(x, 0, gap);
+    // Pull far-forward towers in closer so the pulley column stays inside the 3/4 camera frame.
+    // High pulleys (height > 1.9) sit 0.22 m further back on the tower (local z=0.76 vs 0.98),
+    // so keep them slightly further forward so cable D-handles clear the forearm cleanly.
+    const frontZ =
+      gap > 0 ? (height > 1.9 ? Math.min(gap, 0.24) : Math.min(gap - 0.38, -0.04)) : gap;
+    tower.position.set(x, 0, frontZ);
   } else if (from === 'behind') {
     tower.rotation.y = Math.PI;
     tower.position.set(x, 0, -gap);
   } else {
     const s = from === 'left' ? 1 : -1;
     tower.rotation.y = (s * Math.PI) / 2;
-    tower.position.set(s * gap, 0, z);
+    const sideGap = z > 0.6 ? gap - 0.3 : gap;
+    const sideZ = z > 0.6 ? Math.min(z, 0.78) : z;
+    tower.position.set(s * sideGap, 0, sideZ);
   }
   tower.updateMatrixWorld(true);
   return vec(0, height, height > 1.9 ? 0.76 : 0.98);

@@ -406,7 +406,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
       'Lateral band-loaded wide Cossack dink lunge overloading single-leg outer-quad eccentric braking at the kitchen sideline and high-force adductor-glute recovery back toward center court.',
     formCues: [
       'Brace the obliques against lateral band pull so the ribcage stays stacked squarely over the lunging hip.',
-      'Control the final 10 centimeters of Cossack depth smoothly without bouncing off passive hip capsule limits.',
+      'Control the bottom of the Cossack descent smoothly without bouncing off passive hip capsule limits.',
       'Snap hips and shoulders back to center as one unit against elastic resistance.',
     ],
     breathingCue:
@@ -593,7 +593,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     tags: ['pickleball', 'pro-tour', 'left-handed', 'two-hand-backhand', 'topspin-roll'],
     spatialMotion: 'rotational',
     description:
-      'Mirrored southpaw two-hand backhand NVZ topspin roll training right-top-hand brush leadership, disciplined low pelvic height, and acute deuce-to-deuce cross-court angle control.',
+      'Mirrored southpaw two-hand backhand NVZ topspin roll training right-top-hand brush leadership, a disciplined low athletic crouch, and acute deuce-to-deuce cross-court angle control.',
     formCues: [
       'Anchor the rear right foot while stepping the left foot subtly across-forward toward the kitchen corner.',
       'Let the top right hand drive the clean windshield-wiper brush up the back of the ball.',
@@ -632,7 +632,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     tags: ['pickleball', 'pro-tour', 'two-hand-backhand', 'rotational-power', 'bands'],
     spatialMotion: 'rotational',
     description:
-      'Floor-anchored band-resisted two-hand backhand roll overloading leg-to-oblique vertical brush acceleration so disguised off-the-bounce NVZ speed-ups jump violently off the paddle face.',
+      'Floor-anchored band-resisted two-hand backhand roll overloading leg-to-oblique vertical brush acceleration so disguised off-the-bounce NVZ speed-ups accelerate cleanly off the band handles (simulating paddle face).',
     formCues: [
       'Keep both elbows clear of the torso as you coil against the low band into the pocket position.',
       'Initiate the upward-diagonal roll from ground-reaction leg push and oblique rotation rather than forearm curl.',
@@ -714,10 +714,10 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     tags: ['pickleball', 'pro-tour', 'firefight', 'hands-battle', 'nvz', 'isometric'],
     spatialMotion: 'stationary',
     description:
-      'Ultra-low 0.63-meter firefight defensive crouch hold framing the forearm-and-chest defensive triangle out in front of the sternum so body speed-ups arrive inside eye-level strike zone rather than jamming the neck.',
+      'Deep, low firefight defensive crouch hold framing the forearm-and-chest defensive triangle out in front of the sternum so body speed-ups arrive inside eye-level strike zone rather than jamming the neck.',
     formCues: [
       'Widen the feet slightly outside shoulder width and drop hips lower than standard dinking height.',
-      'Frame hands 35 centimeters ahead of the sternum so peripheral vision sees hands and incoming ball together.',
+      'Frame hands well in front of the sternum so peripheral vision tracks both hands and the incoming ball together.',
       'Stay light on active forefeet with knees tracking firmly over mid-feet.',
     ],
     breathingCue:
@@ -756,7 +756,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     description:
       'High-frequency NVZ hands-battle drill chaining a compact backhand chest punch directly into an instant sternum reload and forehand high-shoulder counter-punch without ever drawing the elbow behind the torso.',
     formCues: [
-      'Keep every punch strictly in front of the chest plane with less than 15 centimeters of forward travel.',
+      'Keep every punch compact and strictly in front of the chest plane with a short, crisp forward stroke.',
       'Snap the paddle back to center sternum immediately after each punch—reload speed wins hands battles.',
       'Stay locked in a low wide forefoot crouch so upper-body punches recoil off a rock-solid lower base.',
     ],
@@ -791,7 +791,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     description:
       'Pro-tour 3-ball firefight defense drill pairing rapid backhand chest and forehand shoulder counters with a reactive micro-hip shift that clears the dominant hip to turn a chicken-wing body jam into a clean backhand belly block.',
     formCues: [
-      'Slide the pelvis 5 to 8 centimeters laterally away from the dominant-hip jam rather than contorting the chicken-wing elbow.',
+      'Slide the hips slightly laterally away from the dominant-hip jam rather than contorting the chicken-wing elbow.',
       'Keep the paddle face quiet and slightly angled downward so opponent pace rebounds directly at their feet.',
       'Maintain continuous micro-bounces on the balls of both feet throughout the 3-volley exchange.',
     ],
@@ -861,7 +861,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     description:
       'Post-activation hand-speed overload using a light 1-to-2 kg dumbbell in the NVZ firefight crouch to potentiate anterior deltoid, forearm-stiffness, and rapid eccentric braking before stepping on court.',
     formCues: [
-      'Use strictly a very light dumbbell and arrest forward momentum crisply within 15 centimeters of punch travel.',
+      'Use strictly a very light dumbbell and arrest forward momentum crisply within a short, compact punch stroke.',
       'Brace the ribcage rigidly so the rapid punch-and-retract impulse never rocks the torso backward.',
       'Keep the wrist locked neutral to fortify impact stability against heavy tour drives.',
     ],
@@ -894,11 +894,11 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     tags: ['pickleball', 'pro-tour', 'firefight', 'hands-battle', 'bands'],
     spatialMotion: 'stationary',
     description:
-      'Elastic band-resisted NVZ firefight drill training crisp compact punch acceleration and disciplined anti-recoil control so heavy incoming speed-ups never knock the paddle face backward at impact.',
+      'Elastic band-resisted NVZ firefight drill training crisp compact punch acceleration and disciplined anti-recoil control so heavy incoming speed-ups never knock the band handles (simulating paddle face) backward at impact.',
     formCues: [
-      'Punch decisively through the final 8 centimeters of band tension with a rock-solid forearm and core.',
+      'Punch decisively through the peak of band tension with a rock-solid forearm and core.',
       'Control the elastic pullback back to sternum height rather than letting the band yank the hand behind the chest.',
-      'Hold steady 0.63-meter pelvic height from first punch to final reload.',
+      'Hold a steady, low athletic crouch from first punch to final reload.',
     ],
     breathingCue:
       'Pulse short rhythmic exhales with each forward counter while anchoring the feet into the court.',
@@ -938,7 +938,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     description:
       'Isometric mid-court braking stance training the absolute body stillness required at opponent contact in the pickleball transition zone so hard-hit 4th shots are absorbed softly into the kitchen.',
     formCues: [
-      'Set feet wider than shoulder width in a low 0.61-meter athletic squat with zero forward torso drift.',
+      'Set feet wider than shoulder width in a deep, low athletic squat with zero forward torso drift.',
       'Project the hands softly ahead of the knees with open, quiet shoulders ready to absorb shoelace drives.',
       'Keep eyes angled slightly down-forward while maintaining a proud thoracic spine.',
     ],
@@ -1012,7 +1012,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
       'Zone-gated hardcourt deceleration drill between baseline and NVZ boundary cones training instantaneous zero-momentum split-step stops so athletes earn the kitchen line in two disciplined stages rather than one reckless rush.',
     formCues: [
       'Accelerate crisply off the rear cone marker and widen the feet aggressively as you hit the transition gate.',
-      'Drop the center of mass 15 centimeters at the brake hop so both quads absorb forward shear cleanly.',
+      'Drop your hips decisively into the brake hop so both quads absorb forward shear cleanly.',
       'Hold motionless posture for a full beat in the reset crouch before resetting behind the rear cone.',
     ],
     breathingCue:
@@ -1125,7 +1125,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     ],
     spatialMotion: 'linear',
     description:
-      'Overload transition-zone reset advancing 0.45 meters forward with a light 1-to-2 kg dumbbell in the dominant hand, slamming into a wide 0.61-meter split-step dead-stop, and holding a rock-steady anti-deflection reset angle.',
+      'Overload transition-zone reset advancing sharply forward with a light 1-to-2 kg dumbbell in the dominant hand, slamming into a wide, low split-step dead-stop, and holding a rock-steady anti-deflection reset angle.',
     formCues: [
       'Carry the light dumbbell out front and arrest 100 percent of forward body and arm momentum at the split-step landing.',
       'Drop hips sharply below hand level while keeping wrist and shoulder quiet to absorb heavy 4th-shot drives.',
@@ -1200,7 +1200,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     formCues: [
       'Keep the baseline backswing compact inside the hip plane for repeatable heavy dipping topspin over the tape.',
       'Re-center the paddle in front of the sternum on the very first step forward—never run forward with paddle dangling low.',
-      'Freeze dead-still in a low 0.63-meter split-step ready to execute an easy 5th-shot drop or put-away.',
+      'Freeze dead-still in a deep, low athletic split-step ready to execute an easy 5th-shot drop or put-away.',
     ],
     breathingCue:
       'Sharp exhale on the baseline topspin brush followed by calm nasal inhale into the balanced split-step.',
@@ -1552,7 +1552,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     description:
       'Isometric contact-point checkpoint for the Around-the-Post (ATP) shot, sinking deeply onto the outside leg well past the net post so the paddle sweeps flat and below 34-inch net-post height down the sideline.',
     formCues: [
-      'Drop the pelvis to 0.54-meter deep lunge height so the hitting hand operates inches above the court surface.',
+      'Drop the hips into a deep outside lunge so the hitting hand operates just above the court surface.',
       'Align the paddle path parallel to the outside sideline rather than lifting upward over the net.',
       'Extend the non-hitting arm behind and outward to counterbalance the deep lateral reach.',
     ],
@@ -1703,7 +1703,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
       'Band-resisted lateral ATP pursuit building explosive inside-leg push-off speed to track down wicked cross-court dinks outside the net post while maintaining sub-net torso stability.',
     formCues: [
       'Drive aggressively off the inside leg to overcome band tension and get completely outside the post line.',
-      'Hold a level, proud chest in the deep 0.54-meter outside lunge while executing the low sweep.',
+      'Hold a level, proud chest in the deep outside lunge while executing the low sweep.',
       'Decelerate the inward band pull smoothly on the return rather than letting the band snap you off balance.',
     ],
     breathingCue:
@@ -1737,7 +1737,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     tags: ['pickleball', 'pro-tour', 'scorpion', 'nvz', 'speed-up-defense', 'isometric'],
     spatialMotion: 'stationary',
     description:
-      'Isometric checkpoint for the pickleball Scorpion counter: dropping vertically like an elevator into a deep 0.50-meter upright-chest squat right on the NVZ line with the paddle cocked high above the lowered shoulder.',
+      'Isometric checkpoint for the pickleball Scorpion counter: dropping vertically like an elevator into a deep, low upright-chest squat right on the NVZ line with the paddle cocked high above the lowered shoulder.',
     formCues: [
       'Drop hips straight down between the heels without stepping an inch backward off the kitchen line.',
       'Keep the torso tall and eyes tracking slightly upward so chest-high speed-ups enter overhead smash territory.',
@@ -2506,7 +2506,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     tags: ['tennis', 'pro-tour', 'mogul-step', 'deceleration', 'defensive-forehand', 'isometric'],
     spatialMotion: 'stationary',
     description:
-      'Deep 0.58-meter outside-leg mogul braking isometric fortifying the lateral quad, glute medius, and ankle-eversion strength needed to arrest full-speed wide baseline sprints on hardcourts without rolling an ankle.',
+      'Deep outside-leg mogul braking isometric fortifying the lateral quad, glute medius, and ankle-eversion strength needed to arrest full-speed wide baseline sprints on hardcourts without rolling an ankle.',
     formCues: [
       'Plant the outside right foot wide at a slight 25-degree turnout and sink deeply into the right hip and quad.',
       'Lean the torso subtly inward toward center court so your center of mass stays inside the braking base.',
@@ -2518,7 +2518,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
       'Letting the torso drift outward past the vertical plane of the braking ankle, which guarantees an extra stumble step.',
     phaseLabels: [
       'Wide Braking Plant',
-      'Deep 0.58m Hip Drop',
+      'Deep Mogul Hip Drop',
       'Inward Torso Vector',
       'Hold Corner Stability',
     ],
@@ -2546,7 +2546,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     tags: ['tennis', 'pro-tour', 'mogul-step', 'buggy-whip', 'defensive-forehand', 'recovery'],
     spatialMotion: 'lateral',
     description:
-      'Signature modern hardcourt defensive rescue: sprinting 0.55 meters wide, slamming into a deep outside-right-leg mogul squat brake, whipping a steep vertical lasso topspin finish for net clearance, and exploding into a crossover recovery.',
+      'Signature modern hardcourt defensive rescue: driving wide into the sideline, slamming into a deep outside-right-leg mogul squat brake, whipping a steep vertical lasso topspin finish for net clearance, and exploding into a crossover recovery.',
     formCues: [
       'Lower your center of mass progressively on the final stride into the deep outside right-leg brake.',
       'Brush steeply upward into a high overhead lasso finish so defensive balls land deep with heavy time-buying topspin.',
@@ -2747,7 +2747,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
       'Isometric impact-zone checkpoint for the offensive semi-open forehand drive, capturing clean rear-toe pivot into a braced 45-degree diagonal front leg with contact well ahead of the lead hip.',
     formCues: [
       'Brace the front left leg firmly on a 45-degree diagonal while the rear right heel pivots high onto the ball of the foot.',
-      'Meet the imaginary contact point 45 centimeters ahead of the chest with shoulders newly squared to the target.',
+      'Meet the imaginary contact point well in front of the chest with shoulders newly squared to the target.',
       'Frame the non-hitting arm cleanly off to the left side to lock rotational balance.',
     ],
     breathingCue:
@@ -2981,7 +2981,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     tags: ['tennis', 'pro-tour', 'two-hand-backhand', 'contact-point', 'isometric'],
     spatialMotion: 'stationary',
     description:
-      'Isometric contact-point architecture for an elite ATP/WTA two-hand backhand: front right leg braced firmly across-forward as a rotational post with coupled hands >=39 cm ahead of the sternum so both elbows stay >=16 cm clear of the ribs.',
+      'Isometric contact-point architecture for an elite ATP/WTA two-hand backhand: front right leg braced firmly across-forward as a rotational post with coupled hands well in front of your chest and both elbows clear of your ribs.',
     formCues: [
       'Plant the front right foot firmly across-forward and brace the front hip so trunk energy whips into the racquet.',
       'Space both elbows generously away from and ahead of the ribcage in a clean athletic V-frame.',
@@ -3174,7 +3174,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     description:
       'Mid-anchor band-resisted two-hand backhand drive strengthening rear-hip rotational torque, front-leg braking transfer, and non-dominant top-arm triceps/deltoid extension through the hitting zone.',
     formCues: [
-      'Keep hands >=39 centimeters out from the chest so band tension loads the obliques rather than collapsing the elbows.',
+      'Keep hands well out in front of the chest with elbows clear of the ribs so band tension loads the obliques rather than collapsing the arms.',
       'Brace the front right leg solidly on the step-in so pelvic deceleration whips the upper trunk across.',
       'Control the eccentric return smoothly back into the coiled pocket.',
     ],
@@ -3209,7 +3209,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
       'Heavy-duty gym-to-court transfer drill locking a rock-solid athletic split stance while driving a low-pulley D-handle diagonally low-to-high across the chest to build pure thoracic-to-pelvic dissociation power for down-the-line 2HBH winners.',
     formCues: [
       'Lock both knees and hips completely still in the low split stance—allow zero pelvic sway during the cable lift.',
-      'Sweep the coupled hands cleanly >=40 centimeters ahead of the rotating sternum from low hip to opposite high shoulder.',
+      'Sweep the coupled hands cleanly out in front of the rotating sternum from low hip to opposite high shoulder.',
       'Pause briefly at full diagonal extension before lowering smoothly along the exact same arc.',
     ],
     breathingCue:
@@ -3223,7 +3223,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
       'Eccentric Lower',
     ],
     focusY: 0.92,
-    cameraRadius: 4.3,
+    cameraRadius: 4.8,
     motion: { family: 'racket_athletic_pro', drill: 'backhandCableLift', left: true },
   },
 
@@ -3298,7 +3298,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     breathingCue:
       'Inhale deeply through the high throat-cradle coil and exhale crisply across the sweeping upward release.',
     commonMistake:
-      'Hitting late beside the hip instead of meeting contact 35+ centimeters out in front of the lead thigh.',
+      'Hitting late beside the hip instead of meeting contact well out in front of the lead thigh.',
     phaseLabels: [
       'High Throat Cradle',
       'Low Pocket Drop',
@@ -3371,7 +3371,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     description:
       'Isometric outstretched defensive backhand slice lunge anchoring a deep front-right-leg diagonal plant, long extended rear counterbalance leg, and level side-on shoulders so emergency low rescues never dump into the net.',
     formCues: [
-      'Sink into a deep 0.59-meter front-right-leg diagonal lunge with full mid-foot and heel contact.',
+      'Sink into a deep front-right-leg diagonal lunge with full mid-foot and heel contact.',
       'Extend the rear left leg long behind you and reach the rear left arm backward to create a balanced horizontal seesaw.',
       'Keep head and chest calm over the front thigh rather than diving chin-first toward the court.',
     ],
@@ -3532,7 +3532,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     tags: ['tennis', 'pro-tour', 'volley', 'low-volley', 'net-play', 'isometric'],
     spatialMotion: 'stationary',
     description:
-      'Isometric low-volley discipline hold locking a deep 0.62-meter diagonal knee bend with eyes dropped near ball level, firm laid-back continental wrist, and compact out-front contact completely free of waist-folding.',
+      'Isometric low-volley discipline hold locking a deep diagonal knee bend with eyes dropped near ball level, firm laid-back continental wrist, and compact out-front contact completely free of waist-folding.',
     formCues: [
       'Sink the rear knee toward the court and flex the front hip/knee deeply so your eyes drop down to low-volley level.',
       'Hold the hitting hand strictly out in front of the lead shoulder with wrist laid back and firm.',
@@ -3813,13 +3813,13 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
       'Complete four-phase ATP/WTA pinpoint service kinetic chain: calm down-together-up-together rhythm, pinpoint trophy coil, explosive upward leg drive with tall forearm pronation, and balanced front-left-leg court landing with rear-leg Arabesque counterbalance.',
     formCues: [
       'Keep hands calm and unhurried during the down-together toss setup so leg bend reaches peak load right as the toss peaks.',
-      'Explode upward off both legs into full 2.2-meter overhead extension, pronating the forearm cleanly at apex.',
+      'Explode upward off both legs into full overhead extension, pronating the forearm cleanly at apex.',
       'Land softly inside the baseline on your front left leg while letting the rear right leg kick backward in a balanced Arabesque brake!',
     ],
     breathingCue:
       'Deep calm inhale rising into trophy pose, then continuous relaxed exhale through upward launch, pronation, and landing.',
     commonMistake:
-      'Pulling the head and tossing shoulder down early, which collapses contact height by 20 centimeters and drives serves into the net.',
+      'Pulling the head and tossing shoulder down early, which collapses overhead contact height and drives serves into the net.',
     phaseLabels: [
       'Calm Setup Rhythm',
       'Pinpoint Trophy Coil',
@@ -3903,7 +3903,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     phaseLabels: [
       'Deep Trophy Load',
       'Max Triple-Extension Jump',
-      '2.25m Apex Pronation',
+      'Peak Apex Pronation',
       'Eccentric Front-Leg Stick',
     ],
     focusY: 1.08,
@@ -3972,9 +3972,9 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     description:
       'Dedicated off-court serve-landing eccentric brake drill rising tall on both tiptoes with arms extended overhead, then snapping instantaneously down onto a single planted braking leg to fortify front-leg landing durability across 100+ serves per match.',
     formCues: [
-      'Extend completely tall onto both tiptoes with ribs stacked and fingertips reaching overhead as at serve contact.',
+      'Extend completely tall onto the balls of both feet with ribs stacked and hands reaching overhead as at serve contact.',
       'Rip the arms down and drop faster than gravity onto one planted mid-foot, absorbing silently into hip and knee flexion.',
-      'Freeze dead-still for two full counts with knee aligned squarely over second toe and pelvis level.',
+      'Freeze dead-still for two full counts with knee aligned squarely over the forefoot and pelvis level.',
     ],
     breathingCue:
       'Inhale reaching tall onto tiptoes and fire a sharp abdominal-bracing exhale at the exact single-leg stick.',
@@ -4132,7 +4132,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     tags: ['tennis', 'pro-tour', 'spider-drill', 'court-conditioning', 'deceleration', 'cones'],
     spatialMotion: 'multidirectional',
     description:
-      'Benchmark pro-tennis court conditioning drill linking low diagonal forward-corner sprints, deep 0.56-meter outside-leg braking reaches, and crisp diagonal crossover retreats across a four-cone court matrix.',
+      'Benchmark pro-tennis court conditioning drill linking low diagonal forward-corner sprints, deep outside-leg braking reaches, and crisp diagonal crossover retreats across a four-cone court matrix.',
     formCues: [
       'Sink hips—not a rounded lower back—at every corner turnaround so leg muscles power the change of direction.',
       'Plant the outside foot firmly inside the cone perimeter and push immediately into a diagonal crossover recovery.',
@@ -4175,7 +4175,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
       'High-output court-endurance progression carrying a racket through continuous reverse-diagonal figure-8 corner sprints and deep low braking turns to eliminate sloppy exhausted-arm carriage late in third sets.',
     formCues: [
       'Carry the racket disciplined and alert ahead of the torso between corners—never let it drag downward.',
-      'Drop pelvis cleanly below 0.60 meters at both front and rear diagonal brakes.',
+      'Drop your hips into a deep athletic crouch at both front and rear diagonal brakes.',
       'Transition seamlessly from outside-leg brake directly into the first crossover recovery stride.',
     ],
     breathingCue:
@@ -4212,10 +4212,10 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
     tags: ['tennis', 'pro-tour', 'lateral-bound', 'deceleration', 'single-leg-stability', 'cones'],
     spatialMotion: 'lateral',
     description:
-      'Hardcourt lateral-deceleration cornerstone bounding 0.60 meters laterally across court cones and sticking motionless on the single outside landing leg to build ironclad ankle-inversion and glute-medius stopping power for wide defensive stretches.',
+      'Hardcourt lateral-deceleration cornerstone bounding explosively laterally across court cones and sticking motionless on the single outside landing leg to build reliable ankle-inversion and glute-medius stopping power for wide defensive stretches.',
     formCues: [
       'Push powerfully off the inside leg to cover wide horizontal court distance without excessive vertical float.',
-      'Land softly on the outside mid-foot and absorb immediately into a 0.63-meter single-leg athletic hinge.',
+      'Land softly on the outside mid-foot and absorb immediately into a low single-leg athletic hinge.',
       'Lock sprinter counterbalance arms and hold zero-hop statue stillness for two full counts before rebounding.',
     ],
     breathingCue:
@@ -4224,7 +4224,7 @@ export const RACKET_COURT_PERFORMANCE_SPECS = [
       'Allowing the landing knee to buckle inward or hopping twice to regain balance on touchdown.',
     phaseLabels: [
       'Inside-Hip Load',
-      '0.60m Lateral Bound',
+      'Wide Lateral Bound',
       'Outer-Hip Dead-Stop Stick',
       'Controlled Rebound',
     ],

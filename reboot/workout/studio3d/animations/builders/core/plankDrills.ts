@@ -1,4 +1,3 @@
-import { showOddPart } from '@/reboot/workout/studio3d/equipmentOddProps';
 import { keyframes } from '@/reboot/workout/studio3d/poseHelpers';
 import {
   ahead,
@@ -109,7 +108,7 @@ const sliderReach: CoreMove = (ctx) => {
   const lift = -MAT;
   const feet = onToes(TIP_Z, 1, 0);
   const handZ = 0.42;
-  const discTop = PALM_Y + lift + 0.016;
+  const discTop = PALM_Y + lift + 0.008;
   const pose = prone({
     ankle: feet,
     supportY: discTop,
@@ -117,6 +116,9 @@ const sliderReach: CoreMove = (ctx) => {
     stance: 0.2,
     roll: (out.R - out.L) * 0.2,
   });
+  const sliders = eq.use('floorSliders');
+  sliders.discL.visible = true;
+  sliders.discR.visible = true;
   for (const side of SIDES) {
     standOnToes(pose, side, sign(side) * 0.2, feet);
     const home = Math.min(handZ, shoulderOf(pose, side).z);
@@ -125,11 +127,7 @@ const sliderReach: CoreMove = (ctx) => {
     const far = Math.sqrt(Math.max(0, 0.528 ** 2 - drop * drop));
     const z = lerp(home, shoulder.z + far, out[side]);
     palm(pose, side, vec(sign(side) * 0.196, discTop, z));
-    showOddPart(eq, side === 'L' ? 'sliderL' : 'sliderR').position.set(
-      sign(side) * 0.196,
-      0,
-      z + 0.03,
-    );
+    (side === 'L' ? sliders.discL : sliders.discR).position.set(sign(side) * 0.196, 0, z + 0.03);
   }
   return frame(ctx, pose, 0.6 + 0.4 * t, turns.phase);
 };

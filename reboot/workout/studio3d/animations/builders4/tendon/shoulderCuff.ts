@@ -51,7 +51,7 @@ export function evaluateShoulderCuffTendon(
       aimArm(pose, 'R', yDir, yDir);
       clampPoseArms(pose);
 
-      mountPostAnchoredBand(eq, pose.handR, new THREE.Vector3(-0.48, 0, 0.98), 1.65);
+      mountPostAnchoredBand(eq, pose.handR, new THREE.Vector3(-0.38, 0, 0.82), 1.65);
       return { pose, phaseIndex, contraction01: 0.78 + Math.abs(sin) * 0.14, cycle01 };
     }
 
@@ -102,9 +102,9 @@ export function evaluateShoulderCuffTendon(
           stackLift: decel,
         });
       } else {
-        // Wide lateral-rear bandPost keeps the band line 100% clear of the chest and right shoulder
+        // Lateral-rear bandPost keeps the band line 100% clear of the chest/shoulder and visible inside the 3/4 frame
         const postY = equip === 'band_high' ? 1.88 : 1.32;
-        mountPostAnchoredBand(eq, pose.handR, new THREE.Vector3(-1.12, 0, 0.24), postY);
+        mountPostAnchoredBand(eq, pose.handR, new THREE.Vector3(-0.82, 0, 0.24), postY);
       }
       return { pose, phaseIndex, contraction01: 0.45 + decel * 0.5, cycle01 };
     }
@@ -151,7 +151,7 @@ export function evaluateShoulderCuffTendon(
     if (equip === 'band_mid' || equip === 'band_high' || equip === 'band_floor') {
       const hand = workingSide === 'L' ? pose.handL : pose.handR;
       const postY = equip === 'band_high' ? 1.85 : equip === 'band_floor' ? 0.22 : 1.26;
-      mountPostAnchoredBand(eq, hand, new THREE.Vector3(s * 0.48, 0, 1.02), postY);
+      mountPostAnchoredBand(eq, hand, new THREE.Vector3(s * 0.34, 0, 0.68), postY);
     } else if (equip === 'cable_d') {
       mountHeldEquipment(eq, pose, 'cable_d', {
         activeSide: workingSide,

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { showOddPart } from '@/reboot/workout/studio3d/equipmentOddProps';
 import {
   aimArm,
   applyBarGrip,
@@ -12,6 +13,7 @@ import {
 } from '@/reboot/workout/studio3d/poseHelpers';
 import {
   clampPoseArms,
+  makeTallKneelingBase,
   mountHeldEquipment,
   V_NX,
   V_X,
@@ -87,6 +89,38 @@ export function evaluateForearmWristTendon(
   }
 
   if (kind === 'tendon_offset_hammer_pronation_supination') {
+    // Chair-seated bilateral horizontal dowel pronation/supination twist (v=5)
+    if (variant === 5) {
+      showOddPart(eq, 'chair').position.set(0, 0, 0);
+      const pose = makeSeatedBase(0.648, 0.04, 0.03, 0.46, 0.17);
+      pose.footL.y = 0.004;
+      pose.footR.y = 0.004;
+      const twist = sin * 1.25 * rom;
+      const tiltY = sin * 0.03 * rom;
+      pose.handL.set(0.24, 0.98 + tiltY, 0.44);
+      pose.handR.set(-0.24, 0.98 - tiltY, 0.44);
+      pose.elbowPoleL.set(0.36, -0.86, -0.36).normalize();
+      pose.elbowPoleR.set(-0.36, -0.86, -0.36).normalize();
+      pose.handRollL = twist;
+      pose.handRollR = -twist;
+      pose.knucklesL = new THREE.Vector3(
+        0,
+        Math.sin(twist * 0.45),
+        Math.cos(twist * 0.45),
+      ).normalize();
+      pose.knucklesR = new THREE.Vector3(
+        0,
+        -Math.sin(twist * 0.45),
+        Math.cos(twist * 0.45),
+      ).normalize();
+      clampPoseArms(pose);
+      const dowel = eq.use('mobilityDowel');
+      dowel.root.scale.set(0.65, 1, 1);
+      positionBarBetween(dowel.root, pose.handR, pose.handL);
+      applyBarGrip(pose, 'pronated');
+      return { pose, phaseIndex, contraction01: 0.45 + Math.abs(sin) * 0.45, cycle01 };
+    }
+
     // Straight-arm banded pronation (v=3) or supination (v=4)
     if (variant === 3 || variant === 4) {
       eq.floorMat.visible = true;
@@ -174,6 +208,58 @@ export function evaluateForearmWristTendon(
   }
 
   if (kind === 'tendon_radial_ulnar_deviation_lever') {
+    const isRearUlnar = variant === 2;
+    const isPendulum = variant === 1;
+    const isMicroPulse = variant === 3;
+
+    // Standing upright straight-arm rear-weighted ulnar deviation lever (v=2)
+    if (isRearUlnar) {
+      eq.floorMat.visible = true;
+      const pose = makeStandingBase(0.88 + br * 0.3, 0.02, 0.17);
+      pose.handL.set(0.25, 0.9, 0.06);
+      pose.elbowPoleL.set(0.76, -0.34, -0.55).normalize();
+
+      // Straight working right arm hanging beside right hip
+      const armDir = new THREE.Vector3(-0.14, -0.985, 0.08).normalize();
+      aimArm(pose, 'R', armDir, armDir);
+
+      const devAngle = isHold
+        ? (-0.28 + sin * 0.04) * rom
+        : THREE.MathUtils.lerp(-0.5, 0.16, depth) * rom;
+      pose.knucklesR = new THREE.Vector3(0, -Math.cos(devAngle), -Math.sin(devAngle)).normalize();
+      const rearShaft = new THREE.Vector3(
+        -0.12,
+        -Math.sin(devAngle),
+        -Math.cos(devAngle),
+      ).normalize();
+      clampPoseArms(pose);
+
+      if (equip === 'kettlebell_single') {
+        eq.kettlebell.visible = true;
+        const kbUp = new THREE.Vector3(
+          0,
+          Math.cos(devAngle * 0.8),
+          Math.sin(devAngle * 0.8),
+        ).normalize();
+        positionKettlebellAtHand(
+          eq.kettlebell,
+          pose.handR.clone().add(new THREE.Vector3(0, 0, -0.05)),
+          kbUp,
+          V_X,
+        );
+        pose.handGripAxisR = new THREE.Vector3(0, 0, -1);
+      } else {
+        const dowel = eq.use('mobilityDowel');
+        mountAxialLeverageStick(dowel.root, pose, 'R', rearShaft, 0.28);
+      }
+      return {
+        pose,
+        phaseIndex,
+        contraction01: isHold ? 0.78 + Math.abs(sin) * 0.1 : 0.45 + drive * 0.5,
+        cycle01,
+      };
+    }
+
     eq.flatBench.visible = true;
     const pose = makeSeatedBase(0.615, 0.18, 0.1, 0.7, 0.25);
     pose.handL.set(0.24, 0.65, 0.48);
@@ -182,18 +268,11 @@ export function evaluateForearmWristTendon(
     pose.handPalmNormalL = V_Y.clone();
     pose.handForwardL = V_Z.clone();
 
-    const isRearUlnar = variant === 2;
-    const isPendulum = variant === 1;
-    const isMicroPulse = variant === 3;
-
     let devAngle: number;
     if (isMicroPulse) {
       devAngle = Math.sin(cycle01 * Math.PI * 8) * 0.09 * rom;
     } else if (isHold) {
-      devAngle = (isRearUlnar ? -0.28 : 0.24) + sin * 0.04 * rom;
-    } else if (isRearUlnar) {
-      // Rear-weighted ulnar deviation: wrist tilts down/back into ulnar deviation (-0.48) lifting rear tip up!
-      devAngle = THREE.MathUtils.lerp(-0.5, 0.12, depth) * rom;
+      devAngle = 0.24 + sin * 0.04 * rom;
     } else if (isPendulum) {
       // Full symmetric radial (+0.48) <-> ulnar (-0.46) pendulum
       devAngle = THREE.MathUtils.lerp(0.48, -0.46, depth) * rom;
@@ -208,29 +287,22 @@ export function evaluateForearmWristTendon(
 
     // True sagittal-plane lever axis that VISIBLY pitches up/down with devAngle
     const forwardShaft = new THREE.Vector3(0, Math.sin(devAngle), Math.cos(devAngle)).normalize();
-    // Rear ulnar lever angles slightly outward (-X) so the rear shaft clears the forearm & elbow cleanly
-    const leverDir = isRearUlnar
-      ? new THREE.Vector3(-0.34, -Math.sin(devAngle), -Math.cos(devAngle)).normalize()
-      : forwardShaft;
     clampPoseArms(pose);
 
     if (equip === 'dowel' || equip === 'none') {
       const dowel = eq.use('mobilityDowel');
-      mountAxialLeverageStick(dowel.root, pose, 'R', leverDir, 0.27);
-      if (isRearUlnar) {
-        dowel.root.position.x -= 0.045;
-      }
+      mountAxialLeverageStick(dowel.root, pose, 'R', forwardShaft, 0.27);
     } else if (equip === 'dumbbell_single' || equip === 'dumbbells') {
       eq.dumbbellR.visible = true;
       // Offset dumbbell along sagittal lever axis so weighted bell visibly pitches in radial/ulnar deviation
       syncDumbbellToGrip(pose, 'R', eq.dumbbellR, forwardShaft);
-      eq.dumbbellR.position.addScaledVector(leverDir, 0.055);
+      eq.dumbbellR.position.addScaledVector(forwardShaft, 0.055);
     } else if (equip === 'kettlebell_single') {
       eq.kettlebell.visible = true;
       const kbHandleUp = new THREE.Vector3(
         0,
         Math.cos(devAngle * 0.8),
-        isRearUlnar ? Math.sin(devAngle * 0.8) : -Math.sin(devAngle * 0.8),
+        -Math.sin(devAngle * 0.8),
       ).normalize();
       positionKettlebellAtHand(
         eq.kettlebell,
@@ -241,7 +313,7 @@ export function evaluateForearmWristTendon(
       pose.handGripAxisR = new THREE.Vector3(0, 1, 0);
     } else if (equip === 'band_floor') {
       const band = eq.use('resistanceBand');
-      positionBandBetween(band, [new THREE.Vector3(-0.23, 0.024, 0.88), pose.handR]);
+      positionBandBetween(band, [new THREE.Vector3(-0.23, 0.024, 0.74), pose.handR]);
       pose.handGripAxisR = new THREE.Vector3(
         0,
         Math.cos(devAngle),
@@ -264,19 +336,33 @@ export function evaluateForearmWristTendon(
     const isSupinatedSeated = variant === 2;
     const isNeutralOsc = variant === 5;
 
-    // Straight-arm standing eccentric/isometric wrist extension (v=3) or supinated wrist flexion (v=4)
+    // Straight-arm bench-supported eccentric/isometric wrist extension (v=3) or supinated wrist flexion (v=4)
     if (isStraightExt || isStraightFlex) {
       eq.floorMat.visible = true;
-      const pose = makeStandingBase(0.88 + br * 0.3, 0.03, 0.17);
-      pose.handL.set(0.24, 0.92, 0.08);
-      pose.elbowPoleL.set(0.76, -0.34, -0.55).normalize();
+      eq.flatBench.visible = true;
+      eq.setFlatBenchElevated(true);
+      eq.flatBench.rotation.y = Math.PI / 2;
+      eq.flatBench.position.set(0, 0, 0.4);
 
-      // Working right arm straight forward-and-slightly-down (locked elbow)
-      const armDir = new THREE.Vector3(-0.08, -0.2, 0.976).normalize();
+      const pose = makeTallKneelingBase(0.28);
+      const pelY = 0.5 + br * 0.3;
+      pose.pelvis.set(0, pelY, -0.14);
+      pose.ribcage.set(0, pelY + 0.42, -0.02);
+      pose.head.set(0, pelY + 0.61, 0.04);
+      pose.footL.set(0.16, 0.085, -0.58);
+      pose.footR.set(-0.16, 0.085, -0.58);
+      pose.handL.set(0.24, 0.735, 0.38);
+      pose.elbowPoleL.set(0.68, -0.42, -0.6).normalize();
+      pose.handPostureL = 'flat';
+      pose.handPalmNormalL = V_Y.clone();
+      pose.handForwardL = V_Z.clone();
+
+      // Working right arm straight forward with forearm supported across flatBench pad & wrist past edge
+      const armDir = new THREE.Vector3(-0.04, -0.14, 0.989).normalize();
       aimArm(pose, 'R', armDir, armDir);
 
       const angle = isHold
-        ? (isStraightFlex ? 0.18 : 0.48) + sin * 0.04 * rom
+        ? (isStraightFlex ? 0.22 : 0.48) + sin * 0.04 * rom
         : THREE.MathUtils.lerp(0.58, -0.5, depth) * rom;
       pose.knucklesR = new THREE.Vector3(0, Math.sin(angle), Math.cos(angle)).normalize();
       pose.handGripAxisR = isStraightFlex ? V_NX.clone() : V_X.clone();
@@ -334,8 +420,8 @@ export function evaluateForearmWristTendon(
     clampPoseArms(pose);
     if (equip === 'band_floor') {
       const band = eq.use('resistanceBand');
-      // Anchor right beneath the front toes (z = 0.88) clear of shinR
-      positionBandBetween(band, [new THREE.Vector3(-0.23, 0.024, 0.88), pose.handR]);
+      // Anchor directly beneath right forefoot on studio floor
+      positionBandBetween(band, [new THREE.Vector3(-0.25, 0.024, 0.72), pose.handR]);
       pose.handGripAxisR = gripAxis;
     } else if (equip === 'kettlebell_single') {
       eq.kettlebell.visible = true;
@@ -366,28 +452,34 @@ export function evaluateForearmWristTendon(
   // 'tendon_nerve_glide_floss'
   const glide = isHold ? 0.74 + sin * 0.05 : wave * rom;
 
-  // variant === 4: Seated workstation ulnar-nerve glide (seated cleanly at front edge of bench)
+  // variant === 4: Bilateral seated workstation ulnar-nerve cubital-tunnel glide on chair
   if (variant === 4) {
-    eq.flatBench.visible = true;
-    const pose = makeSeatedBase(0.615, 0.34, 0.04, 0.84, 0.24);
-    pose.handL.set(0.24, 0.64, 0.6);
-    pose.elbowPoleL.set(0.56, -0.48, -0.67).normalize();
-    pose.handPostureL = 'flat';
-    pose.handPalmNormalL = V_Y.clone();
+    showOddPart(eq, 'chair').position.set(0, 0, 0);
+    const pose = makeSeatedBase(0.648, 0.04, 0.03, 0.46, 0.17);
+    pose.footL.y = 0.004;
+    pose.footR.y = 0.004;
 
-    const uDirR = new THREE.Vector3(-0.92, -0.1 + glide * 0.22, 0.34).normalize();
+    const uDirR = new THREE.Vector3(-0.92, -0.06 + glide * 0.24, 0.34).normalize();
     const fDirR = new THREE.Vector3(
       THREE.MathUtils.lerp(-0.88, 0.44, glide),
       THREE.MathUtils.lerp(0.08, 0.84, glide),
       0.24,
     ).normalize();
+    const uDirL = new THREE.Vector3(0.92, -0.06 + glide * 0.24, 0.34).normalize();
+    const fDirL = new THREE.Vector3(
+      THREE.MathUtils.lerp(0.88, -0.44, glide),
+      THREE.MathUtils.lerp(0.08, 0.84, glide),
+      0.24,
+    ).normalize();
     aimArm(pose, 'R', uDirR, fDirR);
+    aimArm(pose, 'L', uDirL, fDirL);
     pose.handPostureR = 'flat';
+    pose.handPostureL = 'flat';
     pose.handPalmNormalR = new THREE.Vector3(-0.7, -0.5, 0.5).normalize();
+    pose.handPalmNormalL = new THREE.Vector3(0.7, -0.5, 0.5).normalize();
     pose.handForwardR = new THREE.Vector3(0, 0.85, 0.52).normalize();
-    const headShift = (0.5 - glide) * 0.048;
-    pose.head.x += headShift;
-    pose.headForward = new THREE.Vector3(headShift * 4.2, 0.02, 0.98).normalize();
+    pose.handForwardL = new THREE.Vector3(0, 0.85, 0.52).normalize();
+    pose.headForward = new THREE.Vector3(0, 0.04 * glide, 0.99).normalize();
     return { pose, phaseIndex, contraction01: 0.38 + glide * 0.45, cycle01 };
   }
 

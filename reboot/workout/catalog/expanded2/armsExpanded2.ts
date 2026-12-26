@@ -164,7 +164,7 @@ export const ARMS_EXPANDED2_SPECS = [
   },
   {
     id: 'isometric_wrist_ext_30deg_hold',
-    name: 'Isometric 30-Degree Wrist Extension Analgesic Hold',
+    name: 'Isometric 30-Degree Wrist Extension Tendon Hold',
     aliases: [
       '30-degree tennis elbow hold',
       'analgesic wrist extensor isometric',
@@ -387,7 +387,7 @@ export const ARMS_EXPANDED2_SPECS = [
     unilateral: true,
     tags: ['golfers-elbow', 'analgesic-isometric', 'medial-epicondylitis', 'tendon-rehab'],
     description:
-      'Submaximal straight-elbow wrist flexion isometric designed to calm medial elbow tendon pain while maintaining flexor-pronator load capacity.',
+      'Submaximal straight-elbow wrist flexion isometric building medial elbow tendon load tolerance while maintaining flexor-pronator capacity.',
     formCues: [
       'Rest the supinated arm on a bench with elbow straight and wrist poised slightly above neutral.',
       'Hold a light dumbbell completely motionless for 30 to 45 seconds.',
@@ -1148,15 +1148,16 @@ export const ARMS_EXPANDED2_SPECS = [
     isHold: true,
     tags: ['climbing', 'pulley-rehab', 'a2-pulley', 'graded-loading'],
     description:
-      'Feet-on-box submaximal open-hand hang enabling climbers recovering from A2 or A4 pulley strains to meter exact finger load smoothly.',
+      'Feet-on-box submaximal open-hand hang enabling climbers to meter exact hand and finger-flexor load smoothly during graded tendon conditioning.',
     formCues: [
       'Keep your feet lightly planted on a box beneath the edge so your legs offload 40 to 70 percent of body weight.',
-      'Hold an open-hand four-finger grip with smooth, pain-free tension through the palm and fingers.',
+      'Hold an open-hand grip with smooth, controlled tension through the palm and forearm.',
       'Maintain gentle shoulder engagement for 10 to 15 seconds per rep with generous rest.',
     ],
     breathingCue: 'Breathe slowly and calmly throughout the submaximal loading interval.',
-    commonMistake: 'Lifting the feet completely off the box too early in pulley recovery.',
-    phaseLabels: ['FEET PLANTED', 'METER LOAD', 'HOLD PAIN-FREE', 'UNLOAD EASY'],
+    commonMistake:
+      'Lifting the feet completely off the box too early before building steady load tolerance.',
+    phaseLabels: ['FEET PLANTED', 'METER LOAD', 'HOLD STEADY', 'UNLOAD EASY'],
     focusY: 1.2,
     cameraRadius: 4.05,
     motion: {
@@ -1224,7 +1225,7 @@ export const ARMS_EXPANDED2_SPECS = [
     tempo: '2-1-1-1',
     tags: ['climbing', 'antagonist', 'finger-extensors', 'elbow-prehab'],
     description:
-      'High-repetition finger opening against elastic resistance around the distal phalanges to balance relentless climbing flexion and guard against lateral epicondylitis.',
+      'High-repetition hand opening against elastic resistance around the hand to balance heavy climbing grip flexion and condition the forearm extensors.',
     formCues: [
       'Place a finger band around all five fingertips with the hand pinched closed and wrist neutral.',
       'Spread all five digits wide apart against elastic resistance until the hand opens fully.',
@@ -1688,7 +1689,7 @@ export const ARMS_EXPANDED2_SPECS = [
     unilateral: true,
     tags: ['nerve-glide', 'cubital-tunnel', 'golfers-elbow', 'neurodynamics'],
     description:
-      'Low-tension cubital-tunnel slider gliding the ulnar nerve smoothly behind the medial epicondyle to relieve pinky-side tingling and medial elbow sensitivity.',
+      'Low-tension cubital-tunnel slider gliding the elbow and wrist smoothly to mobilize the medial arm tract within a comfortable range.',
     formCues: [
       'Raise the arm out to the side with palm up and wrist gently extended.',
       'Bend the elbow bringing your hand toward your cheek while tilting your head toward that side.',
@@ -4584,6 +4585,7 @@ export const ARMS_EXPANDED2_SPECS = [
       family: 'tendon_joint_longevity',
       kind: 'tendon_offset_hammer_pronation_supination',
       equip: 'dowel',
+      variant: 5,
       rom: 0.95,
       archetype: 'mobility_flow',
     },

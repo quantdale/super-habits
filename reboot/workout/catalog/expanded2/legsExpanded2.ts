@@ -156,7 +156,7 @@ export const LEGS_EXPANDED2_SPECS = [
     unilateral: true,
     tags: ['rehab', 'pt', 'isometric', 'acl', 'pfps', 'vmo', 'bands'],
     description:
-      'Sustained isometric terminal knee extension hold maintaining full active extension against anterior band tension for analgesic patellar tendon loading and extension restoration.',
+      'Sustained isometric terminal knee extension hold maintaining full active extension against anterior band tension for steady patellar tendon loading and lockout control.',
     formCues: [
       'Step back until the band behind the knee creates steady moderate horizontal pull',
       'Drive the knee straight and sustain continuous quadriceps tension without locking passively',
@@ -732,7 +732,7 @@ export const LEGS_EXPANDED2_SPECS = [
     unilateral: true,
     tags: ['rehab', 'pt', 'clamshell', 'isometric', 'glute-medius', 'bands'],
     description:
-      'Sustained end-range banded clamshell hold building deep gluteus medius endurance and analgesic tendon loading for lateral hip tendinopathy.',
+      'Sustained end-range banded clamshell hold building deep gluteus medius endurance and steady lateral hip tendon load tolerance.',
     formCues: [
       'Place a mini-band just above the knees and open the top knee cleanly to comfortable end range',
       'Hold the femur steadily against the band without allowing the pelvis to rotate backward',
@@ -3080,6 +3080,7 @@ export const LEGS_EXPANDED2_SPECS = [
     secondaryMuscles: ['back', 'core', 'lower_back', 'biceps'],
     difficulty: 'Intermediate',
     tempo: '1-1-2-0',
+    unilateral: true,
     tags: ['strongman', 'sandbag', 'odd-object', 'power', 'triple-extension'],
     description:
       'Signature strongman odd-object load pulling a heavy sandbag tightly into the lap before firing explosive triple extension to heave and stabilize the bag cleanly onto one shoulder.',
@@ -3113,6 +3114,7 @@ export const LEGS_EXPANDED2_SPECS = [
     secondaryMuscles: ['back', 'core', 'traps', 'lower_back'],
     difficulty: 'Advanced',
     tempo: '1-1-2-0',
+    unilateral: true,
     tags: ['strongman', 'sandbag', 'clean', 'power', 'odd-object'],
     description:
       'Full floor-to-shoulder strongman sandbag clean combining an initial row-pick deadlift, crisp lap transition, and dynamic hip extension to hoist the bag in one fluid sequence.',
@@ -4092,6 +4094,7 @@ export const LEGS_EXPANDED2_SPECS = [
     secondaryMuscles: ['hamstrings', 'core', 'obliques'],
     difficulty: 'Intermediate',
     tempo: '2-1-1-0',
+    unilateral: true,
     spatialMotion: 'lateral',
     tags: ['landmine', 'lateral-lunge', 'frontal-plane', 'athletic', 'glutes'],
     description:
@@ -4418,6 +4421,7 @@ export const LEGS_EXPANDED2_SPECS = [
     secondaryMuscles: ['core', 'obliques', 'traps', 'calves'],
     difficulty: 'Advanced',
     tempo: '2-0-1-0',
+    unilateral: true,
     spatialMotion: 'linear',
     tags: ['kettlebell', 'overhead', 'walking-lunge', 'turf', 'stability'],
     description:
@@ -4789,6 +4793,7 @@ export const LEGS_EXPANDED2_SPECS = [
     secondaryMuscles: ['hamstrings', 'core', 'lower_back'],
     difficulty: 'Advanced',
     tempo: '2-1-1-0',
+    unilateral: true,
     spatialMotion: 'multidirectional',
     tags: ['barbell', 'lunge-matrix', 'multi-planar', 'strength', 'single-leg'],
     description:
@@ -5377,7 +5382,7 @@ export const LEGS_EXPANDED2_SPECS = [
       'Brace hard at the low start position; hold through mid-shin and exhale at lockout.',
     commonMistake:
       'Rounding the lower back to reach the deeper starting height instead of dropping the hips.',
-    phaseLabels: ['Tall Lockout', 'Deficit Wedge', 'Floor Break', 'Mid-Shin Acceleration'],
+    phaseLabels: ['Controlled Return', 'Deficit Wedge', 'Floor Break', 'Tall Lockout'],
     cameraRadius: 3.6,
     focusY: 0.78,
     motion: { family: 'lower', posture: 'jefferson_deadlift', platform: true },
@@ -5902,7 +5907,7 @@ export const LEGS_EXPANDED2_SPECS = [
     breathingCue: 'Match smooth, steady rhythmic breathing to each alternating heel glide.',
     commonMistake:
       'Dropping the pelvis downward or rocking side to side as the extended leg straightens.',
-    phaseLabels: ['Level Bridge', 'Left Out / Right In', 'Mid-Pass', 'Right Out / Left In'],
+    phaseLabels: ['Level Bridge', 'Left Out, Right In', 'Mid-Pass', 'Right Out, Left In'],
     motion: {
       family: 'pilates_suspension',
       archetype: 'plyo_rhythmic',
@@ -7166,7 +7171,7 @@ export const LEGS_EXPANDED2_SPECS = [
     tempo: '1-1-1-0',
     tags: ['accessible', 'chair', 'seated', 'tibialis', 'fall-prevention', 'low-impact'],
     description:
-      'Accessible seated anterior-shin strengthener anchoring both heels on the floor and raising the forefeet briskly toward the shins to improve foot clearance and prevent tripping.',
+      'Accessible seated anterior-shin strengthener anchoring both heels on the floor and raising the forefeet briskly toward the shins to build dorsiflexion control and stride clearance.',
     formCues: [
       'Sit tall with both heels anchored slightly ahead of the knees on a non-slip floor',
       'Lift both forefeet cleanly as high toward the shins as possible and hold one crisp beat',
@@ -7378,7 +7383,7 @@ export const LEGS_EXPANDED2_SPECS = [
     tempo: '2-2-2-0',
     tags: ['accessible', 'supported', 'calves', 'balance', 'fall-prevention', 'low-impact'],
     description:
-      'Accessible standing bilateral heel raise holding lightly onto a chair backrest or counter to strengthen the calves, ankle stabilizers, and push-off balance with zero fall risk.',
+      'Accessible standing bilateral heel raise holding lightly onto a chair backrest or counter to strengthen the calves, ankle stabilizers, and push-off balance with added balance support.',
     formCues: [
       'Stand tall behind a sturdy chair with feet hip-width apart and light fingertip contact on the top',
       'Rise smoothly onto the balls of both feet as high as comfortable keeping ankles aligned straight',

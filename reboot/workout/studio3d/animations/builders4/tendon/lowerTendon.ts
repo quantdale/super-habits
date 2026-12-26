@@ -12,6 +12,7 @@ import {
 import {
   clampPoseArms,
   mountHeldEquipment,
+  transformPoseWorld,
   V_NX,
   V_X,
   V_Y,
@@ -152,7 +153,7 @@ export function evaluateLowerTendon(
       } else {
         pose.footR.set(
           -0.14,
-          THREE.MathUtils.lerp(0.18, 0.075, drop),
+          THREE.MathUtils.lerp(0.28, 0.16, drop),
           THREE.MathUtils.lerp(0.36, 0.56, drop),
         );
         pose.footForwardR = new THREE.Vector3(0, 0.44, 0.9).normalize();
@@ -164,7 +165,7 @@ export function evaluateLowerTendon(
       pose.kneePoleR.set(-0.06, 0.28, 0.96).normalize();
       pose.footL.set(
         0.14,
-        THREE.MathUtils.lerp(0.18, 0.075, drop),
+        THREE.MathUtils.lerp(0.28, 0.16, drop),
         THREE.MathUtils.lerp(0.36, 0.56, drop),
       );
       pose.footForwardL = new THREE.Vector3(0, 0.44, 0.9).normalize();
@@ -225,7 +226,7 @@ export function evaluateLowerTendon(
     pose.kneePoleL.set(0.08, 0.24, 0.97).normalize();
 
     if (isSingle) {
-      pose.footR.set(-0.14, baseFootY + 0.19 + heelLift * 0.6, -0.22);
+      pose.footR.set(-0.14, baseFootY + 0.3 + heelLift * 0.6, -0.3);
       pose.footForwardR = new THREE.Vector3(0, -0.65, 0.76).normalize();
       pose.kneePoleR.set(-0.08, -0.28, 0.96).normalize();
     } else {
@@ -290,7 +291,7 @@ export function evaluateLowerTendon(
 
       pose.footR.set(-0.07, 0.105 + lift * 0.1, 0.01);
       pose.footForwardR = new THREE.Vector3(0, 0.34 - lift * 0.8, 0.94).normalize();
-      pose.footL.set(0.12, 0.24 + lift * 0.1, -0.2);
+      pose.footL.set(0.12, 0.34 + lift * 0.1, -0.3);
       pose.footForwardL = new THREE.Vector3(0, -0.65, 0.76).normalize();
       pose.handL.set(0.28, pelvisY - 0.04, 0.01);
       pose.handR.set(-0.28, pelvisY - 0.04, 0.01);
@@ -342,12 +343,12 @@ export function evaluateLowerTendon(
     } else if (useLeft) {
       pose.footL.set(0.07, 0.122 + lift * 0.12, -0.04);
       pose.footForwardL = workFwd;
-      pose.footR.set(-0.1, 0.24 + lift * 0.13, -0.24);
+      pose.footR.set(-0.1, 0.34 + lift * 0.12, -0.32);
       pose.footForwardR = tuckFwd;
     } else {
       pose.footR.set(-0.07, 0.122 + lift * 0.12, -0.04);
       pose.footForwardR = workFwd;
-      pose.footL.set(0.1, 0.24 + lift * 0.13, -0.24);
+      pose.footL.set(0.1, 0.34 + lift * 0.12, -0.32);
       pose.footForwardL = tuckFwd;
     }
 
@@ -510,10 +511,9 @@ export function evaluateLowerTendon(
   if (kind === 'tendon_copenhagen_adductor_plank') {
     eq.floorMat.visible = true;
     eq.flatBench.visible = true;
-    eq.flatBench.rotation.y = Math.PI / 2;
     const isShortLever = variant === 1;
     const isTopPulse = variant === 2;
-    eq.flatBench.position.set(0, 0, isShortLever ? -0.54 : -0.76);
+    const benchLocalZ = isShortLever ? -0.44 : -0.76;
 
     const lift = isTopPulse ? 0.82 + 0.18 * (0.5 + 0.5 * Math.sin(t * Math.PI * 4)) : drive;
     const pelY = THREE.MathUtils.lerp(isShortLever ? 0.52 : 0.48, 0.565, lift) + br * 0.4;
@@ -532,21 +532,26 @@ export function evaluateLowerTendon(
       torsoRight: new THREE.Vector3(0, -1, 0),
       handL: new THREE.Vector3(0, ribY + 0.73, 0.43),
       handR: new THREE.Vector3(0.25, 0.095, 0.43),
+      // Short-lever bends both top knee (resting on bench) and bottom knee (~90 deg tucked behind)
       footL: isShortLever
-        ? new THREE.Vector3(-0.34, 0.515, -0.56)
+        ? new THREE.Vector3(-0.38, 0.505, -0.44)
         : new THREE.Vector3(0, 0.495, -0.83),
       footR: isShortLever
-        ? new THREE.Vector3(-0.22, THREE.MathUtils.lerp(0.16, 0.25, lift), -0.18)
+        ? new THREE.Vector3(-0.32, THREE.MathUtils.lerp(0.15, 0.24, lift), -0.34)
         : new THREE.Vector3(0.02, THREE.MathUtils.lerp(0.11, 0.21, lift), -0.79),
       elbowPoleL: new THREE.Vector3(-0.2, 0, -0.95).normalize(),
       elbowPoleR: new THREE.Vector3(-0.62, -0.78, 0).normalize(),
-      kneePoleL: isShortLever ? new THREE.Vector3(0.32, 0.05, -0.94).normalize() : V_X.clone(),
-      kneePoleR: isShortLever ? new THREE.Vector3(0.88, 0.36, 0.3).normalize() : V_X.clone(),
+      kneePoleL: isShortLever ? new THREE.Vector3(0.95, 0.15, -0.26).normalize() : V_X.clone(),
+      kneePoleR: isShortLever ? new THREE.Vector3(0.95, 0.14, 0.26).normalize() : V_X.clone(),
       handPostureL: 'neutral',
       handPostureR: 'flat',
       handPalmNormalR: V_Y.clone(),
       handForwardR: V_X.clone(),
     };
+    // Rotate sideways along X so chest faces +Z toward the 3/4 camera (never looking straight down skull)
+    transformPoseWorld(pose, 0, 0, 0, -Math.PI / 2);
+    eq.flatBench.rotation.y = 0;
+    eq.flatBench.position.set(-benchLocalZ, 0, 0);
     return { pose, phaseIndex, contraction01: 0.6 + lift * 0.35, cycle01 };
   }
 
@@ -643,14 +648,12 @@ export function evaluateLowerTendon(
 
       if (equip === 'band_hands' || equip === 'band_floor' || equip === 'band_mid') {
         const band = eq.use('resistanceBand');
-        const leftKnee = solved.L.knee;
-        // Resistance band looped cleanly over pelvis and above stance thigh for banded Cook hip lift
+        // Resistance band arched visibly across hip crease to studio floor anchors
         positionBandBetween(band, [
-          new THREE.Vector3(0.34, 0.03, 0.1),
-          pelvis.clone().add(new THREE.Vector3(0.16, 0.14, 0.02)),
-          leftKnee.clone().add(new THREE.Vector3(0.08, 0.12, -0.04)),
-          new THREE.Vector3(-0.34, 0.03, 0.1),
-          new THREE.Vector3(0.34, 0.03, 0.1),
+          new THREE.Vector3(0.42, 0.03, 0.08),
+          pelvis.clone().add(new THREE.Vector3(0.14, 0.19, 0.02)),
+          pelvis.clone().add(new THREE.Vector3(-0.14, 0.19, 0.02)),
+          new THREE.Vector3(-0.42, 0.03, 0.08),
         ]);
       }
       return { pose, phaseIndex, contraction01: 0.48 + lift * 0.48, cycle01 };
@@ -764,10 +767,10 @@ export function evaluateLowerTendon(
     clampPoseArms(pose);
     eq.dumbbellL.visible = true;
     syncDumbbellToGrip(pose, 'L', eq.dumbbellL, V_X);
-  } else if (equip === 'band_hands' || equip === 'band_floor') {
-    // Anchored band stretched cleanly across hip crease down to studio floor pegs
+  } else if (equip === 'band_hands' || equip === 'band_floor' || equip === 'band_mid') {
+    // Anchored band stretched visibly above hip crease down to studio floor pegs
     const band = eq.use('resistanceBand');
-    const hipTop = pelvis.clone().addScaledVector(torsoForward, 0.145);
+    const hipTop = pelvis.clone().addScaledVector(torsoForward, 0.185);
     pose.handL.set(0.22, hipTop.y, hipTop.z);
     pose.handR.set(-0.22, hipTop.y, hipTop.z);
     pose.elbowPoleL.set(0.72, -0.45, -0.52).normalize();

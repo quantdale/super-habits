@@ -4,6 +4,8 @@ import {
   positionPilatesRing,
   positionYogaStrap,
 } from '@/reboot/workout/studio3d/equipmentYogaProps';
+import { positionBandBetween } from '@/reboot/workout/studio3d/poseHelpers';
+import { solveRig } from '@/reboot/workout/studio3d/rigSolver';
 import {
   mountHeldEquipment,
   type HeldEquipKind,
@@ -177,6 +179,22 @@ export function mountYogaAuxProps(
     const roller = eq.use('foamRoller');
     roller.root.rotation.set(0, Math.PI / 2, 0);
     roller.root.position.set(pose.pelvis.x - 0.16, 0.099, pose.pelvis.z);
+  } else if (prop === 'band_thighs') {
+    const solved = solveRig(pose);
+    const ptL = solved.L.hip.clone().lerp(solved.L.knee, 0.58);
+    const ptR = solved.R.hip.clone().lerp(solved.R.knee, 0.58);
+    const span = new THREE.Vector3().subVectors(ptL, ptR);
+    if (span.lengthSq() < 1e-4) span.set(1, 0, 0);
+    span.normalize();
+    const thighDir = new THREE.Vector3().subVectors(solved.L.knee, solved.L.hip).normalize();
+    const front = new THREE.Vector3().crossVectors(thighDir, span).normalize();
+    const outerL = ptL.clone().addScaledVector(span, 0.088);
+    const outerR = ptR.clone().addScaledVector(span, -0.088);
+    const p0 = outerL.clone().addScaledVector(front, 0.082);
+    const p1 = outerR.clone().addScaledVector(front, 0.082);
+    const p2 = outerR.clone().addScaledVector(front, -0.082);
+    const p3 = outerL.clone().addScaledVector(front, -0.082);
+    positionBandBetween(eq.use('resistanceBand'), [p0, p1, p2, p3, p0]);
   } else if (prop === 'strap' || useStrap) {
     const strap = eq.use('yogaStrap');
     const targetFoot = pose.footL.y >= pose.footR.y ? pose.footL : pose.footR;

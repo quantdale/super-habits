@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import {
+  aimArm,
   computeCurvedSpineMid,
+  easeInOut,
   positionRingsAt,
   type AnimationFrameOutput,
 } from '@/reboot/workout/studio3d/poseHelpers';
@@ -30,54 +32,147 @@ export function evaluateSuspensionTrx(
   const { t, sin, pulse2, d, drive, rom, phaseIndex, cycle01 } = timing;
 
   // -------------------------------------------------------------------------
-  // 1. TRX CHEST PRESS
+  // 1. TRX CHEST PRESS (HIGH INCLINE, MID-ANGLE, WIDE STANCE, LENGTHENED PARTIAL)
   // -------------------------------------------------------------------------
   if (kind === 'trx_chest_press') {
-    const ang = 0.62 - d * 0.16;
-    const handW = THREE.MathUtils.lerp(0.38, 0.45, d);
-    const handY = THREE.MathUtils.lerp(0.68, 0.62, d);
-    const handZ = THREE.MathUtils.lerp(0.68, 0.56, d);
+    const isHigh = subStyle === 'high_incline';
+    const isWide = subStyle === 'wide_stance';
+    const isPartial = subStyle === 'lengthened_partial';
+    // Lengthened-partial stays strictly in the bottom stretched half of the press
+    const pressD = isPartial ? 0.52 + 0.48 * d : d;
+    const baseAng = isHigh ? 0.98 : 0.88;
+    const ang = baseAng - pressD * (isHigh ? 0.16 : 0.18);
+    const handW = THREE.MathUtils.lerp(0.3, 0.45, pressD);
+    const handY = THREE.MathUtils.lerp(isHigh ? 1.0 : 0.88, isHigh ? 0.94 : 0.84, pressD);
+    const handZ = THREE.MathUtils.lerp(isHigh ? 0.72 : 0.82, isHigh ? 0.54 : 0.64, pressD);
+    const stanceHalf = isWide ? 0.3 : variant === 1 ? 0.08 : 0.16;
     const pose = makeStraightPlankPose({
       ang,
       surfaceY: 0.012,
-      footZ: -0.66,
-      stanceHalf: variant === 1 ? 0.08 : 0.16,
+      footZ: isHigh ? -0.34 : -0.44,
+      stanceHalf,
       handL: new THREE.Vector3(handW, handY, handZ),
       handR: new THREE.Vector3(-handW, handY, handZ),
       handPosture: 'grip',
-      elbowPoleL: new THREE.Vector3(0.74, 0.32, -0.58).normalize(),
-      elbowPoleR: new THREE.Vector3(-0.74, 0.32, -0.58).normalize(),
+      elbowPoleL: new THREE.Vector3(0.78, 0.34, -0.52).normalize(),
+      elbowPoleR: new THREE.Vector3(-0.78, 0.34, -0.52).normalize(),
     });
     clampPoseArms(pose);
     positionRingsAt(eq.use('gymRings'), pose.handL, pose.handR);
-    return { pose, phaseIndex, contraction01: 0.45 + drive * 0.5, cycle01 };
+    return { pose, phaseIndex, contraction01: 0.45 + (1 - pressD * 0.5) * 0.5, cycle01 };
   }
 
   // -------------------------------------------------------------------------
-  // 2. TRX CLOCK PRESS & FLY
+  // 2. TRX CLOCK PRESS, INCLINE / CLAVICULAR / COSTAL FLY & FLY-TO-PRESS COMBO
   // -------------------------------------------------------------------------
   if (kind === 'trx_clock_fly') {
-    const ang = 0.7 - d * 0.11;
-    const isClock = variant === 1;
-    const xL = THREE.MathUtils.lerp(0.26, isClock ? 0.48 : 0.54, d);
-    const xR = THREE.MathUtils.lerp(0.26, 0.54, d);
-    const yL = THREE.MathUtils.lerp(0.88, isClock ? 1.04 : 0.88, d);
-    const yR = THREE.MathUtils.lerp(0.88, isClock ? 0.84 : 0.88, d);
-    const zHand = THREE.MathUtils.lerp(0.68, 0.48, d);
+    const isClock = subStyle === 'clock_wave' || (subStyle === 'default' && variant === 1);
+    const isLowToHigh = subStyle === 'fly_low_to_high';
+    const isHighToLow = subStyle === 'fly_high_to_low';
+    const isFlyToPress = subStyle === 'fly_to_press_combo';
+
+    let ang: number;
+    let handL: THREE.Vector3;
+    let handR: THREE.Vector3;
+    let outPhase: 0 | 1 | 2 | 3 = phaseIndex;
+    let pressPoleBlend = 0;
+
+    if (isFlyToPress) {
+      // 4-phase mechanical drop-set: 0) Wide straight-arm fly lower -> 1) Bottom elbow tuck -> 2) Power chest press -> 3) Top reset
+      if (t < 0.42) {
+        const u = easeInOut(t / 0.42);
+        ang = THREE.MathUtils.lerp(0.92, 0.74, u);
+        const hx = THREE.MathUtils.lerp(0.22, 0.58, u);
+        const hz = THREE.MathUtils.lerp(0.8, 0.62, u);
+        handL = new THREE.Vector3(hx, 0.92, hz);
+        handR = new THREE.Vector3(-hx, 0.92, hz);
+        pressPoleBlend = 0;
+        outPhase = 0;
+      } else if (t < 0.58) {
+        const u = easeInOut((t - 0.42) / 0.16);
+        ang = 0.74;
+        const hx = THREE.MathUtils.lerp(0.58, 0.4, u);
+        const hy = THREE.MathUtils.lerp(0.92, 0.88, u);
+        const hz = THREE.MathUtils.lerp(0.62, 0.66, u);
+        handL = new THREE.Vector3(hx, hy, hz);
+        handR = new THREE.Vector3(-hx, hy, hz);
+        pressPoleBlend = u;
+        outPhase = 1;
+      } else if (t < 0.88) {
+        const u = easeInOut((t - 0.58) / 0.3);
+        ang = THREE.MathUtils.lerp(0.74, 0.92, u);
+        const hx = THREE.MathUtils.lerp(0.4, 0.22, u);
+        const hz = THREE.MathUtils.lerp(0.66, 0.8, u);
+        handL = new THREE.Vector3(hx, THREE.MathUtils.lerp(0.88, 0.92, u), hz);
+        handR = new THREE.Vector3(-hx, THREE.MathUtils.lerp(0.88, 0.92, u), hz);
+        pressPoleBlend = 1 - easeInOut((t - 0.58) / 0.42);
+        outPhase = 2;
+      } else {
+        ang = 0.92;
+        handL = new THREE.Vector3(0.22, 0.92, 0.8);
+        handR = new THREE.Vector3(-0.22, 0.92, 0.8);
+        pressPoleBlend = 1 - easeInOut((t - 0.58) / 0.42);
+        outPhase = 3;
+      }
+    } else if (isClock) {
+      // Multi-vector clock sweep: first half presses right while left sweeps 10-12 o'clock high; second half sweeps wide 3 o'clock
+      const half1 = t < 0.5 ? 0.5 - 0.5 * Math.cos(t * Math.PI * 4) : 0;
+      const half2 = t >= 0.5 ? 0.5 - 0.5 * Math.cos((t - 0.5) * Math.PI * 4) : 0;
+      const reach = Math.max(half1, half2) * rom;
+      ang = 0.92 - reach * 0.15;
+      // Left hand sweeps high diagonal on half1, stays pressing on half2; right hand mirrors on half2
+      handL = new THREE.Vector3(
+        THREE.MathUtils.lerp(0.26, 0.54, half1) + half2 * 0.12,
+        THREE.MathUtils.lerp(0.92, 1.24, half1) - half2 * 0.06,
+        THREE.MathUtils.lerp(0.78, 0.62, reach),
+      );
+      handR = new THREE.Vector3(
+        -THREE.MathUtils.lerp(0.26, 0.56, half2) - half1 * 0.12,
+        THREE.MathUtils.lerp(0.92, 1.06, half2) - half1 * 0.06,
+        THREE.MathUtils.lerp(0.78, 0.62, reach),
+      );
+    } else if (isLowToHigh) {
+      // Low-to-High Clavicular Fly: opens wide & low, scoops upward & inward to upper-chest peak
+      ang = 0.9 - d * 0.14;
+      const hx = THREE.MathUtils.lerp(0.2, 0.56, d);
+      const hy = THREE.MathUtils.lerp(1.18, 0.74, d);
+      const hz = THREE.MathUtils.lerp(0.8, 0.64, d);
+      handL = new THREE.Vector3(hx, hy, hz);
+      handR = new THREE.Vector3(-hx, hy, hz);
+    } else if (isHighToLow) {
+      // High-to-Low Costal Fly: opens wide & high, sweeps downward & inward to lower-chest squeeze
+      ang = 0.9 - d * 0.14;
+      const hx = THREE.MathUtils.lerp(0.2, 0.56, d);
+      const hy = THREE.MathUtils.lerp(0.74, 1.18, d);
+      const hz = THREE.MathUtils.lerp(0.82, 0.62, d);
+      handL = new THREE.Vector3(hx, hy, hz);
+      handR = new THREE.Vector3(-hx, hy, hz);
+    } else {
+      // Incline Sternal Strap Chest Fly: crisp wide horizontal barrel-hug arc
+      ang = 0.92 - d * 0.14;
+      const hx = THREE.MathUtils.lerp(0.22, 0.58, d);
+      const hz = THREE.MathUtils.lerp(0.8, 0.6, d);
+      handL = new THREE.Vector3(hx, 0.94, hz);
+      handR = new THREE.Vector3(-hx, 0.94, hz);
+    }
+
+    const epX = THREE.MathUtils.lerp(0.42, 0.72, pressPoleBlend);
+    const epY = THREE.MathUtils.lerp(-0.78, 0.25, pressPoleBlend);
+    const epZ = THREE.MathUtils.lerp(-0.46, -0.64, pressPoleBlend);
     const pose = makeStraightPlankPose({
       ang,
       surfaceY: 0.012,
-      footZ: -0.58,
+      footZ: -0.44,
       stanceHalf: 0.17,
-      handL: new THREE.Vector3(xL, yL, zHand),
-      handR: new THREE.Vector3(-xR, yR, zHand),
+      handL,
+      handR,
       handPosture: 'grip',
-      elbowPoleL: new THREE.Vector3(0.38, -0.82, -0.43).normalize(),
-      elbowPoleR: new THREE.Vector3(-0.38, -0.82, -0.43).normalize(),
+      elbowPoleL: new THREE.Vector3(epX, epY, epZ).normalize(),
+      elbowPoleR: new THREE.Vector3(-epX, epY, epZ).normalize(),
     });
     clampPoseArms(pose);
     positionRingsAt(eq.use('gymRings'), pose.handL, pose.handR);
-    return { pose, phaseIndex, contraction01: 0.45 + d * 0.5, cycle01 };
+    return { pose, phaseIndex: outPhase, contraction01: 0.45 + d * 0.5, cycle01 };
   }
 
   // -------------------------------------------------------------------------
@@ -241,7 +336,7 @@ export function evaluateSuspensionTrx(
       handForwardR: FWD_Z.clone(),
     };
     if (isSliders) {
-      placeFloorSliders(eq, pose.footL, pose.footR);
+      placeFloorSliders(eq, pose.footL, pose.footR, 0.08);
     } else if (isStraps) {
       positionFootStrapsAt(eq.use('suspensionFootStraps'), pose.footL, pose.footR, -0.74);
     }
@@ -254,33 +349,38 @@ export function evaluateSuspensionTrx(
   if (kind === 'trx_sprinter_start') {
     const surge = drive;
     const lean = 0.58 - surge * 0.14;
+    const pelX = 0.05;
     const pelY = 0.68 + surge * 0.18;
     const pelZ = 0.06 + surge * 0.18;
-    const pelvis = new THREE.Vector3(0, pelY, pelZ);
+    const pelvis = new THREE.Vector3(pelX, pelY, pelZ);
     const ribcage = new THREE.Vector3(
-      0,
+      pelX,
       pelY + 0.44 * Math.cos(lean),
       pelZ + 0.44 * Math.sin(lean),
     );
-    const head = new THREE.Vector3(0, pelY + 0.64 * Math.cos(lean), pelZ + 0.64 * Math.sin(lean));
+    const head = new THREE.Vector3(
+      pelX,
+      pelY + 0.64 * Math.cos(lean),
+      pelZ + 0.64 * Math.sin(lean),
+    );
     const pose: RigPose = {
       pelvis,
       ribcage,
       head,
       torsoForward: new THREE.Vector3(0, -Math.sin(lean), Math.cos(lean)).normalize(),
       torsoRight: new THREE.Vector3(-1, 0, 0),
-      handL: new THREE.Vector3(0.39, ribcage.y - 0.16, ribcage.z + 0.16),
-      handR: new THREE.Vector3(-0.39, ribcage.y - 0.16, ribcage.z + 0.16),
+      handL: new THREE.Vector3(pelX + 0.38, ribcage.y - 0.16, ribcage.z + 0.16),
+      handR: new THREE.Vector3(pelX - 0.38, ribcage.y - 0.16, ribcage.z + 0.16),
       footL: new THREE.Vector3(0.14, 0.008 + surge * 0.045, 0.08),
       footR: new THREE.Vector3(
         -0.15,
-        THREE.MathUtils.lerp(0.03, 0.42, surge),
-        THREE.MathUtils.lerp(-0.56, 0.34, surge),
+        THREE.MathUtils.lerp(0.03, 0.48, surge),
+        THREE.MathUtils.lerp(-0.56, 0.38, surge),
       ),
       elbowPoleL: new THREE.Vector3(0.55, -0.35, -0.75).normalize(),
       elbowPoleR: new THREE.Vector3(-0.55, -0.35, -0.75).normalize(),
       kneePoleL: new THREE.Vector3(0.08, 0.3, 0.95).normalize(),
-      kneePoleR: new THREE.Vector3(-0.08, 0.4 + surge * 0.42, 0.88).normalize(),
+      kneePoleR: new THREE.Vector3(-0.08, 0.45 + surge * 0.35, 0.86).normalize(),
       footForwardL: new THREE.Vector3(0, -surge * 0.36, 0.93).normalize(),
       footForwardR: new THREE.Vector3(0, -0.25, 0.97).normalize(),
       handPostureL: 'grip',
@@ -388,7 +488,7 @@ export function evaluateSuspensionTrx(
       handPalmNormalR: UP.clone(),
     };
     if (isSliders) {
-      placeFloorSliders(eq, pose.footL, pose.footR);
+      placeFloorSliders(eq, pose.footL, pose.footR, -0.02);
     } else if (isStraps) {
       positionFootStrapsAt(eq.use('suspensionFootStraps'), pose.footL, pose.footR, 0.72);
     }
@@ -396,7 +496,7 @@ export function evaluateSuspensionTrx(
   }
 
   // -------------------------------------------------------------------------
-  // 9. TRX / BALANCE-PAD / SLIDER / KNEE SIDE PLANK DIP
+  // 9. TRX / BALANCE-PAD / SLIDER / KNEE FOREARM SIDE PLANK DIP
   // -------------------------------------------------------------------------
   if (kind === 'trx_side_plank_dip') {
     eq.floorMat.visible = true;
@@ -407,16 +507,21 @@ export function evaluateSuspensionTrx(
 
     if (isPad) {
       const pad = eq.use('balancePad');
-      pad.root.position.set(0.1, 0.024, 0.42);
+      // Center foam balance pad directly beneath right elbow (x=0) and forearm/palm (x=+0.256)
+      pad.root.position.set(0.12, 0.024, 0.42);
     }
 
     const dip = d;
-    const padBoost = isPad ? 0.05 : 0;
-    const pelY =
-      THREE.MathUtils.lerp(isKneeBridge ? 0.44 : 0.56, isKneeBridge ? 0.3 : 0.32, dip) + padBoost;
-    const ribY =
-      THREE.MathUtils.lerp(isKneeBridge ? 0.56 : 0.58, isKneeBridge ? 0.53 : 0.555, dip) + padBoost;
-    const headY = ribY + 0.05;
+    // Exact forearm side-plank height: right shoulder sits 0.196m below ribcage, upperArm = 0.274m,
+    // so elbow rests squarely on balancePad top (y = 0.095) when ribY ≈ 0.565, or on mat (y = 0.052) when ribY ≈ 0.522.
+    const elbowSurfaceY = isPad ? 0.116 : 0.052;
+    const ribY = THREE.MathUtils.lerp(elbowSurfaceY + 0.47, elbowSurfaceY + 0.445, dip);
+    const pelY = THREE.MathUtils.lerp(
+      isKneeBridge ? elbowSurfaceY + 0.36 : elbowSurfaceY + 0.45,
+      elbowSurfaceY + 0.22,
+      dip,
+    );
+    const headY = ribY + 0.045;
     const pelvis = new THREE.Vector3(0, pelY, 0);
     const ribcage = new THREE.Vector3(0, ribY, 0.42);
     const head = new THREE.Vector3(0, headY, 0.62);
@@ -440,16 +545,12 @@ export function evaluateSuspensionTrx(
       head,
       torsoForward: new THREE.Vector3(1, 0, 0),
       torsoRight: new THREE.Vector3(0, -1, 0),
-      handL: reachUp
-        ? new THREE.Vector3(0, ribY + 0.68, 0.42)
-        : new THREE.Vector3(0.04, pelY + 0.14, 0.08),
-      handR: new THREE.Vector3(0.25, (isKneeBridge ? 0.12 : 0.095) + padBoost, 0.42),
+      handL: new THREE.Vector3(0.04, pelY + 0.14, 0.08),
+      handR: new THREE.Vector3(0.256, elbowSurfaceY, 0.42),
+      elbowPoleL: new THREE.Vector3(-0.2, 0.85, -0.48).normalize(),
+      elbowPoleR: new THREE.Vector3(-0.32, -0.94, 0).normalize(),
       footL,
       footR,
-      elbowPoleL: reachUp
-        ? new THREE.Vector3(-0.2, 0, -0.95).normalize()
-        : new THREE.Vector3(-0.2, 0.85, -0.48).normalize(),
-      elbowPoleR: new THREE.Vector3(-0.62, -0.78, 0).normalize(),
       kneePoleL: isKneeBridge
         ? new THREE.Vector3(0.88, 0.48, 0).normalize()
         : new THREE.Vector3(1, 0, 0),
@@ -459,6 +560,10 @@ export function evaluateSuspensionTrx(
       handPalmNormalR: UP.clone(),
       handForwardR: new THREE.Vector3(1, 0, 0),
     };
+    if (reachUp) {
+      // Lock top arm straight vertically toward the ceiling
+      aimArm(pose, 'L', UP, UP);
+    }
     if (isSliders) {
       placeFloorSliders(eq, null, pose.footR);
     } else if (isStraps) {

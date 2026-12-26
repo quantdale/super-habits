@@ -46,23 +46,33 @@ export function buildOrthoTorsoFrame(
   return { spineDir, torsoForward, torsoRight };
 }
 
-/** Places floor slider discs cleanly under the active gliding foot/hand contacts on the mat. */
+/**
+ * Places floor slider discs cleanly under the active gliding foot/hand contacts.
+ * Automatically grounds each disc onto `floorMat` (y = 0.024) when inside the mat footprint,
+ * or directly onto the studio deck (y = 0.002) when gliding wider/farther than the mat.
+ */
 export function placeFloorSliders(
   eq: EquipmentSet,
   posL: THREE.Vector3 | null,
   posR: THREE.Vector3 | null,
-  surfaceY = 0.024,
+  offsetZ = 0,
 ): void {
   const sliders = eq.use('floorSliders');
+  const matOn = eq.floorMat.visible;
+  const surfaceAt = (x: number, z: number) =>
+    matOn && Math.abs(x) <= 0.41 && Math.abs(z) <= 0.96 ? 0.024 : 0.002;
+
   if (posL) {
+    const z = posL.z + offsetZ;
     sliders.discL.visible = true;
-    sliders.discL.position.set(posL.x, surfaceY, posL.z);
+    sliders.discL.position.set(posL.x, surfaceAt(posL.x, z), z);
   } else {
     sliders.discL.visible = false;
   }
   if (posR) {
+    const z = posR.z + offsetZ;
     sliders.discR.visible = true;
-    sliders.discR.position.set(posR.x, surfaceY, posR.z);
+    sliders.discR.position.set(posR.x, surfaceAt(posR.x, z), z);
   } else {
     sliders.discR.visible = false;
   }

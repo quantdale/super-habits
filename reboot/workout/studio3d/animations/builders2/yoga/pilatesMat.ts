@@ -1,11 +1,15 @@
 import * as THREE from 'three';
 import {
   computeCurvedSpineMid,
+  easeInOut,
   makeSeatedBase,
   swingPhase,
   type AnimationFrameOutput,
 } from '@/reboot/workout/studio3d/poseHelpers';
-import { clampPoseArms } from '@/reboot/workout/studio3d/animations/builders/common';
+import {
+  clampPoseArms,
+  transformPoseWorld,
+} from '@/reboot/workout/studio3d/animations/builders/common';
 import type { EquipmentSet } from '@/reboot/workout/studio3d/equipment';
 import type { RigPose } from '@/reboot/workout/studio3d/rigTypes';
 import {
@@ -38,9 +42,17 @@ export function evaluatePilatesMat(
     contraction01: number,
     outPhase: 0 | 1 | 2 | 3 = phaseIndex,
     handledBlock = false,
+    handledEquip = false,
   ): AnimationFrameOutput => {
     clampPoseArms(pose);
-    mountYogaAuxProps(eq, pose, equip, prop, useYogaBlock && !handledBlock, useStrap);
+    mountYogaAuxProps(
+      eq,
+      pose,
+      handledEquip ? 'none' : equip,
+      prop,
+      useYogaBlock && !handledBlock,
+      useStrap,
+    );
     return {
       pose,
       phaseIndex: outPhase,
@@ -93,6 +105,176 @@ export function evaluatePilatesMat(
         handPalmNormalR: UP.clone(),
       };
       return done(pose, 0.78, swingPhase(t));
+    }
+
+    if (isBoomerang) {
+      // Classical Boomerang: 0) Roll-Over overhead -> 1) Crossed-ankle switch -> 2) Teaser V-balance -> 3) Forward fold hands clasped behind back
+      type BoomerangKey = {
+        pelvis: THREE.Vector3;
+        ribcage: THREE.Vector3;
+        head: THREE.Vector3;
+        handL: THREE.Vector3;
+        handR: THREE.Vector3;
+        footL: THREE.Vector3;
+        footR: THREE.Vector3;
+        curve: number;
+        foldPole: number;
+      };
+      const kRollA: BoomerangKey = {
+        pelvis: new THREE.Vector3(0, 0.6, -0.24),
+        ribcage: new THREE.Vector3(0, 0.21, -0.36),
+        head: new THREE.Vector3(0, 0.19, -0.56),
+        handL: new THREE.Vector3(0.24, 0.048, 0.14),
+        handR: new THREE.Vector3(-0.24, 0.048, 0.14),
+        footL: new THREE.Vector3(0.06, 0.66, -1.0),
+        footR: new THREE.Vector3(-0.06, 0.5, -1.0),
+        curve: -0.03,
+        foldPole: 0,
+      };
+      const kSwitchOpen: BoomerangKey = {
+        pelvis: new THREE.Vector3(0, 0.62, -0.24),
+        ribcage: new THREE.Vector3(0, 0.21, -0.36),
+        head: new THREE.Vector3(0, 0.19, -0.56),
+        handL: new THREE.Vector3(0.24, 0.048, 0.14),
+        handR: new THREE.Vector3(-0.24, 0.048, 0.14),
+        footL: new THREE.Vector3(0.3, 0.58, -0.96),
+        footR: new THREE.Vector3(-0.3, 0.58, -0.96),
+        curve: -0.03,
+        foldPole: 0,
+      };
+      const kRollB: BoomerangKey = {
+        ...kRollA,
+        footL: new THREE.Vector3(0.06, 0.5, -1.0),
+        footR: new THREE.Vector3(-0.06, 0.66, -1.0),
+      };
+      const kOverhead: BoomerangKey = {
+        pelvis: new THREE.Vector3(0, 0.42, -0.16),
+        ribcage: new THREE.Vector3(0, 0.24, -0.38),
+        head: new THREE.Vector3(0, 0.24, -0.58),
+        handL: new THREE.Vector3(0.26, 0.08, 0.12),
+        handR: new THREE.Vector3(-0.26, 0.08, 0.12),
+        footL: new THREE.Vector3(0.11, 1.18, -0.16),
+        footR: new THREE.Vector3(-0.11, 1.18, -0.16),
+        curve: -0.03,
+        foldPole: 0,
+      };
+      const kTeaser: BoomerangKey = {
+        pelvis: new THREE.Vector3(0, 0.165, 0.02),
+        ribcage: new THREE.Vector3(0, 0.51, -0.22),
+        head: new THREE.Vector3(0, 0.69, -0.32),
+        handL: new THREE.Vector3(0.22, 0.66, 0.26),
+        handR: new THREE.Vector3(-0.22, 0.66, 0.26),
+        footL: new THREE.Vector3(0.11, 0.68, 0.56),
+        footR: new THREE.Vector3(-0.11, 0.68, 0.56),
+        curve: 0.02,
+        foldPole: 0,
+      };
+      const kFold: BoomerangKey = {
+        pelvis: new THREE.Vector3(0, 0.165, -0.1),
+        ribcage: new THREE.Vector3(0, 0.51, 0.18),
+        head: new THREE.Vector3(0, 0.61, 0.34),
+        handL: new THREE.Vector3(0.06, 0.82, -0.08),
+        handR: new THREE.Vector3(-0.06, 0.82, -0.08),
+        footL: new THREE.Vector3(0.12, 0.08, 0.74),
+        footR: new THREE.Vector3(-0.12, 0.08, 0.74),
+        curve: -0.04,
+        foldPole: 1,
+      };
+      const kReturnRoll: BoomerangKey = {
+        pelvis: new THREE.Vector3(0, 0.24, -0.04),
+        ribcage: new THREE.Vector3(0, 0.42, -0.38),
+        head: new THREE.Vector3(0, 0.54, -0.54),
+        handL: new THREE.Vector3(0.28, 0.2, 0.08),
+        handR: new THREE.Vector3(-0.28, 0.2, 0.08),
+        footL: new THREE.Vector3(0.13, 0.78, 0.4),
+        footR: new THREE.Vector3(-0.13, 0.78, 0.4),
+        curve: -0.03,
+        foldPole: 0,
+      };
+
+      const lerpKey = (a: BoomerangKey, b: BoomerangKey, uRaw: number): BoomerangKey => {
+        const u = easeInOut(uRaw);
+        return {
+          pelvis: a.pelvis.clone().lerp(b.pelvis, u),
+          ribcage: a.ribcage.clone().lerp(b.ribcage, u),
+          head: a.head.clone().lerp(b.head, u),
+          handL: a.handL.clone().lerp(b.handL, u),
+          handR: a.handR.clone().lerp(b.handR, u),
+          footL: a.footL.clone().lerp(b.footL, u),
+          footR: a.footR.clone().lerp(b.footR, u),
+          curve: THREE.MathUtils.lerp(a.curve, b.curve, u),
+          foldPole: THREE.MathUtils.lerp(a.foldPole, b.foldPole, u),
+        };
+      };
+
+      let k: BoomerangKey;
+      let outPhase: 0 | 1 | 2 | 3;
+      if (t < 0.14) {
+        k = lerpKey(kRollA, kSwitchOpen, t / 0.14);
+        outPhase = 0;
+      } else if (t < 0.26) {
+        k = lerpKey(kSwitchOpen, kRollB, (t - 0.14) / 0.12);
+        outPhase = 1;
+      } else if (t < 0.36) {
+        k = lerpKey(kRollB, kOverhead, (t - 0.26) / 0.1);
+        outPhase = 2;
+      } else if (t < 0.46) {
+        k = lerpKey(kOverhead, kReturnRoll, (t - 0.36) / 0.1);
+        outPhase = 2;
+      } else if (t < 0.58) {
+        k = lerpKey(kReturnRoll, kTeaser, (t - 0.46) / 0.12);
+        outPhase = 2;
+      } else if (t < 0.66) {
+        k = kTeaser;
+        outPhase = 2;
+      } else if (t < 0.78) {
+        const segU = (t - 0.66) / 0.12;
+        k = lerpKey(kTeaser, kFold, segU);
+        const sweep = Math.sin(easeInOut(segU) * Math.PI);
+        k.handL.x += sweep * 0.22;
+        k.handR.x -= sweep * 0.22;
+        outPhase = 3;
+      } else if (t < 0.88) {
+        const segU = (t - 0.78) / 0.1;
+        k = lerpKey(kFold, kReturnRoll, segU);
+        const sweep = Math.sin(easeInOut(segU) * Math.PI);
+        k.handL.x += sweep * 0.32;
+        k.handR.x -= sweep * 0.32;
+        k.handL.z -= sweep * 0.16;
+        k.handR.z -= sweep * 0.16;
+        outPhase = 3;
+      } else if (t < 0.94) {
+        k = lerpKey(kReturnRoll, kOverhead, (t - 0.88) / 0.06);
+        outPhase = 0;
+      } else {
+        k = lerpKey(kOverhead, kRollA, (t - 0.94) / 0.06);
+        outPhase = 0;
+      }
+
+      const { torsoForward, torsoRight } = buildOrthoTorsoFrame(k.pelvis, k.ribcage);
+      const fb = k.foldPole;
+      const epX = THREE.MathUtils.lerp(0.55, 0.76, fb);
+      const epY = THREE.MathUtils.lerp(-0.35, -0.22, fb);
+      const epZ = THREE.MathUtils.lerp(-0.75, -0.61, fb);
+      const legDirL = k.footL.clone().sub(k.pelvis).normalize();
+      const legDirR = k.footR.clone().sub(k.pelvis).normalize();
+      const pose: RigPose = {
+        pelvis: k.pelvis,
+        spineMid: computeCurvedSpineMid(k.pelvis, k.ribcage, torsoForward, k.curve),
+        ribcage: k.ribcage,
+        head: k.head,
+        torsoForward,
+        torsoRight,
+        handL: k.handL,
+        handR: k.handR,
+        footL: k.footL,
+        footR: k.footR,
+        elbowPoleL: new THREE.Vector3(epX, epY, epZ).normalize(),
+        elbowPoleR: new THREE.Vector3(-epX, epY, epZ).normalize(),
+        kneePoleL: new THREE.Vector3(0.1, legDirL.z, -legDirL.y).normalize(),
+        kneePoleR: new THREE.Vector3(-0.1, legDirR.z, -legDirR.y).normalize(),
+      };
+      return done(pose, 0.82, outPhase);
     }
 
     const rise = isHold || isLegLower ? 0.92 : d;
@@ -188,9 +370,6 @@ export function evaluatePilatesMat(
       return done(pose, 0.8);
     }
 
-    if (isWallBridge) {
-      placeWallFace(eq, 'front', 0.8);
-    }
     const isSacralBlock = prop === 'block_sacrum' || useYogaBlock;
     const lift = isSacralBlock ? 0.16 : isWallBridge ? 0.24 * d : 0.24;
     const marchL =
@@ -206,9 +385,9 @@ export function evaluatePilatesMat(
         ? 0
         : (t >= 0.5 ? 0.5 - 0.5 * Math.cos((t - 0.5) * Math.PI * 4) : 0) * romClamped;
 
-    const pelvis = new THREE.Vector3(0, 0.16 + lift, 0.08);
-    const ribcage = new THREE.Vector3(0, 0.16 + lift * 0.35, -0.34);
-    const head = new THREE.Vector3(0, 0.165, -0.54);
+    const pelvis = new THREE.Vector3(0, 0.16 + lift, isWallBridge ? 0.02 : 0.08);
+    const ribcage = new THREE.Vector3(0, 0.16 + lift * 0.35, isWallBridge ? -0.4 : -0.34);
+    const head = new THREE.Vector3(0, 0.165, isWallBridge ? -0.6 : -0.54);
     const { torsoForward, torsoRight } = buildOrthoTorsoFrame(pelvis, ribcage);
 
     const pose: RigPose = {
@@ -218,27 +397,40 @@ export function evaluatePilatesMat(
       head,
       torsoForward,
       torsoRight,
-      handL: new THREE.Vector3(0.32, 0.04, 0.02),
-      handR: new THREE.Vector3(-0.32, 0.04, 0.02),
+      handL: new THREE.Vector3(0.32, 0.04, isWallBridge ? -0.06 : 0.02),
+      handR: new THREE.Vector3(-0.32, 0.04, isWallBridge ? -0.06 : 0.02),
       footL: isWallBridge
-        ? new THREE.Vector3(0.16, 0.44, 0.77)
+        ? new THREE.Vector3(0.16, 0.54 + lift * 0.18, 0.58)
         : isKick
           ? new THREE.Vector3(0.14, 0.42 + marchL * 0.44, 0.66 - marchL * 0.22)
           : new THREE.Vector3(0.16, 0.028 + marchL * 0.28, 0.62 - marchL * 0.18),
       footR: isWallBridge
-        ? new THREE.Vector3(-0.16, 0.44, 0.77)
+        ? new THREE.Vector3(-0.16, 0.54 + lift * 0.18, 0.58)
         : new THREE.Vector3(-0.16, 0.028 + marchR * 0.28, 0.62 - marchR * 0.18),
       footForwardL: isWallBridge ? UP.clone() : new THREE.Vector3(0, 0.22 * marchL, 1).normalize(),
       footForwardR: isWallBridge ? UP.clone() : new THREE.Vector3(0, 0.22 * marchR, 1).normalize(),
       elbowPoleL: new THREE.Vector3(0.75, 0.2, -0.62).normalize(),
       elbowPoleR: new THREE.Vector3(-0.75, 0.2, -0.62).normalize(),
-      kneePoleL: new THREE.Vector3(0.1, 0.94, isKick ? 0.34 : 0.34 - marchL * 0.35).normalize(),
-      kneePoleR: new THREE.Vector3(-0.1, 0.94, 0.34 - marchR * 0.35).normalize(),
+      kneePoleL: new THREE.Vector3(
+        0.1,
+        0.94,
+        isWallBridge ? -0.28 : isKick ? 0.34 : 0.34 - marchL * 0.35,
+      ).normalize(),
+      kneePoleR: new THREE.Vector3(
+        -0.1,
+        0.94,
+        isWallBridge ? -0.28 : 0.34 - marchR * 0.35,
+      ).normalize(),
       handPostureL: 'flat',
       handPostureR: 'flat',
       handPalmNormalL: UP.clone(),
       handPalmNormalR: UP.clone(),
     };
+    if (isWallBridge) {
+      // Orient supine mannequin with feet planted flat on FAR -Z wall so +X/+Z 3/4 camera is unobstructed
+      transformPoseWorld(pose, 0, 0, 0, Math.PI);
+      placeWallFace(eq, 'behind', pose.footL.z - 0.045);
+    }
     return done(pose, 0.72 + Math.max(marchL, marchR) * 0.2);
   }
 
@@ -343,20 +535,51 @@ export function evaluatePilatesMat(
 
     if (kind === 'pilates_mermaid') {
       const sideLift = prop === 'roller_side' ? 0.14 : 0;
+      const isPandiculation = subStyle === 'seated_pandiculation';
       const pose = makeSeatedBase(0.17 + sideLift, -0.06, 0.02, 0.5, 0.34);
-      const bend = (spec.isHold ? 0.24 : sin * 0.26) * romClamped;
-      pose.ribcage.x = bend;
-      pose.head.x = bend * 1.45;
+      const bendAngle = (spec.isHold ? 0.48 : sin * (isPandiculation ? 0.44 : 0.5)) * romClamped;
+      pose.ribcage.set(
+        Math.sin(bendAngle) * 0.44,
+        pose.pelvis.y + Math.cos(bendAngle) * 0.44,
+        -0.04,
+      );
+      pose.head.set(
+        Math.sin(bendAngle * 1.15) * 0.64,
+        pose.pelvis.y + Math.cos(bendAngle * 1.15) * 0.64,
+        -0.03,
+      );
+      const { torsoForward, torsoRight } = buildOrthoTorsoFrame(
+        pose.pelvis,
+        pose.ribcage,
+        new THREE.Vector3(-Math.cos(bendAngle), Math.sin(bendAngle), 0).normalize(),
+      );
+      pose.torsoForward = torsoForward;
+      pose.torsoRight = torsoRight;
       pose.spineMid = computeCurvedSpineMid(pose.pelvis, pose.ribcage, pose.torsoForward, 0.015);
-      // Z-sit mermaid legs
-      pose.footL.set(0.34, 0.08, 0.44);
-      pose.footR.set(-0.38, 0.08, -0.22);
-      pose.kneePoleL.set(0.75, 0.35, 0.56).normalize();
-      pose.kneePoleR.set(-0.82, 0.25, 0.51).normalize();
-      pose.handL.set(0.42 + bend * 0.6, 0.08 + sideLift, 0.04);
-      pose.handR.set(bend * 1.4 - 0.1, pose.head.y + 0.26 + br, 0.08);
-      pose.elbowPoleL.set(0.75, 0.35, -0.55).normalize();
-      pose.elbowPoleR.set(-0.62, 0.55, 0.56).normalize();
+      if (isPandiculation) {
+        // Seated cross-legged Hanna Somatics lateral waist-lengthening pandiculation
+        pose.footL.set(0.28, 0.08, 0.36);
+        pose.footR.set(-0.28, 0.08, 0.36);
+        pose.kneePoleL.set(0.86, 0.14, 0.49).normalize();
+        pose.kneePoleR.set(-0.86, 0.14, 0.49).normalize();
+        const bendR = Math.max(0, -bendAngle);
+        const bendL = Math.max(0, bendAngle);
+        pose.handL.set(0.38 - bendR * 0.24, pose.pelvis.y + 0.18 + bendR * 0.58 + br, 0.16);
+        pose.handR.set(-0.38 + bendL * 0.24, pose.pelvis.y + 0.18 + bendL * 0.58 + br, 0.16);
+        pose.elbowPoleL.set(0.82, 0.25, -0.52).normalize();
+        pose.elbowPoleR.set(-0.82, 0.25, -0.52).normalize();
+      } else {
+        // Z-sit mermaid legs
+        const bendRight = Math.max(0, -bendAngle);
+        pose.footL.set(0.34, 0.08, 0.44);
+        pose.footR.set(-0.38, 0.08, -0.22);
+        pose.kneePoleL.set(0.75, 0.35, 0.56).normalize();
+        pose.kneePoleR.set(-0.82, 0.25, 0.51).normalize();
+        pose.handL.set(0.44 + pose.ribcage.x * 0.45, 0.08 + sideLift + bendRight * 0.42, -0.02);
+        pose.handR.set(pose.head.x - 0.08, pose.head.y + 0.26 + br, 0.08);
+        pose.elbowPoleL.set(0.84, 0.4, -0.36).normalize();
+        pose.elbowPoleR.set(-0.62, 0.55, 0.56).normalize();
+      }
       return done(pose, 0.65, spec.isHold ? phaseIndex : swingPhase(t));
     }
 
@@ -458,6 +681,60 @@ export function evaluatePilatesMat(
   const isChestLift = subStyle === 'chest_lift';
   const isNeckPull = subStyle === 'neck_pull';
   const isCorkscrew = subStyle === 'corkscrew';
+
+  const isBallPass = kind === 'pilates_leg_stretch' && equip === 'medicine_ball';
+  if (isBallPass) {
+    // Pilates Single-Leg Stretch with Ball Pass: supine thoracic curl, alternating bent thigh lifted high vs 45° straight leg,
+    // passing the medicine ball cleanly underneath the bent thigh (zero head/thigh/pelvis clipping)
+    const pel = new THREE.Vector3(0, 0.165 + baseLift, 0.02);
+    const rib = new THREE.Vector3(0, 0.44 + baseLift, -0.18);
+    const hd = new THREE.Vector3(0, 0.56 + baseLift, -0.32);
+    const { torsoForward: tf, torsoRight: tr } = buildOrthoTorsoFrame(pel, rib);
+
+    // Smooth alternating bent-leg tuck vs 45° straight reach
+    const extL = 0.5 + 0.5 * sin;
+    const extR = 0.5 - 0.5 * sin;
+    // Bent leg lifts knee high (tabletop shin forward) creating open clearance beneath thigh;
+    // Extended leg shoots straight to 45° clean of the passing arms
+    const fL = new THREE.Vector3(
+      0.11 + extL * 0.03,
+      THREE.MathUtils.lerp(0.72, 0.68, extL) + baseLift,
+      THREE.MathUtils.lerp(0.46, 0.7, extL),
+    );
+    const fR = new THREE.Vector3(
+      -0.11 - extR * 0.03,
+      THREE.MathUtils.lerp(0.72, 0.68, extR) + baseLift,
+      THREE.MathUtils.lerp(0.46, 0.7, extR),
+    );
+
+    // Ball passes cleanly beneath the bent thigh well forward of pelvis (z = 0.36, radius 0.145)
+    const ballX = -sin * 0.06;
+    const ballY = 0.22 + baseLift;
+    const ballZ = 0.36;
+    const hL = new THREE.Vector3(ballX + 0.19, ballY + 0.02, ballZ - 0.02);
+    const hR = new THREE.Vector3(ballX - 0.19, ballY + 0.02, ballZ - 0.02);
+
+    const ballPose: RigPose = {
+      pelvis: pel,
+      spineMid: computeCurvedSpineMid(pel, rib, tf, -0.025),
+      ribcage: rib,
+      head: hd,
+      torsoForward: tf,
+      torsoRight: tr,
+      handL: hL,
+      handR: hR,
+      footL: fL,
+      footR: fR,
+      elbowPoleL: new THREE.Vector3(0.98, 0.05, 0.18).normalize(),
+      elbowPoleR: new THREE.Vector3(-0.98, 0.05, 0.18).normalize(),
+      kneePoleL: new THREE.Vector3(0.08, 0.96, -0.25 * (1 - extL)).normalize(),
+      kneePoleR: new THREE.Vector3(-0.08, 0.96, -0.25 * (1 - extR)).normalize(),
+    };
+    clampPoseArms(ballPose);
+    const mb = eq.use('medicineBall');
+    mb.root.position.lerpVectors(ballPose.handL, ballPose.handR, 0.5);
+    return done(ballPose, 0.78 + wave * 0.14, swingPhase(t), false, true);
+  }
 
   const curl = isRoll
     ? isChestLift

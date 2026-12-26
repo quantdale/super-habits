@@ -107,10 +107,10 @@ export function createHorizontalPushEvaluator(spec: HorizontalPushSpec): Exercis
       turnPose(pose, -0.45);
       eq.inclineBench.rotation.y = base === 'bench_back' ? -0.45 : 0;
       if (base === 'stand' || base === 'stagger') {
-        // Near enough to the far column to hold on to it
-        shiftPose(pose, v(0.38, 0, 0));
-        pose.handL.set(0.985, pose.ribcage.y + 0.04, -0.06);
-        pose.elbowPoleL.set(0.3, -0.9, -0.3).normalize();
+        // Stand close enough to the far crossover upright so the bracing hand wraps directly on it
+        shiftPose(pose, v(0.5, 0, -0.05));
+        pose.handL.set(1.075, pose.ribcage.y + 0.04, -0.08);
+        pose.elbowPoleL.set(0.35, -0.88, -0.32).normalize();
         gripWithThumb(pose, 'L', v(0, 1, 0));
       } else handOnHip(pose, 'L');
     } else if (sides === 'right') handOnHip(pose, 'L');

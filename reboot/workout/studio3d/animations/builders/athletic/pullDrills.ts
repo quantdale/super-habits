@@ -16,6 +16,7 @@ import {
   type Pair,
   type V3,
 } from '@/reboot/workout/studio3d/animations/builders/athletic/acts';
+import { anchorBandPost } from '@/reboot/workout/studio3d/animations/builders/athletic/track/scene';
 
 /** Golf turns and swimming strokes against a cable or band. */
 
@@ -203,7 +204,8 @@ const bandTurn = () => {
     ],
     finish: (pose, { eq }) => {
       const mid = pose.handL.clone().lerp(pose.handR, 0.5);
-      positionBandBetween(eq.use('resistanceBand'), [new THREE.Vector3(0.98, 1.0, 0.28), mid]);
+      const ring = anchorBandPost(eq, 0.96, 1.04, 0.52);
+      positionBandBetween(eq.use('resistanceBand'), [ring, mid]);
       pose.handPostureL = pose.handPostureR = 'grip';
     },
   });
@@ -297,11 +299,8 @@ const butterfly = () =>
     props: ({ eq }: ActFrame) => showTurfTrack(eq, { showLane: false, showGrid: true }),
     finish: (pose, { eq }) => {
       down(pose);
-      positionBandBetween(eq.use('resistanceBand'), [
-        pose.handL,
-        new THREE.Vector3(0, 0.78, 1.12),
-        pose.handR,
-      ]);
+      const ring = anchorBandPost(eq, -0.22, 0.78, 1.06);
+      positionBandBetween(eq.use('resistanceBand'), [pose.handL, ring, pose.handR]);
     },
   });
 

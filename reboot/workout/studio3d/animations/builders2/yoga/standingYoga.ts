@@ -2,10 +2,14 @@ import * as THREE from 'three';
 import {
   aimLeg,
   computeCurvedSpineMid,
+  easeInOut,
   makeStandingBase,
   type AnimationFrameOutput,
 } from '@/reboot/workout/studio3d/poseHelpers';
-import { clampPoseArms } from '@/reboot/workout/studio3d/animations/builders/common';
+import {
+  clampPoseArms,
+  transformPoseWorld,
+} from '@/reboot/workout/studio3d/animations/builders/common';
 import type { EquipmentSet } from '@/reboot/workout/studio3d/equipment';
 import type { RigPose } from '@/reboot/workout/studio3d/rigTypes';
 import {
@@ -33,7 +37,7 @@ export function evaluateStandingYoga(
     prop = 'none',
     subStyle = 'default',
   } = spec;
-  const { sin, wave, d, br, phaseIndex, cycle01 } = timing;
+  const { t, sin, wave, d, br, phaseIndex, cycle01 } = timing;
 
   const done = (
     pose: RigPose,
@@ -58,7 +62,130 @@ export function evaluateStandingYoga(
     const isCrescent = kind === 'yoga_crescent_lunge';
     const isCactus = subStyle === 'cactus' || variant === 1;
     const isHalfSplit = subStyle === 'half_split_flow';
-    const isLowLunge = subStyle === 'low_lunge';
+    const isDragon = subStyle === 'dragon_lunge';
+    const isPyramidFlow =
+      subStyle === 'pyramid_to_low_lunge' || (subStyle === 'low_lunge' && !isCactus);
+    const isLowLunge = subStyle === 'low_lunge' && isCactus;
+
+    if (isDragon) {
+      // Yin Fire-Breathing Dragon: low lunge, rear knee resting on mat with tucked rear toes, deep hip sink, hands low framing front foot
+      const sink = 0.04 * d;
+      const pelY = 0.43 - sink;
+      const pelZ = 0.12 + sink;
+      const lean = 0.34;
+      const pose = makeStandingBase(pelY, lean, 0.14);
+      pose.pelvis.set(0, pelY, pelZ);
+      pose.ribcage.set(0, pelY + 0.44 * Math.cos(lean), pelZ + 0.44 * Math.sin(lean));
+      pose.head.set(0, pelY + 0.64 * Math.cos(lean), pelZ + 0.64 * Math.sin(lean));
+      pose.spineMid = computeCurvedSpineMid(pose.pelvis, pose.ribcage, pose.torsoForward, 0.02);
+      pose.footL.set(0.16, 0.024, 0.56);
+      pose.footForwardL = FWD_Z.clone();
+      pose.kneePoleL.set(0.14, 0.28, 0.95).normalize();
+      // Rear knee low/resting on mat with tucked toes pressing mat
+      pose.footR.set(-0.14, 0.095, -0.58);
+      pose.footForwardR = new THREE.Vector3(0, -0.78, 0.62).normalize();
+      pose.kneePoleR.set(-0.06, -0.95, 0.3).normalize();
+      pose.handL.set(0.28, 0.036, 0.46);
+      pose.handR.set(-0.12, 0.036, 0.46);
+      pose.elbowPoleL.set(0.45, 0.25, -0.86).normalize();
+      pose.elbowPoleR.set(-0.45, 0.25, -0.86).normalize();
+      pose.handPostureL = 'flat';
+      pose.handPostureR = 'flat';
+      pose.handPalmNormalL = UP.clone();
+      pose.handPalmNormalR = UP.clone();
+      pose.handForwardL = FWD_Z.clone();
+      pose.handForwardR = FWD_Z.clone();
+      return done(pose, 0.66 + 0.12 * d);
+    }
+
+    if (isPyramidFlow) {
+      // Moon Salutation Pyramid Fold -> soften front knee & lower rear knee -> Low Crescent Lunge -> return
+      let lungeP: number;
+      let armsUp: number;
+      let outPhase: 0 | 1 | 2 | 3;
+      if (t < 0.26) {
+        // Phase 0: Pyramid forward fold over straight front leg
+        lungeP = 0;
+        armsUp = 0;
+        outPhase = 0;
+      } else if (t < 0.54) {
+        // Phase 1-2: Soften front knee & lower rear knee gently onto mat
+        const u = easeInOut((t - 0.26) / 0.28);
+        lungeP = u;
+        armsUp = 0;
+        outPhase = u < 0.5 ? 1 : 2;
+      } else if (t < 0.8) {
+        // Phase 3: Low Crescent Lunge with arms sweeping skyward
+        const u = easeInOut((t - 0.54) / 0.26);
+        lungeP = 1;
+        armsUp = u;
+        outPhase = 3;
+      } else {
+        // Smooth return to Pyramid Fold
+        const u = easeInOut((t - 0.8) / 0.2);
+        lungeP = 1 - u;
+        armsUp = 1 - u;
+        outPhase = 0;
+      }
+
+      const pelY = THREE.MathUtils.lerp(0.81, 0.46, lungeP);
+      const pelZ = THREE.MathUtils.lerp(0.02, 0.14, lungeP);
+      const lean = THREE.MathUtils.lerp(1.36, -0.07 * armsUp + 0.12 * (1 - armsUp), lungeP);
+      const pose = makeStandingBase(pelY, lean, 0.14);
+      pose.pelvis.set(0, pelY, pelZ);
+      pose.ribcage.set(0, pelY + 0.44 * Math.cos(lean), pelZ + 0.44 * Math.sin(lean));
+      pose.head.set(0, pelY + 0.64 * Math.cos(lean), pelZ + 0.64 * Math.sin(lean));
+      pose.torsoForward.set(0, -Math.sin(lean), Math.cos(lean)).normalize();
+      pose.spineMid = computeCurvedSpineMid(
+        pose.pelvis,
+        pose.ribcage,
+        pose.torsoForward,
+        THREE.MathUtils.lerp(-0.02, 0.035 * armsUp, lungeP),
+      );
+      pose.footL.set(0.13, 0.024, THREE.MathUtils.lerp(0.42, 0.5, lungeP));
+      pose.footForwardL = FWD_Z.clone();
+      pose.kneePoleL.set(0.08, 0.25, 0.96).normalize();
+
+      pose.footR.set(
+        -0.14,
+        THREE.MathUtils.lerp(0.024, 0.085, lungeP),
+        THREE.MathUtils.lerp(-0.32, -0.54, lungeP),
+      );
+      pose.footForwardR = new THREE.Vector3(
+        0,
+        THREE.MathUtils.lerp(0, -0.5, lungeP),
+        THREE.MathUtils.lerp(1, -0.86, lungeP),
+      ).normalize();
+      pose.kneePoleR
+        .set(
+          -0.06,
+          THREE.MathUtils.lerp(0.14, -0.94, lungeP),
+          THREE.MathUtils.lerp(0.98, 0.32, lungeP),
+        )
+        .normalize();
+
+      const lowHandY = THREE.MathUtils.lerp(0.12, 0.04, lungeP);
+      const lowHandZ = THREE.MathUtils.lerp(0.42, 0.36, lungeP);
+      const sweepArc = Math.sin(armsUp * Math.PI);
+      const handX = THREE.MathUtils.lerp(0.22, 0.18, armsUp) + sweepArc * 0.08;
+      const handY = THREE.MathUtils.lerp(lowHandY, pose.head.y + 0.32 + br, armsUp);
+      const handZ = THREE.MathUtils.lerp(lowHandZ, pose.head.z - 0.02, armsUp) + sweepArc * 0.22;
+      pose.handL.set(handX, handY, handZ);
+      pose.handR.set(-handX, handY, handZ);
+      const epX = THREE.MathUtils.lerp(0.52, 0.45, armsUp) + sweepArc * 0.25;
+      const epY = THREE.MathUtils.lerp(0.18, -0.2, armsUp) - sweepArc * 0.55;
+      const epZ = THREE.MathUtils.lerp(-0.84, 0.87, armsUp);
+      pose.elbowPoleL.set(epX, epY, epZ).normalize();
+      pose.elbowPoleR.set(-epX, epY, epZ).normalize();
+      clampPoseArms(pose);
+      mountYogaAuxProps(eq, pose, equip, prop, useYogaBlock, useStrap);
+      return {
+        pose,
+        phaseIndex: outPhase,
+        contraction01: THREE.MathUtils.clamp(0.55 + 0.3 * Math.max(lungeP, armsUp), 0, 1),
+        cycle01,
+      };
+    }
 
     if (isHalfSplit) {
       // Smooth rocking flow: Low Lunge (d=0) -> Half-Split Ardha Hanumanasana (d=1)
@@ -354,8 +481,8 @@ export function evaluateStandingYoga(
 
     if (kind === 'yoga_dancer') {
       // Natarajasana: upright buoyant backbend, standing left leg, right hand clasping elevated right ankle
-      if (prop === 'wall_front') placeWallFace(eq, 'front', 0.72);
-      const lean = 0.22 + 0.32 * tilt;
+      const isWallDancer = prop === 'wall_front';
+      const lean = 0.2 + 0.28 * tilt;
       const pose = makeStandingBase(0.86, lean, 0.1);
       pose.pelvis.set(0.04, 0.86, -0.04 * tilt);
       pose.ribcage.set(0.04, 0.86 + 0.44 * Math.cos(lean), pose.pelvis.z + 0.44 * Math.sin(lean));
@@ -372,16 +499,20 @@ export function evaluateStandingYoga(
       pose.kneePoleR.set(-0.12, -0.78, -0.61).normalize();
       pose.footForwardR = new THREE.Vector3(0, 0.65, -0.76).normalize();
       pose.handL.set(
-        0.12,
-        pose.ribcage.y + 0.28 + br,
-        prop === 'wall_front' ? 0.68 : pose.ribcage.z + 0.44,
+        0.14,
+        isWallDancer ? Math.max(1.48, pose.ribcage.y + 0.26) : pose.ribcage.y + 0.28 + br,
+        isWallDancer ? 0.58 : pose.ribcage.z + 0.44,
       );
       pose.handR.set(-0.14, pose.footR.y + 0.04, pose.footR.z + 0.08);
       pose.elbowPoleL.set(0.55, -0.35, 0.75).normalize();
       pose.elbowPoleR.set(-0.62, 0.52, -0.58).normalize();
-      if (prop === 'wall_front') {
+      if (isWallDancer) {
         pose.handPostureL = 'flat';
         pose.handPalmNormalL = new THREE.Vector3(0, 0, -1);
+        pose.handForwardL = UP.clone();
+        // Orient mannequin facing the FAR -Z wall so the +X/+Z 3/4 camera is never blocked
+        transformPoseWorld(pose, 0, 0, 0, Math.PI);
+        placeWallFace(eq, 'behind', pose.handL.z - 0.03);
       }
       return done(pose, 0.76);
     }
@@ -585,8 +716,79 @@ export function evaluateStandingYoga(
     eq.floorMat.visible = true;
 
     if (kind === 'yoga_chair') {
-      const drop = 0.32 * d;
       const isRevolved = subStyle === 'revolved' || variant === 1;
+      const isChairWarriorFlow = subStyle === 'chair_warrior_flow' || (!spec.isHold && !isRevolved);
+
+      if (isChairWarriorFlow) {
+        // Sun Salutation B Chair-to-Warrior I Flow: sink into Utkatasana -> step back into Warrior I -> return
+        let chairAmt: number;
+        let warriorAmt: number;
+        let outPhase: 0 | 1 | 2 | 3;
+        if (t < 0.28) {
+          chairAmt = easeInOut(t / 0.28);
+          warriorAmt = 0;
+          outPhase = 0;
+        } else if (t < 0.62) {
+          const u = easeInOut((t - 0.28) / 0.34);
+          chairAmt = 1 - u;
+          warriorAmt = u;
+          outPhase = u < 0.5 ? 1 : 2;
+        } else if (t < 0.8) {
+          chairAmt = 0;
+          warriorAmt = 1;
+          outPhase = 2;
+        } else {
+          const u = easeInOut((t - 0.8) / 0.2);
+          chairAmt = 0;
+          warriorAmt = 1 - u;
+          outPhase = 3;
+        }
+
+        const pelY = 0.86 - 0.3 * chairAmt - 0.22 * warriorAmt;
+        const lean = 0.38 * chairAmt - 0.04 * warriorAmt;
+        const pose = makeStandingBase(pelY, lean, 0.13);
+        pose.spineMid = computeCurvedSpineMid(
+          pose.pelvis,
+          pose.ribcage,
+          pose.torsoForward,
+          0.02 + 0.025 * warriorAmt,
+        );
+        pose.footL.set(0.13 + 0.01 * warriorAmt, 0.004, 0.02 + 0.4 * warriorAmt);
+        pose.footForwardL = FWD_Z.clone();
+        pose.kneePoleL.set(0.1, 0.16, 0.98).normalize();
+
+        pose.footR.set(-0.13 - 0.05 * warriorAmt, 0.004, 0.02 - 0.44 * warriorAmt);
+        pose.footForwardR = new THREE.Vector3(
+          -0.64 * warriorAmt,
+          0,
+          Math.max(0.75, 1 - 0.25 * warriorAmt),
+        ).normalize();
+        pose.kneePoleR.set(-0.48 * warriorAmt - 0.08 * (1 - warriorAmt), 0.14, 0.88).normalize();
+
+        const armUp = Math.max(chairAmt, warriorAmt);
+        pose.handL.set(
+          0.18,
+          THREE.MathUtils.lerp(1.06, pose.head.y + 0.32 + br, armUp),
+          THREE.MathUtils.lerp(0.14, pose.head.z + 0.22 * chairAmt + 0.04 * warriorAmt, armUp),
+        );
+        pose.handR.set(
+          -0.18,
+          THREE.MathUtils.lerp(1.06, pose.head.y + 0.32 + br, armUp),
+          THREE.MathUtils.lerp(0.14, pose.head.z + 0.22 * chairAmt + 0.04 * warriorAmt, armUp),
+        );
+        pose.elbowPoleL.set(0.48, -0.22, 0.85).normalize();
+        pose.elbowPoleR.set(-0.48, -0.22, 0.85).normalize();
+        clampPoseArms(pose);
+        mountYogaAuxProps(eq, pose, equip, prop, useYogaBlock, useStrap);
+        return {
+          pose,
+          phaseIndex: outPhase,
+          contraction01: THREE.MathUtils.clamp(0.55 + 0.35 * armUp, 0, 1),
+          cycle01,
+        };
+      }
+
+      const drop = 0.32 * d;
       const pose = makeStandingBase(0.86 - drop, 0.22 + drop * 0.55, 0.13);
       pose.spineMid = computeCurvedSpineMid(pose.pelvis, pose.ribcage, pose.torsoForward, 0.02);
       if (isRevolved) {
@@ -635,31 +837,42 @@ export function evaluateStandingYoga(
     // Tree Pose (Vrksasana) + Standing Hand-to-Big-Toe (Utthita Hasta Padangusthasana A / B)
     if (subStyle === 'big_toe_front' || subStyle === 'big_toe_side') {
       const isSide = subStyle === 'big_toe_side';
-      if (prop === 'wall_front') placeWallFace(eq, 'front', 0.99);
+      const isWallHeel = prop === 'wall_front' && !isSide;
       const pose = makeStandingBase(0.86, 0.02, 0.1);
-      pose.pelvis.x = 0.04;
-      pose.ribcage.x = 0.04;
-      pose.head.x = 0.04;
-      pose.footL.set(0.06, 0.004, 0.02);
+      const baseZ = isWallHeel ? -0.14 : 0;
+      pose.pelvis.set(0.04, 0.86, baseZ);
+      pose.ribcage.set(0.04, 1.3, baseZ + 0.01);
+      pose.head.set(0.04, 1.5, baseZ + 0.01);
+      pose.footL.set(0.06, 0.004, baseZ + 0.02);
       const liftDir = isSide
         ? new THREE.Vector3(-0.92, -0.1, 0.38).normalize()
-        : new THREE.Vector3(-0.08, -0.06, 0.99).normalize();
+        : new THREE.Vector3(-0.04, -0.02, 0.999).normalize();
       aimLeg(
         pose,
         'R',
         liftDir,
         liftDir,
-        new THREE.Vector3(isSide ? -0.8 : 0, 0.85, 0.5).normalize(),
+        isWallHeel ? UP.clone() : new THREE.Vector3(isSide ? -0.8 : 0, 0.85, 0.5).normalize(),
       );
       if (pose.footR.y < 0.2) pose.footR.y = 0.2;
-      pose.handL.set(0.22, pose.pelvis.y + 0.08, 0.04);
+      pose.handL.set(0.22, pose.pelvis.y + 0.08, baseZ + 0.04);
       pose.elbowPoleL.set(0.88, -0.15, -0.45).normalize();
-      pose.handR.set(
-        isSide ? pose.footR.x * 0.72 : -0.1,
-        pose.footR.y + 0.02,
-        isSide ? pose.footR.z + 0.1 : Math.min(0.62, pose.footR.z - 0.12),
-      );
-      pose.headForward = isSide ? new THREE.Vector3(0.65, 0, 0.76).normalize() : FWD_Z.clone();
+      if (isWallHeel) {
+        // Both hands rest proudly on hips while lifted heel rests squarely on wall at hip height
+        pose.handR.set(-0.22, pose.pelvis.y + 0.08, baseZ + 0.04);
+        pose.elbowPoleR.set(-0.88, -0.15, -0.45).normalize();
+        pose.headForward = FWD_Z.clone();
+        // Rotate 180° around Y so mannequin faces FAR -Z wall (unobstructed +X/+Z 3/4 camera)
+        transformPoseWorld(pose, 0, 0, 0, Math.PI);
+        placeWallFace(eq, 'behind', pose.footR.z - 0.055);
+      } else {
+        pose.handR.set(
+          isSide ? pose.footR.x * 0.72 : -0.1,
+          pose.footR.y + 0.02,
+          isSide ? pose.footR.z + 0.1 : Math.min(0.62, pose.footR.z - 0.12),
+        );
+        pose.headForward = isSide ? new THREE.Vector3(0.65, 0, 0.76).normalize() : FWD_Z.clone();
+      }
       return done(pose, 0.74);
     }
 

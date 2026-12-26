@@ -315,7 +315,7 @@ const backhands = {
     bandStroke(
       twoHandBackhand({ slow: 1.2 }),
       BACKHAND_REACH,
-      postBand([-1.4, 0.95, -0.9], 'both'),
+      postBand([-1.08, 0.56, -0.45], 'both'),
     ),
 } satisfies Record<string, () => Script>;
 
@@ -453,7 +453,7 @@ const smashes = {
         more: { look: [-78, 48], l: aim(-70, 62, 0.96), r: TROPHY_ARM, rk: TROPHY_RACKET },
       })
       .play(...scissorSmash([2, 3]))
-      .done([RACKET, postBand([0.2, 0.85, 1.35], 'waist')]),
+      .done([RACKET, postBand([0.45, 0.85, 0.88], 'waist')]),
 } satisfies Record<string, () => Script>;
 // ---------------------------------------------------------------------------
 // Net play
@@ -742,7 +742,7 @@ const footwork = {
       .ready({ p: 1, d: 0.14, y: 0.66, R: plant(0.31, 0, 26, 8), L: plant(-0.31, 0, -8, 18) })
       .crossover(0.75, 0, { p: 2, d: 0.32 })
       .shuffle(0, 0, { p: 3, n: 2, d: 0.28 })
-      .done([RACKET, postBand([-1.35, 0.85, -0.1], 'waist')]),
+      .done([RACKET, postBand([-0.92, 0.85, -0.1], 'waist')]),
   dumbbellBurst: () =>
     drill(EMPTY_READY)
       .ready({ d: 0.36 })

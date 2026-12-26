@@ -154,12 +154,13 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     description:
       'Precision karate kihon alternating crisp open-hand Shuto knifehand parries and collar-level chops while holding deep isometric tension through the horse-stance thighs.',
     formCues: [
-      'Press all four fingers tightly together with the thumb tucked firmly against the index base.',
+      'Hold the striking hand open and rigid with the wrist locked straight in a crisp knifehand.',
       'Slice the blade of the hand from the opposite ear outward to neck-and-shoulder height.',
       'Anchor the guard hand flat across the solar plexus on every alternating strike.',
     ],
     breathingCue: 'Release a short, focused hiss as the knifehand blade snaps into alignment.',
-    commonMistake: 'Splaying the fingers loose instead of forming a rigid knifehand blade.',
+    commonMistake:
+      'Letting the striking wrist bend loosely instead of holding a firm knifehand line.',
     phaseLabels: ['Ear Prep', 'Blade Slice', 'Solar Guard', 'Alternate Side'],
     focusY: 0.92,
     cameraRadius: 4.3,
@@ -353,7 +354,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
       'Whip-like right-side karate Yoko-Geri Keage chambering the right foot tight to the standing inner knee before snapping the sokuto blade upward and instantly re-chambering.',
     formCues: [
       'Draw the right ankle tight beside the standing left knee before initiating the snap.',
-      'Curl toes up while flexing the ankle inward to expose the sharp outer sokuto foot blade.',
+      'Flex the ankle firmly inward to present the sharp outer sokuto edge of the foot.',
       'Whip the lower leg back to the high knee chamber immediately after apex.',
     ],
     breathingCue: 'Sharp staccato exhale at the snap apex while keeping ribs braced.',
@@ -2151,7 +2152,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     description:
       'Single-leg Judo Uchi-Mata apex balance hold locking the reaping leg high behind the pelvis with pitched torso and active tsurite-hikite tension to build ironclad throwing stability.',
     formCues: [
-      'Keep a slight athletic bend in the standing knee while gripping the mat with all five toes.',
+      'Keep a slight athletic bend in the standing knee while rooting the whole foot evenly into the mat.',
       'Squeeze the raised glute and hamstring to hold the back leg high above hip level.',
       'Maintain active sleeve-and-lapel hand tension out in front of the chest.',
     ],
@@ -2253,7 +2254,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
       'Classic Judo lateral timing drill gliding sideways with non-crossing Tsugi-Ashi steps before sweeping the trailing sole horizontally along the mat as if gathering both ankles together.',
     formCues: [
       'Glide sideways without bouncing your head or crossing your feet.',
-      'Turn the sweeping sole perpendicular to the mat so your pinky-toe edge skims the tatami.',
+      'Turn the sweeping sole perpendicular to the mat so the outer edge of the foot skims the tatami.',
       'Lift with the tsurite lapel hand at the exact instant the low foot sweep fires across.',
     ],
     breathingCue: 'Light breath during the lateral glide and sharp exhale on the ankle sweep.',
@@ -3114,6 +3115,7 @@ export const CARDIO_TRADITIONAL_MARTIAL_EXPANDED3_SPECS = [
     secondaryMuscles: ['triceps', 'obliques', 'back'],
     difficulty: 'Intermediate',
     tempo: 'Fast',
+    unilateral: true,
     tags: ['kali', 'eskrima', 'redondo', 'shoulder-mobility', 'forearm-endurance', 'dowel'],
     spatialMotion: 'rotational',
     description:

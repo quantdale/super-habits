@@ -174,6 +174,7 @@ export const CORE_EXPANDED2_SPECS = [
     secondaryMuscles: ['shoulders'],
     difficulty: 'Beginner',
     tempo: '3-1-2-1',
+    unilateral: true,
     tags: ['pilates', 'obliques', 'rotation', 'c-curve', 'mat'],
     spatialMotion: 'rotational',
     description:
@@ -1382,6 +1383,7 @@ export const CORE_EXPANDED2_SPECS = [
     secondaryMuscles: ['back', 'shoulders'],
     difficulty: 'Beginner',
     tempo: '3-1-3-1',
+    unilateral: true,
     tags: ['pilates', 'mermaid', 'lateral-flexion', 'obliques', 'mat'],
     spatialMotion: 'stationary',
     description:
@@ -1573,10 +1575,10 @@ export const CORE_EXPANDED2_SPECS = [
     tags: ['pilates', 'classical-pilates', 'walkout', 'full-body', 'mat'],
     spatialMotion: 'linear',
     description:
-      'Classical finale of the Pilates Mat sequence articulating from standing into a four-hand walkout to a crisp core-locked plank and rolling vertebra by vertebra back upright.',
+      'Classical finale of the Pilates Mat sequence articulating from standing into a four-hand walkout to a crisp core-locked plank, performing a controlled push-up, and rolling vertebra by vertebra back upright.',
     formCues: [
-      'Nod the chin and articulate sequentially down from standing until fingertips reach the mat.',
-      'Walk hands smoothly forward in four deliberate steps into a rigid plank with zero hip sway.',
+      'Nod the chin and articulate sequentially down from standing until hands reach the mat.',
+      'Walk hands smoothly forward in four deliberate steps into a rigid plank, then lower and press through a crisp push-up.',
       'Pike the hips upward, walk hands back to the feet, and restack the spine tall from tailbone to crown.',
     ],
     breathingCue:
@@ -2663,7 +2665,7 @@ export const CORE_EXPANDED2_SPECS = [
   },
   {
     id: 'tgu_high_hip_bridge',
-    name: 'Turkish Get-Up High Hip Bridge Hold',
+    name: 'Turkish Get-Up High Hip Bridge',
     aliases: ['tgu high bridge', 'get up hip bridge', 'kettlebell tgu bridge'],
     bodyPart: 'core',
     equipment: 'kettlebell',
@@ -4701,7 +4703,12 @@ export const CORE_EXPANDED2_SPECS = [
     phaseLabels: ['Set Neutral', 'Trace Left Loop', 'Cross Center', 'Trace Right Loop'],
     focusY: 0.52,
     cameraRadius: 3.2,
-    motion: { family: 'pilates_suspension', kind: 'ball_stir_the_pot', variant: 1 },
+    motion: {
+      family: 'pilates_suspension',
+      kind: 'ball_stir_the_pot',
+      variant: 1,
+      subStyle: 'stir_figure_eight',
+    },
   },
   {
     id: 'stir_the_pot_kneeling_prep',

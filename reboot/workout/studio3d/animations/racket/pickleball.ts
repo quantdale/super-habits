@@ -105,7 +105,7 @@ const outside = {
       .shuffle(0.6, 0, { p: 1, n: 2, d: 0.3 })
       .play(...slower(lowSweep(2), 1.15))
       .shuffle(0, 0, { p: 3, n: 2, d: 0.3 })
-      .done([PADDLE, postBand([-1.35, 0.85, -0.1], 'waist')]),
+      .done([PADDLE, postBand([-0.92, 0.85, -0.1], 'waist')]),
 };
 
 type ErneOptions = {
@@ -214,7 +214,7 @@ const ernes = {
       .play(...rephase(slower(erne({ far: 0.6, high: 0.1, stick: 0.5 }), 1.12), [1, 1, 2, 2, 2]))
       .to({ x: 0.6, z: 0.1 })
       .shuffle(0.05, 0, { p: 3, n: 2, d: 0.3 })
-      .done([PADDLE, postBand([-1.35, 0.85, -0.2], 'waist')]),
+      .done([PADDLE, postBand([-0.92, 0.85, -0.15], 'waist')]),
 };
 
 // ---------------------------------------------------------------------------
@@ -394,7 +394,7 @@ const dinks = {
       .shuffle(0.45, 0, { p: 1, n: 2, y: 0.62, d: 0.3 })
       .play(...dink({ p: [2, 2, 2], wide: 0.2 }))
       .shuffle(0, 0, { p: 3, n: 2, y: 0.62, d: 0.3 })
-      .done([PADDLE, KITCHEN, postBand([-1.35, 0.85, -0.1], 'waist')]),
+      .done([PADDLE, KITCHEN, postBand([-0.92, 0.85, -0.25], 'waist')]),
   dumbbellDink: () =>
     drill(EMPTY_READY)
       .play(low(0, { d: 0.44 }, EMPTY_READY))
@@ -470,7 +470,7 @@ const cossacks = {
       .play(low(0, { d: 0.44 }))
       .play({ ...c[0], p: 1, d: 0.5 }, { ...c[0], p: 1, d: 0.16, y: 0.41 }, ...c.slice(1))
       .play(low(3, { d: 0.32, y: 0.72, x: -0.05 }))
-      .done([PADDLE, KITCHEN, postBand([1.65, 0.7, -0.35], 'waist')]);
+      .done([PADDLE, KITCHEN, postBand([1.12, 0.7, -0.18], 'waist')]);
   },
 };
 
@@ -695,7 +695,7 @@ const transition = {
       .split(1)
       .play(...reset(2, 1.1))
       .run(0, -0.35, { p: 3, n: 2, face: 0, d: 0.32 })
-      .done([PADDLE, postBand([0, 0.85, 1.55], 'waist')]),
+      .done([PADDLE, postBand([0.52, 0.56, 0.92], 'waist')]),
   dumbbellReset: () =>
     drill(EMPTY_READY)
       .to({ z: -0.4 })

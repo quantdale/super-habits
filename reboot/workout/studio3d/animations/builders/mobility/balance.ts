@@ -649,31 +649,28 @@ const point = (hour: number, r: number): Tap => {
 function reachTap(to: Tap, d: number, base: number, squat = 0.16): RigPose {
   const behind = to.z < -0.1;
   const s = THREE.MathUtils.clamp(d, 0, 1);
+  const drop = behind ? squat + 0.05 : squat + 0.035;
   const p = body({
-    at: [-0.055 - to.x * 0.05 * s, TALL + base - 0.02 - squat * s, (behind ? 0.02 : -0.09) * s],
-    lean: (behind ? 0.42 : 0.1) * s,
+    at: [-0.055 - to.x * 0.05 * s, TALL + base - 0.02 - drop * s, (behind ? -0.04 : -0.08) * s],
+    lean: (behind ? 0.44 : 0.1) * s,
     side: (to.x < -0.2 ? 0.1 : 0) * s,
     neck: [-0.2 * s, 0, 0],
   });
   foot(p, 'L', [0, base, 0], [0.05, 0, 1], [0.06, 0, 1]);
   const flat = Math.hypot(to.x, to.z);
   const away = v(to.x / flat, 0, to.z / flat);
-  const toe = to.z < -0.2 ? away.clone() : v(away.x * 0.8, 0, Math.max(away.z, 0.75)).normalize();
-  toe.y = -0.62;
-  toe.normalize();
+  const toe =
+    to.z < -0.2
+      ? v(away.x * 0.35, -0.95, 0.05).normalize()
+      : v(away.x * 0.8, -0.62, Math.max(away.z, 0.75)).normalize();
   const tip = v(to.x, 0.012, to.z);
   const tapped = tip.clone().addScaledVector(toe, -0.178);
   const home = v(-0.14, base + 0.1, 0.02);
   const at = home.clone().lerp(tapped, s);
   at.y += 0.02 * Math.sin(Math.PI * s);
   // Going round the standing foot rather than through it.
-  if (to.x > 0.02) at.z += (behind ? -0.14 : 0.14) * Math.sin(Math.PI * s);
-  // Reaching back, the toes point down and then behind instead of flipping over.
-  const pitch = lerp(0.25, Math.PI - 0.67, s);
-  const point =
-    to.z < -0.2
-      ? v(away.x * -Math.cos(pitch) * s, -Math.sin(pitch), Math.cos(pitch)).normalize()
-      : v(0, -0.25, 1).lerp(toe, s).normalize();
+  if (to.x > 0.02) at.z += (behind ? -0.09 : 0.14) * Math.sin(Math.PI * s);
+  const point = v(0, -0.25, 1).lerp(toe, s).normalize();
   foot(p, 'R', at, [point.x, point.y, point.z], [away.x * 0.35 * s, 0.1, 1]);
   handsOnHips(p);
   return p;
@@ -699,9 +696,9 @@ const clockReach: Motion = (ctx, o) => {
   switch (o.variant) {
     case 'compass': {
       const hours = [0, 1.5, 3, 4.5, 6, 7.5, 9, 10.5];
-      // 9 o'clock crosses the standing leg, so it lands a little ahead of the dot.
+      // 9 o'clock crosses the standing leg, so it lands just ahead of the 9 o'clock dot.
       const s = slots(
-        hours.map((h) => (h === 9 ? { x: 0.42, z: 0.32 } : point(h, h % 3 === 0 ? 0.57 : 0.48))),
+        hours.map((h) => (h === 9 ? { x: 0.48, z: 0.24 } : point(h, h % 3 === 0 ? 0.6 : 0.5))),
       );
       return out(ctx, reachTap(s.to, s.d, ground), quarter(c), 0.4 + 0.5 * s.d);
     }

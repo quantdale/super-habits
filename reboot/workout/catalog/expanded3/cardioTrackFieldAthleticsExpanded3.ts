@@ -2544,7 +2544,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     description:
       'Compact bunch-spacing 4-point track start positioning the rear foot closer to the lead pedal for ultra-fast block clearance time and immediate high turnover.',
     formCues: [
-      'Bridge high onto stiff thumb-and-index tripods directly behind the white start line.',
+      'Set both hands firmly on the track directly behind the white start line.',
       'Raise hips swiftly into a compact, spring-loaded set posture with shoulders slightly ahead of hands.',
       'Snap both feet off the pedals with minimal dwell time and rapid step-one contact.',
     ],
@@ -2646,9 +2646,9 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     tags: ['track-and-field', 'block-start', 'set-position', 'isometric', 'finger-bridge'],
     spatialMotion: 'stationary',
     description:
-      'Specific isometric block-set conditioning hold building fingertip tripod strength, protracted shoulder stability, and 90/120-degree quad pre-tension under starter holds.',
+      'Specific isometric block-set conditioning hold building upper-body bridge strength, protracted shoulder stability, and 90/120-degree quad pre-tension under starter holds.',
     formCues: [
-      'Spread weight evenly across high thumb-and-finger bridges with elbows locked straight.',
+      'Distribute weight evenly across both planted hands with elbows locked straight.',
       'Hold hips slightly above shoulder height with shins angled parallel forward.',
       'Keep neck relaxed and eyes fixed 40 centimeters behind the start line.',
     ],
@@ -3555,7 +3555,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     ],
     breathingCue: 'Explosive block exhale followed by rhythmic acceleration breaths into takeoff.',
     commonMistake: 'Staying buried with head down until step seven and panicking at the crossbar.',
-    phaseLabels: ['4-Point Launch', 'Steps 1-5 Rise', 'Steps 6-8 Quicken', 'Hurdle-1 Attack'],
+    phaseLabels: ['Approach Drive', 'Steps 1-5 Rise', 'Steps 6-8 Quicken', 'Hurdle-1 Attack'],
     focusY: 0.84,
     cameraRadius: 4.5,
     motion: { family: 'track_court_martial', kind: 'tf_hurdle_eight_step_block_to_first_barrier' },
@@ -3700,13 +3700,14 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
       '300m 400m curve hurdle rhythm',
     ],
     bodyPart: 'cardio',
-    equipment: 'cones',
+    equipment: 'hurdles',
     trainingStyle: 'Conditioning',
     movementPattern: 'Sport Drill',
     primaryMuscles: ['glutes', 'quads', 'adductors'],
     secondaryMuscles: ['calves', 'obliques', 'hamstrings'],
     difficulty: 'Advanced',
     tempo: 'Fast',
+    unilateral: true,
     tags: ['track-and-field', '400m-hurdles', 'curve-hurdling', 'left-lead', 'centripetal'],
     spatialMotion: 'rotational',
     description:
@@ -4656,7 +4657,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     tags: ['track-and-field', 'high-jump', 'j-curve', 'left-takeoff', 'hinge-conversion'],
     spatialMotion: 'rotational',
     description:
-      'Five-step curved high-jump approach for right-side flop jumpers banking inward on left-foot plant and driving the right knee across toward the opposite shoulder to Hinge vertically.',
+      'Five-step curved high-jump approach for right-side flop jumpers banking inward on left-foot plant and driving the right knee across toward the opposite shoulder to hinge vertically.',
     formCues: [
       'Arrive at step five leaned inward away from the imaginary crossbar—never stand up early.',
       'Plant the left foot angled ~25 degrees to the bar and let the curve hinge you straight vertical.',
@@ -5650,7 +5651,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     tags: ['highland-games', 'sheaf-toss', 'pitchfork-mechanics', 'rotational-vertical', 'dowel'],
     spatialMotion: 'rotational',
     description:
-      'Signature Scottish Highland Games sheaf-toss dryland drill holding a staggered pitchfork grip on a dowel, swinging diagonally across the left knee, andlevering explosively skyward off the right hip.',
+      'Signature Scottish Highland Games sheaf-toss dryland drill holding a staggered pitchfork grip on a dowel, swinging diagonally across the left knee, and levering explosively skyward off the right hip.',
     formCues: [
       'Space hands wide in an asymmetric pitchfork grip—fulcrum hand low, guide hand near the middle.',
       'Pendulum the fork head low across the front of the knees while loading the rear leg.',
@@ -5840,7 +5841,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     formCues: [
       'Shift gears primarily by quickening elbow-back drive rather than straining the neck.',
       'Rise smoothly onto reactive forefeet while keeping hips tall and uncollapsed.',
-      'Keep hands unclenched as thumb-to-index "potato chip" grips through the kick.',
+      'Keep hands unclenched and wrists relaxed through the finishing kick.',
     ],
     breathingCue: 'Powerful two-in, one-out high-output ventilation rhythm.',
     commonMistake: 'Leaning the head back and swinging arms across the chest when kicking.',
@@ -6484,6 +6485,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'tactical_ruck_step_march',
+      equip: 'pack',
       variant: 0,
       rom: 0.96,
       loopSec: 1.6,
@@ -6524,6 +6526,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
       family: 'clinical_tactical',
       kind: 'tactical_ruck_step_march',
       style: 'ruck_shuffle',
+      equip: 'pack',
       variant: 0,
       rom: 1.04,
       loopSec: 1.35,
@@ -6634,6 +6637,7 @@ export const CARDIO_TRACK_FIELD_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'tactical_ruck_step_march',
+      equip: 'pack',
       variant: 1,
       rom: 1.0,
       loopSec: 1.8,

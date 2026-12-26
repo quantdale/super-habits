@@ -3285,10 +3285,11 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
     secondaryMuscles: ['core', 'lower_back', 'calves'],
     difficulty: 'Intermediate',
     tempo: '4-2-4-1',
+    unilateral: true,
     spatialMotion: 'stationary',
     tags: ['qigong', 'yi jin jing', 'wo hu pu shi', 'hip flexor', 'ren mai'],
     description:
-      'Tenth Yi Jin Jing posture stepping into a deep lunge-bow frame while lifting the sternum and gaze in a graceful anterior Ren-Mai conception-vessel stretch across psoas, abdomen, and chest.',
+      'Tenth Yi Jin Jing posture stepping into a deep lunge-bow frame while lifting the sternum and gaze in a graceful anterior-chain stretch across psoas, abdomen, and chest.',
     formCues: [
       'Sink into a long lunge stance with front knee stacked directly above the front ankle.',
       'Lift the breastbone forward and upward so extension distributes evenly through hips and mid-back.',
@@ -3857,6 +3858,7 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
     secondaryMuscles: ['calves', 'core', 'chest'],
     difficulty: 'Beginner',
     tempo: '4-1-4-1',
+    unilateral: true,
     spatialMotion: 'stationary',
     tags: ['qigong', 'shibashi', 'ocean waves', 'rhythm', 'kidney root'],
     description:
@@ -3893,6 +3895,7 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
     secondaryMuscles: ['quads', 'glutes', 'core'],
     difficulty: 'Beginner',
     tempo: '4-1-4-1',
+    unilateral: true,
     spatialMotion: 'stationary',
     tags: ['qigong', 'shibashi', 'flying dove', 'pectoral', 'respiration'],
     description:
@@ -4575,9 +4578,9 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
     spatialMotion: 'stationary',
     tags: ['qigong', 'daoist', 'microcosmic orbit', 'du mai', 'ren mai'],
     description:
-      'Contemplative Daoist standing breath practice cradling the lower dantian while guiding gentle interoceptive awareness up the posterior Governing Vessel on the inhale and down the anterior Conception Vessel on the exhale.',
+      'Contemplative Daoist standing breath practice cradling the lower abdomen while guiding gentle interoceptive awareness up the back along the spine on the inhale and down the front of the torso on the exhale.',
     formCues: [
-      'Stand softly in lower-dantian embrace with tip of the tongue resting lightly behind the upper front teeth.',
+      'Stand softly in lower-abdomen embrace with jaw relaxed and shoulders soft.',
       'On each inhale, trace calm attention from tailbone up the spine to the crown without straining.',
       'On each exhale, let attention and muscular tension cascade down the front of chest and belly to the navel.',
     ],
@@ -4586,10 +4589,10 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
     commonMistake:
       'Forcing breath pressure into the head instead of keeping attention light and effortless.',
     phaseLabels: [
-      'Touch Tongue to Palate',
+      'Set Soft Tall Stance',
       'Inhale Awareness Up Spine',
       'Pause Lightly at Crown',
-      'Exhale Cascade to Dantian',
+      'Exhale Cascade to Navel',
     ],
     motion: { family: 'barre_taichi', kind: 'qigong_zhan_zhuang', variant: 1, rom: 0.9 },
   },
@@ -4676,6 +4679,7 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'postpartum_supine_heel_slide',
+      style: 'single_foot_pelvic_tilt',
       variant: 0,
       rom: 0.72,
     },
@@ -4927,6 +4931,7 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
       kind: 'pilates_side_lying_clam_series',
       variant: 0,
       rom: 0.62,
+      subStyle: 'knee_telescope',
     },
   },
   {
@@ -5272,6 +5277,7 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
     secondaryMuscles: ['shoulders', 'back', 'core'],
     difficulty: 'Beginner',
     tempo: '4-1-4-2',
+    unilateral: true,
     spatialMotion: 'stationary',
     tags: ['hanna somatics', 'pandiculation', 'trauma reflex', 'obliques', 'symmetry'],
     description:
@@ -5291,7 +5297,12 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
       'Slow Controlled Release',
       'Inhale Into Long Flank',
     ],
-    motion: { family: 'yoga_pilates', kind: 'pilates_mermaid', rom: 0.75 },
+    motion: {
+      family: 'yoga_pilates',
+      kind: 'pilates_mermaid',
+      subStyle: 'seated_pandiculation',
+      rom: 0.75,
+    },
   },
   {
     id: 'somatic_feldenkrais_standing_ankle_crown_sway',
@@ -6167,6 +6178,7 @@ export const MOBILITY_TAICHI_QIGONG_EXPANDED3_SPECS = [
     secondaryMuscles: ['back', 'adductors', 'core'],
     difficulty: 'Beginner',
     tempo: '4-1-4-1',
+    unilateral: true,
     spatialMotion: 'rotational',
     tags: ['contemporary dance', 'floorwork', 'z sit', 'mermaid', 'side body'],
     description:

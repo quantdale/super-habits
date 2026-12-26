@@ -20,6 +20,8 @@ import { THROW_DRILLS } from '@/reboot/workout/studio3d/animations/builders/athl
 import { Stage } from '@/reboot/workout/studio3d/animations/builders/athletic/leaps';
 import {
   openFloor,
+  placeLeftWall,
+  rotatePoseY,
   withMedBall,
   type TrackDrill,
   type TrackDrills,
@@ -345,12 +347,99 @@ const courtTakeoffPop = (side: 'L' | 'R', alternating = false): TrackDrill => {
   };
 };
 
+const AXIS_Y = new THREE.Vector3(0, 1, 0);
+
+/** Rotates a +Z wall-ahead med-ball throw by -90 deg so the wall sits cleanly at -X (unobstructed). */
+const wallThrowLeft =
+  (make: () => ExerciseEvaluator, wallDist: number) => (): ExerciseEvaluator => {
+    const run = make();
+    return (ctx) => {
+      const out = run(ctx);
+      rotatePoseY(out.pose, -Math.PI / 2);
+      ctx.eq.built.medicineBall?.root.position.applyAxisAngle(AXIS_Y, -Math.PI / 2);
+      placeLeftWall(ctx.eq, -wallDist);
+      return out;
+    };
+  };
+
+/** Quick aerial scissor foot switch dropping into a deep split-stance athletic brake (L then R). */
+const reactiveSplitDropSwitch: TrackDrill = {
+  seconds: 2.2,
+  make: () =>
+    act({
+      total: 2.2,
+      keys: [
+        {
+          t: 0,
+          hips: [0, 0.86, 0],
+          lean: 0.08,
+          hands: { L: [0.26, 1.06, 0.24], R: [-0.26, 1.06, 0.24] },
+          elbows: [0.65, -0.55, -0.52],
+          feet: { L: [0.16, 0, 0], R: [-0.16, 0, 0] },
+          heel: 0.04,
+        },
+        {
+          t: 0.26,
+          hips: [0, 1.03, 0],
+          lean: 0.1,
+          hands: { L: [0.28, 1.12, -0.06], R: [-0.28, 1.32, 0.34] },
+          feet: { L: [0.16, 0.2, 0.24], R: [-0.16, 0.18, -0.24] },
+          heel: 0.45,
+        },
+        {
+          t: 0.52,
+          hips: [0, 0.56, -0.02],
+          lean: 0.24,
+          hands: { L: [0.28, 0.72, -0.04], R: [-0.24, 0.94, 0.34] },
+          feet: { L: [0.18, 0, 0.44], R: [-0.18, 0, -0.46] },
+          heel: { L: 0.02, R: 0.72 },
+        },
+        {
+          t: 0.94,
+          hips: [0, 0.56, -0.02],
+          lean: 0.24,
+          hands: { L: [0.28, 0.72, -0.04], R: [-0.24, 0.94, 0.34] },
+          feet: { L: [0.18, 0, 0.44], R: [-0.18, 0, -0.46] },
+          heel: { L: 0.02, R: 0.72 },
+        },
+        {
+          t: 1.24,
+          hips: [0, 1.03, 0],
+          lean: 0.1,
+          hands: { L: [0.28, 1.32, 0.34], R: [-0.28, 1.12, -0.06] },
+          feet: { L: [0.16, 0.18, -0.24], R: [-0.16, 0.2, 0.24] },
+          heel: 0.45,
+        },
+        {
+          t: 1.5,
+          hips: [0, 0.56, -0.02],
+          lean: 0.24,
+          hands: { L: [0.24, 0.94, 0.34], R: [-0.28, 0.72, -0.04] },
+          feet: { L: [0.18, 0, -0.46], R: [-0.18, 0, 0.44] },
+          heel: { L: 0.72, R: 0.02 },
+        },
+        {
+          t: 1.92,
+          hips: [0, 0.56, -0.02],
+          lean: 0.24,
+          hands: { L: [0.24, 0.94, 0.34], R: [-0.28, 0.72, -0.04] },
+          feet: { L: [0.18, 0, -0.46], R: [-0.18, 0, 0.44] },
+          heel: { L: 0.72, R: 0.02 },
+        },
+      ],
+      phases: [
+        [0, 0],
+        [0.24, 1],
+        [0.52, 2],
+        [1.18, 3],
+      ],
+      props: ({ eq }) => openFloor(eq),
+    }),
+};
+
 export const COURT_TRACK_DRILLS: TrackDrills = {
   // Athletic deceleration & court closeouts (7)
-  ath_racket_dec_reactive_split_stance_drop_switch: wrap(
-    1.8,
-    JUMP_DRILLS.line_scissor_quick_switches,
-  ),
+  ath_racket_dec_reactive_split_stance_drop_switch: reactiveSplitDropSwitch,
   ath_racket_dec_mini_hurdle_single_leg_lateral_stick: wrap(
     2.2,
     JUMP_DRILLS.single_leg_lateral_mini_hurdle_hops,
@@ -441,7 +530,10 @@ export const COURT_TRACK_DRILLS: TrackDrills = {
     1.8,
     JUMP_DRILLS.basketball_rebound_tip_jumps,
   ),
-  basketball_outlet_chest_pass_stride_drive: wrap(2.3, THROW_DRILLS.med_ball_chest_pass),
+  basketball_outlet_chest_pass_stride_drive: wrap(
+    2.3,
+    wallThrowLeft(THROW_DRILLS.med_ball_chest_pass, 1.0),
+  ),
   basketball_defensive_slide_to_drop_step_hip_turn: wrap(
     4.0,
     CONE_DRILLS.cone_backpedal_hip_flip_left_right,

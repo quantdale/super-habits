@@ -20,6 +20,8 @@ import {
   along,
   hold,
   openFloor,
+  placeLeftWall,
+  rotatePoseY,
   withDowel,
   withMedBall,
   withPlate,
@@ -489,7 +491,7 @@ const medBallRotThrow = (
   mode: 'pivot' | 'step_behind' | 'drop_step' | 'rebound' | 'lunge_chop' | 'side_slam',
 ): TrackDrill => {
   const total = mode === 'rebound' ? 1.8 : 2.6;
-  const wall = mode === 'rebound' || mode === 'pivot';
+  const wall = mode === 'rebound';
   const keys: Key[] =
     mode === 'lunge_chop'
       ? [
@@ -625,9 +627,12 @@ const medBallRotThrow = (
         ],
         props: ({ eq }) => {
           openFloor(eq);
-          if (wall) eq.use('studioWall').root.position.set(0, 0, 1.38);
+          if (wall) placeLeftWall(eq, -0.94);
         },
-        finish: withMedBall,
+        finish: (pose, frame) => {
+          if (wall) rotatePoseY(pose, -Math.PI / 2);
+          withMedBall(pose, frame);
+        },
       }),
   };
 };

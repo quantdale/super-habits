@@ -102,6 +102,9 @@ export const medicineBall: Prop = ({ eq, hand, ball }) => {
 export const dumbbells =
   (which: 'both' | 'r' = 'both', thumbs: 'in' | 'up' = 'in'): Prop =>
   ({ eq, pose, right, left }) => {
+    if (which === 'r') {
+      (left === 'L' ? eq.dumbbellL : eq.dumbbellR).visible = false;
+    }
     for (const side of which === 'both' ? [right, left] : [right]) {
       const db = side === 'L' ? eq.dumbbellL : eq.dumbbellR;
       db.visible = true;
@@ -110,10 +113,10 @@ export const dumbbells =
     }
   };
 
-export const rackKettlebell: Prop = ({ eq, pose, right }) => {
+export const rackKettlebell: Prop = ({ eq, pose, left }) => {
   eq.kettlebell.visible = true;
-  const { hand, elbow } = solveArm(pose, right);
-  const out = pose.torsoRight.clone().multiplyScalar(right === 'R' ? 1 : -1);
+  const { hand, elbow } = solveArm(pose, left);
+  const out = pose.torsoRight.clone().multiplyScalar(left === 'L' ? -1 : 1);
   positionKettlebellRackOrOverhead(
     eq.kettlebell,
     hand,
@@ -185,27 +188,42 @@ export const footBand =
     positionBandBetween(eq.use('resistanceBand'), ends);
   };
 
-/** Band pulled taut between the fists. */
+/** Band pulled taut between the fists (double-looped so tension reads clearly). */
 export const handBand: Prop = ({ eq, hand }) => {
-  positionBandBetween(eq.use('resistanceBand'), [hand('r'), hand('l')]);
+  const r = hand('r');
+  const l = hand('l');
+  const off = new THREE.Vector3(0, 0.014, 0);
+  positionBandBetween(eq.use('resistanceBand'), [
+    r.clone().add(off),
+    l.clone().add(off),
+    l.clone().sub(off),
+    r.clone().sub(off),
+  ]);
 };
 
-/** Band round the upper back, under the armpits, with an end in each fist. */
-export const backBand: Prop = ({ eq, pose, right, left, hand }) => {
-  const around = (sideways: number, forward: number) =>
-    pose.ribcage
+/** Rear-anchored resistance band on a visible post routed cleanly outside the arms to both fists. */
+export const backBand: Prop = (stage) => {
+  const { eq, pose, at, hand } = stage;
+  const [x, y, z] = [0.18, 0.74, -1.14];
+  const post = eq.use('bandPost');
+  post.root.position.copy(at(x, 0, z));
+  const inward = post.root.position.clone().negate().normalize();
+  post.root.rotation.y = Math.atan2(-inward.x, -inward.z);
+  post.strap.position.y = y;
+  const ring = at(x, y, z).addScaledVector(inward, 0.07);
+  const toPost = ring.clone().sub(pose.pelvis).setY(0).normalize();
+  const across = new THREE.Vector3(toPost.z, 0, -toPost.x);
+  const guide = (h: THREE.Vector3) => {
+    const s = h.clone().sub(pose.pelvis).dot(across) >= 0 ? 1 : -1;
+    return pose.pelvis
       .clone()
-      .addScaledVector(pose.torsoRight, sideways)
-      .addScaledVector(pose.torsoForward, forward)
-      .addScaledVector(Y, -0.17);
-  const armpit = (side: 'L' | 'R') => around(side === 'R' ? 0.19 : -0.19, -0.05);
-  positionBandBetween(eq.use('resistanceBand'), [
-    hand('r'),
-    armpit(right),
-    around(0, -0.19),
-    armpit(left),
-    hand('l'),
-  ]);
+      .addScaledVector(across, s * 0.64)
+      .addScaledVector(toPost, -0.36)
+      .setY(0.68);
+  };
+  const hr = hand('r');
+  const hl = hand('l');
+  positionBandBetween(eq.use('resistanceBand'), [hr, guide(hr), ring, guide(hl), hl]);
 };
 
 /** Cable tower with its pulley above a spot; `yaw` is the direction the player looks at it. */

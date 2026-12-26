@@ -3289,7 +3289,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     tempo: '3-1-1-1',
     tags: ['yates-row', 'pronated', 'traps', 'lats', 'strength'],
     description:
-      'Late-career Dorian Yates pronated 70-degree barbell row preserving heavy high-angle lat-and-trap loading while eliminating distal biceps-tendon supination risk.',
+      'Late-career Dorian Yates pronated 70-degree barbell row preserving heavy high-angle lat-and-trap loading while reducing distal biceps-tendon supination strain.',
     formCues: [
       'Set the signature 70-degree Yates torso pitch using a medium-narrow overhand grip.',
       'Keep the bar grazing your thighs as you drive elbows tight past your hips into your waist.',
@@ -3418,8 +3418,8 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     commonMistake:
       'Tucking the elbow to the hip when aiming specifically for upper-back thickness.',
     phaseLabels: ['3-SEC STRETCH', 'SLEEVE HANG', 'FLARED MEADOWS', 'UPPER-BACK PINCH'],
-    focusY: 1.48,
-    cameraRadius: 5.2,
+    focusY: 0.82,
+    cameraRadius: 3.2,
     motion: {
       family: 'pull',
       posture: 'bent_over_row',
@@ -3456,8 +3456,8 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     breathingCue: 'Steady pressurized breaths while pinning the thick sleeve to your ribs.',
     commonMistake: 'Resting the plate edge against the hip or thigh during the hold.',
     phaseLabels: ['ROW SLEEVE UP', 'DEPRESS SCAPULA', 'STATIC LOCK-OFF', 'CRUSH GRIP'],
-    focusY: 1.48,
-    cameraRadius: 5.2,
+    focusY: 0.82,
+    cameraRadius: 3.2,
     motion: {
       family: 'pull',
       posture: 'bent_over_row',
@@ -3915,7 +3915,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     ],
     breathingCue: 'Inhale lifting into set position, steady exhale settling into cheek anchor.',
     commonMistake: 'Letting the front left bow shoulder shrug upward as draw tension rises.',
-    phaseLabels: ['CONTROLLED LET-DOWN', 'BOW-ARM SET', 'RIGHT SCAP DRAW', 'CHEEK ANCHOR'],
+    phaseLabels: ['BOW-ARM SET', 'RIGHT SCAP DRAW', 'CHEEK ANCHOR', 'CONTROLLED LET-DOWN'],
     focusY: 1.06,
     cameraRadius: 3.35,
     motion: { family: 'track_court_martial', kind: 'archery_band_right_rhomboid_bow_draw_pull' },
@@ -3980,7 +3980,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     ],
     breathingCue: 'Exhale drawing to right jaw anchor, inhale letting down smoothly.',
     commonMistake: 'Rotating the entire pelvis open instead of drawing along the shoulder plane.',
-    phaseLabels: ['3-SEC LET-DOWN', 'SIDE-ON SET', 'ANCHORED DRAW', '2-SEC FULL DRAW'],
+    phaseLabels: ['SIDE-ON SET', 'ANCHORED DRAW', '2-SEC FULL DRAW', '3-SEC LET-DOWN'],
     focusY: 1.06,
     cameraRadius: 3.35,
     motion: {
@@ -4016,7 +4016,7 @@ export const BACK_SUSPENSION_ROWING_EXPANDED3_SPECS = [
     breathingCue: 'Exhale depressing right scapula into anchor, inhale rising back to high set.',
     commonMistake:
       'Pulling with the upper neck instead of depressing the right scapular inferior angle.',
-    phaseLabels: ['RETURN TO HIGH SET', 'ELEVATED SET', 'HIGH-TO-LOW DRAW', '2-SEC DEPRESS'],
+    phaseLabels: ['ELEVATED SET', 'HIGH-TO-LOW DRAW', '2-SEC DEPRESS', 'RETURN TO HIGH SET'],
     focusY: 1.08,
     cameraRadius: 3.35,
     motion: {

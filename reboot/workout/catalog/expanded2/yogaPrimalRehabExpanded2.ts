@@ -163,7 +163,13 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
     breathingCue: 'Inhale deeply into the upright chair lift; exhale to deepen the squat settle.',
     commonMistake: 'Allowing the knees to knock inward and heels to lift off the mat.',
     phaseLabels: ['Sink Into Chair', 'Reach Skyward', 'Hold Active Heat', 'Rise With Breath'],
-    motion: { family: 'yoga_pilates', kind: 'yoga_chair', rom: 1, variant: 0 },
+    motion: {
+      family: 'yoga_pilates',
+      kind: 'yoga_chair',
+      rom: 1,
+      variant: 0,
+      subStyle: 'chair_warrior_flow',
+    },
   },
   {
     id: 'yoga_warrior_1_virabhadrasana',
@@ -1100,7 +1106,7 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
     primaryMuscles: ['obliques', 'glutes', 'core'],
     secondaryMuscles: ['calves', 'shoulders', 'adductors'],
     difficulty: 'Intermediate',
-    tempo: 'Hold 20-35s',
+    tempo: '3-1-3-1',
     isHold: false,
     unilateral: true,
     tags: ['yoga', 'asana', 'balance', 'side bend', 'proprioception'],
@@ -1114,12 +1120,7 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
     breathingCue: 'Inhale to lengthen upward before arcing; exhale into the gentle lateral curve.',
     commonMistake:
       'Shifting the standing hip far out to the side instead of bending through the upper ribs.',
-    phaseLabels: [
-      'Set Tree Base',
-      'Rest Bent-Side Hand',
-      'Arc Top Arm Over',
-      'Hold Swaying Balance',
-    ],
+    phaseLabels: ['Set Tree Base', 'Rest Bent-Side Hand', 'Arc Top Arm Over', 'Swaying Balance'],
     motion: {
       family: 'yoga_pilates',
       kind: 'yoga_tree',
@@ -1295,7 +1296,7 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
     name: 'Sugarcane Pose (Ardha Chandra Chapasana)',
     aliases: ['ardha chandra chapasana', 'sugarcane yoga pose', 'bound half moon pose'],
     bodyPart: 'mobility',
-    equipment: 'yoga block',
+    equipment: 'bodyweight',
     trainingStyle: 'Mobility',
     movementPattern: 'Balance & Coordination',
     primaryMuscles: ['quads', 'glutes', 'chest'],
@@ -1320,7 +1321,6 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
       kind: 'yoga_half_moon',
       isHold: true,
       rom: 1,
-      useYogaBlock: true,
       variant: 1,
     },
   },
@@ -3631,7 +3631,7 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
     breathingCue: 'Exhale lightly as you float forward into Ape; inhale as you recoil back.',
     commonMistake:
       'Slamming the feet loudly onto the floor instead of absorbing softly through the core.',
-    phaseLabels: ['Coil Loaded Beast', 'Float Feet Wide', 'Settle Deep Ape', 'Step Back Smoothly'],
+    phaseLabels: ['Settle Deep Ape', 'Step Back Smoothly', 'Coil Loaded Beast', 'Float Feet Wide'],
     motion: { family: 'rehab_primal', kind: 'animal_front_step', style: 'ape_hop', rom: 1 },
   },
   {
@@ -6587,7 +6587,7 @@ export const YOGA_PRIMAL_REHAB_EXPANDED2_SPECS = [
     tempo: '2-3-2-1',
     tags: ['clinical rehab', 'cervical', 'posture', 'forward head', 'mckenzie'],
     description:
-      'Corrects forward-head desk posture by gliding the head horizontally back along a level track until the back of the skull meets the wall.',
+      'Strengthens deep cervical alignment by gliding the head horizontally back along a level track until the back of the skull meets the wall.',
     formCues: [
       'Stand with heels, glutes, and shoulder blades lightly against a wall looking straight ahead.',
       'Glide your chin straight backward along a horizontal shelf without tilting the head up or down.',

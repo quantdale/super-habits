@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import type { ExerciseEvaluator } from '@/reboot/workout/studio3d/poseHelpers';
+import { showOddPart } from '@/reboot/workout/studio3d/equipmentOddProps';
+import { positionBandBetween, type ExerciseEvaluator } from '@/reboot/workout/studio3d/poseHelpers';
 import {
   mountHeldEquipment,
   placeAgilityCones,
@@ -18,9 +19,10 @@ import { COURT_DRILLS } from '@/reboot/workout/studio3d/animations/builders/athl
 import { JUMP_DRILLS } from '@/reboot/workout/studio3d/animations/builders/athletic/jumpDrills';
 import { LADDER_DRILLS } from '@/reboot/workout/studio3d/animations/builders/athletic/ladderDrills';
 import {
+  anchorBandPost,
   hold,
   openFloor,
-  withDowel,
+  withStick,
   type TrackDrill,
   type TrackDrills,
 } from '@/reboot/workout/studio3d/animations/builders/athletic/track/scene';
@@ -46,8 +48,8 @@ const slideBoardGlide = (
   const half = total / 2;
   const span = 0.56;
   const tuckArms = (x: number): Key['hands'] => ({
-    L: [x + 0.12, 0.72, -0.26],
-    R: [x - 0.12, 0.72, -0.26],
+    L: [x + 0.06, 0.76, -0.17],
+    R: [x - 0.06, 0.76, -0.17],
   });
   const sweepArms = (x: number, s: 1 | -1): Key['hands'] => ({
     L: [x + 0.24 - s * 0.18, 0.88 - s * 0.08, 0.18 - s * 0.3],
@@ -117,55 +119,149 @@ const slideBoardGlide = (
 };
 
 // ---------------------------------------------------------------------------
-// Off-ice hockey slapshot / wrist shot & golf swings
+// Off-ice hockey slapshot / banded wrist shot & golf overspeed / banded swings
 // ---------------------------------------------------------------------------
 
-const stickSwing = (
-  o: {
-    left?: boolean;
-    band?: boolean;
-    golf?: boolean;
-  } = {},
-): TrackDrill => {
-  const { left = false, band = false, golf = false } = o;
-  const total = 2.2;
-  const baseY = golf ? 0.8 : 0.76;
+/** Full golf backswing coil -> low impact whip -> tall balanced lead-leg finish. */
+const golfSwing = (band = false): TrackDrill => {
+  const total = 2.4;
+  return {
+    seconds: total,
+    make: () =>
+      act({
+        total,
+        keys: [
+          {
+            t: 0,
+            hips: [-0.08, 0.8, -0.06],
+            lean: 0.42,
+            yaw: -0.76,
+            hipTurn: -0.32,
+            hands: { L: [-0.24, 1.32, 0.36], R: [-0.42, 1.24, 0.34] },
+            elbows: { L: [0.35, -0.7, 0.55], R: [-0.82, -0.35, -0.45] },
+            feet: { L: [0.24, 0, 0.08], R: [-0.24, 0, -0.06] },
+            heel: { L: 0.04, R: 0.02 },
+          },
+          {
+            t: 0.54,
+            hips: [0.02, 0.76, -0.02],
+            lean: 0.44,
+            yaw: -0.04,
+            hipTurn: 0.24,
+            hands: { L: [0.04, 0.92, 0.44], R: [-0.08, 0.78, 0.5] },
+            elbows: [0.65, -0.6, -0.42],
+            feet: { L: [0.24, 0, 0.08], R: [-0.24, 0, -0.06] },
+            heel: { L: 0.02, R: 0.32 },
+          },
+          {
+            t: 1.08,
+            hips: [0.14, 0.88, 0.04],
+            lean: 0.06,
+            yaw: 0.92,
+            hipTurn: 0.82,
+            hands: { L: [0.42, 1.46, 0.34], R: [0.24, 1.38, 0.44] },
+            elbows: { L: [0.55, -0.8, -0.2], R: [-0.4, -0.78, 0.48] },
+            feet: { L: [0.24, 0, 0.08], R: [-0.24, 0, -0.06] },
+            heel: { L: 0.02, R: 0.88 },
+          },
+          {
+            t: 1.56,
+            hips: [0.14, 0.88, 0.04],
+            lean: 0.06,
+            yaw: 0.92,
+            hipTurn: 0.82,
+            hands: { L: [0.42, 1.46, 0.34], R: [0.24, 1.38, 0.44] },
+            elbows: { L: [0.55, -0.8, -0.2], R: [-0.4, -0.78, 0.48] },
+            feet: { L: [0.24, 0, 0.08], R: [-0.24, 0, -0.06] },
+            heel: { L: 0.02, R: 0.88 },
+          },
+          {
+            t: 1.98,
+            hips: [0, 0.78, -0.04],
+            lean: 0.36,
+            yaw: -0.1,
+            hipTurn: 0,
+            hands: { L: [0.04, 0.92, 0.46], R: [-0.12, 0.82, 0.5] },
+            elbows: [0.65, -0.65, -0.4],
+            feet: { L: [0.24, 0, 0.08], R: [-0.24, 0, -0.06] },
+            heel: { L: 0.02, R: 0.16 },
+          },
+        ],
+        phases: [
+          [0, 0],
+          [0.44, 1],
+          [0.98, 2],
+          [1.56, 3],
+        ],
+        props: ({ eq }) => openFloor(eq),
+        finish: (pose, { eq }) => {
+          if (band) {
+            const ring = anchorBandPost(eq, -1.04, 0.96, 0.24);
+            const mid = pose.handL.clone().lerp(pose.handR, 0.5);
+            positionBandBetween(eq.use('resistanceBand'), [ring, mid]);
+            pose.handPostureL = 'grip';
+            pose.handPostureR = 'grip';
+          } else {
+            withStick('R')(pose, { eq });
+          }
+        },
+      }),
+  };
+};
+
+/** High slapshot windup -> low shaft-flex impact near floor -> target follow-through (L or R). */
+const hockeySlapshot = (left = false): TrackDrill => {
+  const total = 2.4;
   const raw: Key[] = [
     {
       t: 0,
-      hips: [-0.08, baseY, -0.04],
-      lean: golf ? 0.38 : 0.28,
-      yaw: -0.66,
-      hands: { L: [-0.1, baseY + 0.34, 0.42], R: [-0.38, baseY + 0.22, 0.4] },
-      elbows: [0.8, -0.5, -0.15],
-      feet: { L: [0.24, 0, 0.08], R: [-0.24, 0, -0.06] },
+      hips: [-0.14, 0.72, -0.04],
+      lean: 0.44,
+      yaw: -0.72,
+      hands: { L: [-0.08, 1.06, 0.42], R: [-0.46, 1.24, 0.34] },
+      elbows: { L: [0.55, -0.68, 0.42], R: [-0.82, 0.2, -0.52] },
+      feet: { L: [0.3, 0, 0.08], R: [-0.3, 0, -0.08] },
+      heel: { L: 0.04, R: 0.02 },
     },
     {
-      t: 0.56,
-      hips: [0, baseY - 0.04, 0],
-      lean: golf ? 0.42 : 0.34,
-      yaw: 0,
-      hands: { L: [0.12, baseY + 0.08, 0.48], R: [-0.16, baseY, 0.48] },
-      feet: { L: [0.24, 0, 0.08], R: [-0.24, 0, -0.06] },
+      t: 0.58,
+      hips: [0.04, 0.68, 0.04],
+      lean: 0.54,
+      yaw: 0.04,
+      hands: { L: [0.16, 0.96, 0.44], R: [-0.08, 0.68, 0.52] },
+      elbows: [0.65, -0.55, -0.45],
+      feet: { L: [0.3, 0, 0.08], R: [-0.3, 0, -0.08] },
+      heel: { L: 0.02, R: 0.28 },
     },
     {
-      t: 1.15,
-      hips: [0.08, baseY + 0.04, 0.04],
-      lean: 0.22,
-      yaw: 0.66,
-      hands: { L: [0.38, baseY + 0.38, 0.5], R: [0.06, baseY + 0.4, 0.5] },
-      elbows: [0.45, -0.88, -0.18],
-      feet: { L: [0.24, 0, 0.08], R: [-0.24, 0, -0.06] },
-      heel: { L: 0.02, R: 0.48 },
+      t: 1.14,
+      hips: [0.18, 0.78, 0.08],
+      lean: 0.28,
+      yaw: 0.76,
+      hands: { L: [0.32, 1.02, 0.48], R: [0.36, 1.34, 0.56] },
+      elbows: { L: [0.55, -0.8, -0.25], R: [-0.55, -0.78, -0.25] },
+      feet: { L: [0.3, 0, 0.08], R: [-0.3, 0, -0.08] },
+      heel: { L: 0.02, R: 0.64 },
     },
     {
-      t: 1.56,
-      hips: [0.08, baseY + 0.04, 0.04],
-      lean: 0.22,
-      yaw: 0.66,
-      hands: { L: [0.38, baseY + 0.38, 0.5], R: [0.06, baseY + 0.4, 0.5] },
-      elbows: [0.45, -0.88, -0.18],
-      feet: { L: [0.24, 0, 0.08], R: [-0.24, 0, -0.06] },
+      t: 1.62,
+      hips: [0.18, 0.78, 0.08],
+      lean: 0.28,
+      yaw: 0.76,
+      hands: { L: [0.32, 1.02, 0.48], R: [0.36, 1.34, 0.56] },
+      elbows: { L: [0.55, -0.8, -0.25], R: [-0.55, -0.78, -0.25] },
+      feet: { L: [0.3, 0, 0.08], R: [-0.3, 0, -0.08] },
+      heel: { L: 0.02, R: 0.64 },
+    },
+    {
+      t: 2.02,
+      hips: [0.02, 0.7, 0.02],
+      lean: 0.48,
+      yaw: -0.06,
+      hands: { L: [0.14, 0.96, 0.46], R: [-0.14, 0.76, 0.52] },
+      elbows: [0.65, -0.6, -0.42],
+      feet: { L: [0.3, 0, 0.08], R: [-0.3, 0, -0.08] },
+      heel: { L: 0.02, R: 0.18 },
     },
   ];
   return {
@@ -176,19 +272,318 @@ const stickSwing = (
         keys: left ? mirrored(raw) : raw,
         phases: [
           [0, 0],
-          [0.45, 1],
+          [0.48, 1],
+          [1.02, 2],
+          [1.62, 3],
+        ],
+        props: ({ eq }) => openFloor(eq),
+        finish: withStick(left ? 'L' : 'R'),
+      }),
+  };
+};
+
+/** Band-resisted hockey wrist-shot snap release anchored to a visible bandPost. */
+const hockeyBandedWristShot = (): TrackDrill => {
+  const total = 2.2;
+  return {
+    seconds: total,
+    make: () =>
+      act({
+        total,
+        keys: [
+          {
+            t: 0,
+            hips: [-0.14, 0.72, -0.04],
+            lean: 0.44,
+            yaw: -0.66,
+            hands: { L: [-0.12, 0.96, 0.42], R: [-0.42, 0.74, 0.36] },
+            elbows: [0.7, -0.5, -0.45],
+            feet: { L: [0.32, 0, 0.08], R: [-0.32, 0, -0.08] },
+            heel: { L: 0.04, R: 0.02 },
+          },
+          {
+            t: 0.62,
+            hips: [0.06, 0.72, 0.04],
+            lean: 0.42,
+            yaw: 0.08,
+            hands: { L: [0.1, 0.98, 0.42], R: [0.02, 0.84, 0.54] },
+            feet: { L: [0.32, 0, 0.08], R: [-0.32, 0, -0.08] },
+            heel: { L: 0.02, R: 0.34 },
+          },
+          {
+            t: 1.08,
+            hips: [0.16, 0.78, 0.08],
+            lean: 0.3,
+            yaw: 0.58,
+            hands: { L: [0.18, 1.06, 0.38], R: [0.36, 1.08, 0.58] },
+            elbows: [0.55, -0.75, -0.3],
+            feet: { L: [0.32, 0, 0.08], R: [-0.32, 0, -0.08] },
+            heel: { L: 0.02, R: 0.58 },
+          },
+          {
+            t: 1.54,
+            hips: [0.16, 0.78, 0.08],
+            lean: 0.3,
+            yaw: 0.58,
+            hands: { L: [0.18, 1.06, 0.38], R: [0.36, 1.08, 0.58] },
+            feet: { L: [0.32, 0, 0.08], R: [-0.32, 0, -0.08] },
+            heel: { L: 0.02, R: 0.58 },
+          },
+        ],
+        phases: [
+          [0, 0],
+          [0.48, 1],
           [0.98, 2],
-          [1.56, 3],
+          [1.54, 3],
         ],
         props: ({ eq }) => openFloor(eq),
         finish: (pose, { eq }) => {
-          if (band) {
-            mountHeldEquipment(eq, pose, 'band_mid', {
-              bandAnchor: new THREE.Vector3(left ? 1.15 : -1.15, 0.85, 0.28),
-            });
-          } else {
-            withDowel(pose, { eq });
-          }
+          const ring = anchorBandPost(eq, -1.04, 0.82, 0.34);
+          positionBandBetween(eq.use('resistanceBand'), [ring, pose.handR]);
+          pose.handPostureL = 'grip';
+          pose.handPostureR = 'grip';
+        },
+      }),
+  };
+};
+
+/** Large-travel banded cross-body scapular protraction -> retraction glide anchored to bandPost. */
+const scapularCrossBodyDraw = (): TrackDrill => {
+  const total = 3.0;
+  return {
+    seconds: total,
+    make: () =>
+      act({
+        total,
+        keys: [
+          {
+            t: 0,
+            hips: [0, 0.86, 0],
+            lean: 0.04,
+            yaw: -0.5,
+            turn: -0.28,
+            hands: { L: [0.28, 0.96, 0.16], R: [0.16, 1.28, 0.62] },
+            elbows: { L: [0.7, -0.6, -0.35], R: [-0.45, -0.5, 0.6] },
+            feet: { L: [0.18, 0, 0.16], R: [-0.18, 0, -0.16] },
+          },
+          {
+            t: 1.08,
+            hips: [0, 0.86, 0],
+            lean: 0.04,
+            yaw: -0.5,
+            turn: 0.24,
+            hands: { L: [0.32, 0.96, 0.12], R: [-0.36, 1.24, -0.14] },
+            elbows: { L: [0.7, -0.6, -0.35], R: [-0.85, -0.12, -0.52] },
+            feet: { L: [0.18, 0, 0.16], R: [-0.18, 0, -0.16] },
+          },
+          {
+            t: 1.82,
+            hips: [0, 0.86, 0],
+            lean: 0.04,
+            yaw: -0.5,
+            turn: 0.24,
+            hands: { L: [0.32, 0.96, 0.12], R: [-0.36, 1.24, -0.14] },
+            elbows: { L: [0.7, -0.6, -0.35], R: [-0.85, -0.12, -0.52] },
+            feet: { L: [0.18, 0, 0.16], R: [-0.18, 0, -0.16] },
+          },
+        ],
+        phases: [
+          [0, 0],
+          [0.48, 1],
+          [1.08, 2],
+          [1.82, 3],
+        ],
+        props: ({ eq }) => openFloor(eq),
+        finish: (pose, { eq }) => {
+          pose.headForward = new THREE.Vector3(-0.12, 0.02, 0.99).normalize();
+          const ring = anchorBandPost(eq, -0.32, 1.28, 1.08);
+          positionBandBetween(eq.use('resistanceBand'), [ring, pose.handR]);
+          pose.handPostureR = 'grip';
+        },
+      }),
+  };
+};
+
+/** Raised aerobics step platform drills using `oddProps.stepBench` (top rubber surface y = 0.202m). */
+const STEP_TOP = 0.214;
+const stepAerobicsOverTheTop = (): TrackDrill => {
+  const total = 2.4;
+  return {
+    seconds: total,
+    make: () =>
+      act({
+        total,
+        keys: [
+          {
+            t: 0,
+            hips: [-0.46, 0.84, 0],
+            lean: 0.08,
+            hands: { L: [-0.2, 1.12, 0.22], R: [-0.72, 0.98, 0.16] },
+            elbows: [0.65, -0.6, -0.45],
+            feet: { L: [-0.36, 0, 0.04], R: [-0.58, 0, 0.04] },
+          },
+          {
+            t: 0.16,
+            hips: [-0.3, 0.92, 0],
+            feet: { L: [-0.22, 0.32, 0.04], R: [-0.58, 0, 0.04] },
+          },
+          {
+            t: 0.32,
+            hips: [-0.14, 1.04, 0],
+            lean: 0.1,
+            hands: { L: [0.12, 1.24, 0.24], R: [-0.4, 1.18, 0.22] },
+            feet: { L: [0.06, STEP_TOP, 0.04], R: [-0.46, 0.22, 0.04] },
+          },
+          {
+            t: 0.48,
+            hips: [-0.04, 1.06, 0],
+            feet: { L: [0.08, STEP_TOP, 0.04], R: [-0.24, 0.32, 0.04] },
+          },
+          {
+            t: 0.62,
+            hips: [0.04, 1.07, 0],
+            lean: 0.06,
+            hands: { L: [0.3, 1.26, 0.22], R: [-0.22, 1.26, 0.22] },
+            feet: { L: [0.1, STEP_TOP, 0.04], R: [-0.08, STEP_TOP, 0.04] },
+          },
+          {
+            t: 0.8,
+            hips: [0.22, 1.0, 0],
+            feet: { L: [0.32, 0.28, 0.04], R: [-0.06, STEP_TOP, 0.04] },
+          },
+          {
+            t: 0.98,
+            hips: [0.38, 0.9, 0],
+            lean: 0.1,
+            hands: { L: [0.64, 1.08, 0.18], R: [0.12, 1.22, 0.24] },
+            feet: { L: [0.56, 0, 0.04], R: [0.24, 0.3, 0.04] },
+          },
+          {
+            t: 1.2,
+            hips: [0.46, 0.84, 0],
+            lean: 0.08,
+            hands: { L: [0.72, 0.98, 0.16], R: [0.2, 1.12, 0.22] },
+            feet: { L: [0.58, 0, 0.04], R: [0.36, 0, 0.04] },
+          },
+          {
+            t: 1.36,
+            hips: [0.3, 0.92, 0],
+            feet: { L: [0.58, 0, 0.04], R: [0.22, 0.32, 0.04] },
+          },
+          {
+            t: 1.52,
+            hips: [0.14, 1.04, 0],
+            lean: 0.1,
+            hands: { L: [0.4, 1.18, 0.22], R: [-0.12, 1.24, 0.24] },
+            feet: { L: [0.46, 0.22, 0.04], R: [-0.06, STEP_TOP, 0.04] },
+          },
+          {
+            t: 1.68,
+            hips: [0.04, 1.06, 0],
+            feet: { L: [0.24, 0.32, 0.04], R: [-0.08, STEP_TOP, 0.04] },
+          },
+          {
+            t: 1.82,
+            hips: [-0.04, 1.07, 0],
+            lean: 0.06,
+            hands: { L: [0.22, 1.26, 0.22], R: [-0.3, 1.26, 0.22] },
+            feet: { L: [0.08, STEP_TOP, 0.04], R: [-0.1, STEP_TOP, 0.04] },
+          },
+          {
+            t: 2.0,
+            hips: [-0.22, 1.0, 0],
+            feet: { L: [0.06, STEP_TOP, 0.04], R: [-0.32, 0.28, 0.04] },
+          },
+          {
+            t: 2.18,
+            hips: [-0.38, 0.9, 0],
+            lean: 0.1,
+            hands: { L: [-0.12, 1.22, 0.24], R: [-0.64, 1.08, 0.18] },
+            feet: { L: [-0.24, 0.3, 0.04], R: [-0.56, 0, 0.04] },
+          },
+        ],
+        phases: [
+          [0, 0],
+          [0.55, 1],
+          [1.2, 2],
+          [1.75, 3],
+        ],
+        props: ({ eq }) => {
+          openFloor(eq);
+          const step = showOddPart(eq, 'stepBench');
+          step.position.set(0, 0, 0.04);
+          step.rotation.y = Math.PI / 2;
+        },
+      }),
+  };
+};
+
+const stepAerobicsStraddle = (): TrackDrill => {
+  const total = 1.8;
+  return {
+    seconds: total,
+    make: () =>
+      act({
+        total,
+        keys: [
+          {
+            t: 0,
+            hips: [0, 1.07, 0],
+            lean: 0.06,
+            hands: { L: [0.26, 1.32, 0.24], R: [-0.26, 1.26, 0.2] },
+            elbows: [0.65, -0.6, -0.45],
+            feet: { L: [0.09, STEP_TOP, 0.04], R: [-0.09, STEP_TOP, 0.04] },
+          },
+          {
+            t: 0.18,
+            hips: [0.02, 1.02, 0],
+            feet: { L: [0.28, 0.3, 0.04], R: [-0.09, STEP_TOP, 0.04] },
+          },
+          {
+            t: 0.36,
+            hips: [0.04, 0.94, 0],
+            lean: 0.12,
+            hands: { L: [0.3, 1.12, 0.2], R: [-0.26, 1.22, 0.24] },
+            feet: { L: [0.42, 0, 0.04], R: [-0.24, 0.3, 0.04] },
+          },
+          {
+            t: 0.68,
+            hips: [0, 0.8, 0],
+            lean: 0.16,
+            hands: { L: [0.32, 0.98, 0.24], R: [-0.32, 0.98, 0.24] },
+            feet: { L: [0.42, 0, 0.04], R: [-0.42, 0, 0.04] },
+          },
+          {
+            t: 1.02,
+            hips: [0, 0.8, 0],
+            lean: 0.16,
+            hands: { L: [0.32, 0.98, 0.24], R: [-0.32, 0.98, 0.24] },
+            feet: { L: [0.42, 0, 0.04], R: [-0.42, 0, 0.04] },
+          },
+          {
+            t: 1.24,
+            hips: [0.02, 0.94, 0],
+            feet: { L: [0.28, 0.32, 0.04], R: [-0.42, 0, 0.04] },
+          },
+          {
+            t: 1.44,
+            hips: [0.04, 1.02, 0],
+            lean: 0.1,
+            hands: { L: [0.26, 1.24, 0.24], R: [-0.3, 1.14, 0.2] },
+            feet: { L: [0.09, STEP_TOP, 0.04], R: [-0.28, 0.32, 0.04] },
+          },
+        ],
+        phases: [
+          [0, 0],
+          [0.42, 1],
+          [0.9, 2],
+          [1.36, 3],
+        ],
+        props: ({ eq }) => {
+          openFloor(eq);
+          const step = showOddPart(eq, 'stepBench');
+          step.position.set(0, 0, 0.04);
+          step.rotation.y = Math.PI / 2;
         },
       }),
   };
@@ -444,7 +839,7 @@ export const WINTER_WATER_DRILLS: TrackDrills = {
       hips: [0.28, 0.64, 0],
       lean: 0.76,
       side: -0.08,
-      hands: { L: [0.4, 0.7, -0.26], R: [0.16, 0.7, -0.26] },
+      hands: { L: [0.34, 0.74, -0.17], R: [0.22, 0.74, -0.17] },
       elbows: [0.85, 0.3, -0.4],
       feet: { L: [0.42, 0, 0.04], R: [-0.04, 0.04, -0.28] },
     },
@@ -495,9 +890,9 @@ export const WINTER_WATER_DRILLS: TrackDrills = {
     CONE_DRILLS.cone_backpedal_hip_flip_left_right,
   ),
   off_ice_gap_control_backpedal_closeout_chop: wrap(3.2, COURT_DRILLS.basketball_closeout_and_chop),
-  off_ice_hockey_right_handed_slapshot_drive: stickSwing(),
-  off_ice_hockey_left_handed_slapshot_drive: stickSwing({ left: true }),
-  off_ice_hockey_banded_wrist_shot_snap_release: stickSwing({ band: true }),
+  off_ice_hockey_right_handed_slapshot_drive: hockeySlapshot(false),
+  off_ice_hockey_left_handed_slapshot_drive: hockeySlapshot(true),
+  off_ice_hockey_banded_wrist_shot_snap_release: hockeyBandedWristShot(),
 
   // Dryland swimming EVF & starts (14)
   dryland_evf_high_elbow_alternating_band_lat_pull: swimEvf(),
@@ -559,12 +954,12 @@ export const WINTER_WATER_DRILLS: TrackDrills = {
     equip: 'band_high',
     highStart: true,
   }),
-  band_distract_shoulder_cross_body_scapular_draw_glide: archeryDraw({ equip: 'band_mid' }),
+  band_distract_shoulder_cross_body_scapular_draw_glide: scapularCrossBodyDraw(),
 
   // Golf (3)
-  golf_xfactor_pelvis_thorax_separation: stickSwing({ golf: true }),
-  golf_overspeed_stick_swings: stickSwing({ golf: true }),
-  golf_banded_downswing_acceleration: stickSwing({ golf: true, band: true }),
+  golf_xfactor_pelvis_thorax_separation: golfSwing(false),
+  golf_overspeed_stick_swings: golfSwing(false),
+  golf_banded_downswing_acceleration: golfSwing(true),
 
   // Nordic ski, winter alpine, snowboard & trail (8)
   nordic_xc_classic_diagonal_stride_band_pull: swimEvf({ bodyRoll: false }),
@@ -587,13 +982,7 @@ export const WINTER_WATER_DRILLS: TrackDrills = {
     LADDER_DRILLS.ladder_lateral_in_in_out_out,
   ),
   dance_cardio_1920s_charleston_kick_tap_swing: wrap(1.8, LADDER_DRILLS.ladder_hopscotch),
-  step_aerobics_over_the_top_lateral_step_over: wrap(
-    1.8,
-    JUMP_DRILLS.lateral_mini_hurdle_double_hops,
-  ),
-  step_aerobics_straddle_down_straddle_up_rhythm: wrap(
-    1.8,
-    LADDER_DRILLS.ladder_lateral_in_in_out_out,
-  ),
+  step_aerobics_over_the_top_lateral_step_over: stepAerobicsOverTheTop(),
+  step_aerobics_straddle_down_straddle_up_rhythm: stepAerobicsStraddle(),
   step_aerobics_power_propulsion_box_rebound: wrap(2.8, BOX_DRILLS.rebound_box_jump_touch_and_go),
 };

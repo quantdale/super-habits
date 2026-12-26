@@ -184,37 +184,52 @@ export function makeBehindChairStanding(
   return pose;
 }
 
+/** Places `bandPost` at `postPos` rotated to face `targetPos`, returning the exact chrome ring anchor. */
+export function placeRehabBandPost(
+  eq: EquipmentSet,
+  postPos: THREE.Vector3,
+  strapY: number,
+  targetPos: THREE.Vector3,
+): THREE.Vector3 {
+  const post = eq.use('bandPost');
+  post.root.position.set(postPos.x, 0, postPos.z);
+  const toTarget = v(targetPos.x - postPos.x, 0, targetPos.z - postPos.z);
+  const yaw = toTarget.lengthSq() > 1e-4 ? Math.atan2(-toTarget.x, -toTarget.z) : 0;
+  post.root.rotation.set(0, yaw, 0);
+  post.strap.position.y = THREE.MathUtils.clamp(strapY, 0.18, 2.08);
+  const ringDir = toTarget.lengthSq() > 1e-4 ? toTarget.normalize() : v(0, 0, -1);
+  return v(postPos.x + ringDir.x * 0.06, post.strap.position.y, postPos.z + ringDir.z * 0.06);
+}
+
 /** Places a resistance band loop cleanly around both thighs/knees based on the solved rig. */
-export function placeBandAroundKnees(eq: EquipmentSet, pose: RigPose, along = 0.64): void {
+export function placeBandAroundKnees(eq: EquipmentSet, pose: RigPose, along = 0.72): void {
   const rig = solveRig(pose);
   const pL = rig.L.hip.clone().lerp(rig.L.knee, along);
   const pR = rig.R.hip.clone().lerp(rig.R.knee, along);
   const band = eq.use('resistanceBand');
-  const fwd = pose.torsoForward.clone().normalize();
-  const up = v(0, 1, 0);
   const out = pL.clone().sub(pR).normalize();
-  const oL = pL.clone().addScaledVector(out, 0.105);
-  const oR = pR.clone().addScaledVector(out, -0.105);
+  const oL = pL.clone().addScaledVector(out, 0.11);
+  const oR = pR.clone().addScaledVector(out, -0.11);
   positionBandBetween(band, [
-    oL.clone().addScaledVector(fwd, 0.1),
-    oR.clone().addScaledVector(fwd, 0.1),
-    oR.clone().addScaledVector(up, -0.1),
-    oL.clone().addScaledVector(up, -0.1),
-    oL.clone().addScaledVector(fwd, 0.1),
+    oL.clone().add(v(0, 0.095, 0.02)),
+    oR.clone().add(v(0, 0.095, 0.02)),
+    oR.clone().add(v(0, -0.095, 0.02)),
+    oL.clone().add(v(0, -0.095, 0.02)),
+    oL.clone().add(v(0, 0.095, 0.02)),
   ]);
 }
 
-/** Places a mini-band loop around both shoes/forefeet. */
+/** Places a mini-band loop cleanly around both shoes/forefeet. */
 export function placeBandAroundFeet(eq: EquipmentSet, pose: RigPose): void {
   const band = eq.use('resistanceBand');
-  const l = pose.footL.clone().add(v(0, 0.05, 0.06));
-  const r = pose.footR.clone().add(v(0, 0.05, 0.06));
+  const l = pose.footL.clone().add(v(0, 0.075, 0.1));
+  const r = pose.footR.clone().add(v(0, 0.075, 0.1));
   positionBandBetween(band, [
-    l.clone().add(v(0.055, 0, 0)),
-    r.clone().add(v(-0.055, 0, 0)),
-    r.clone().add(v(-0.055, -0.02, -0.06)),
-    l.clone().add(v(0.055, -0.02, -0.06)),
-    l.clone().add(v(0.055, 0, 0)),
+    l.clone().add(v(0.065, 0.01, 0.05)),
+    r.clone().add(v(-0.065, 0.01, 0.05)),
+    r.clone().add(v(-0.065, -0.02, -0.06)),
+    l.clone().add(v(0.065, -0.02, -0.06)),
+    l.clone().add(v(0.065, 0.01, 0.05)),
   ]);
 }
 

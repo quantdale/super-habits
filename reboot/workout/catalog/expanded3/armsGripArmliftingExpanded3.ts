@@ -790,6 +790,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     phaseLabels: ['RIGHT STEP', 'STEADY PINCH', 'LEFT STEP', 'ANTI-TILT'],
     focusY: 0.95,
     cameraRadius: 3.6,
+    threeQuarterTheta: -0.72,
     sideTheta: -1.57,
     motion: { family: 'core_carry', posture: 'carry_suitcase_pinch_block', loopSec: 1.5 },
   },
@@ -1498,7 +1499,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     tempo: '2-2-1-1',
     tags: ['sandbag-grip', 'cloth-pinch', 'grappling-grip', 'armlifting'],
     description:
-      'No-handle canvas pinch micro-pullbunching loose heavy-duty sandbag fabric in both fists and pulling to lockout to forge grappling cloth-crush tenacity.',
+      'No-handle canvas pinch micro-pull bunching loose heavy-duty sandbag fabric in both fists and pulling to lockout to forge grappling cloth-crush tenacity.',
     formCues: [
       'Ignore all sewn webbing handles and bunch two thick folds of canvas fabric in your palms.',
       'Clamp thumbs tightly over your curled index and middle knuckles to lock the cloth.',
@@ -2524,6 +2525,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     phaseLabels: ['CONTROL BEND', 'HUMERUS FIXED', 'CUFF KICKBACK', '2S CRAMP HOLD'],
     focusY: 0.95,
     cameraRadius: 3.7,
+    threeQuarterTheta: -0.72,
     sideTheta: -1.43,
     motion: {
       family: 'arm_iso',
@@ -3802,7 +3804,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     formCues: [
       'Loop a very light mini-band across the outer edges of both hands at desk height.',
       'Maintain gentle outward hand tension while rotating and gliding wrists through controlled arcs.',
-      'Keep movements small, smooth, and smooth and comfortable.',
+      'Keep movements small, smooth, and comfortable.',
     ],
     breathingCue: 'Breathe slowly into your lower ribs while keeping neck tension zero.',
     commonMistake:
@@ -3915,6 +3917,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     secondaryMuscles: ['biceps'],
     difficulty: 'Intermediate',
     tempo: '3-1-3-1',
+    unilateral: true,
     tags: ['dowel-lever', 'windshield-clock', 'pronation-supination', 'climber-prehab'],
     description:
       'Full 180-degree 9-o’clock-to-3-o’clock dowel windshield clock sweeping continuously across vertical dead-center to build balanced bi-directional radioulnar torque.',
@@ -4293,7 +4296,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
   },
   {
     id: 'bottoms_up_kettlebell_neutral_wrist_perturbation_hold',
-    name: 'Seated-Height Bottoms-Up KB Wrist-Alignment Perturbation Hold',
+    name: 'Chest-Height Bottoms-Up KB Wrist-Alignment Perturbation Hold',
     aliases: [
       '90-deg elbow bottoms-up kb wrist stability hold',
       'inverted kettlebell reactive wrist brace hold',
@@ -4345,7 +4348,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     description:
       'Pronated seated wrist-stabilization hold against floor-anchored band pull using rapid 1-centimeter micro-oscillations to train reactive ECRB/ECU stiffness in a neutral typing/climbing wrist angle.',
     formCues: [
-      'Sit with forearms supported and palms facing down holding a taught floor-anchored resistance band.',
+      'Sit with forearms supported and palms facing down holding a taut floor-anchored resistance band.',
       'Lock both wrists completely straight—zero sag—and pulse tiny fast oscillations against the band.',
       'Sustain crisp neutral alignment for 30 to 45 seconds.',
     ],
@@ -4384,7 +4387,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     description:
       'Seated palms-up hold that keeps the wrists level against a band from the floor, with tiny reactive pulses to train the forearm flexors.',
     formCues: [
-      'Rest forearms along your thighs palms-up gripping a taught floor-anchored band.',
+      'Rest forearms along your thighs palms-up gripping a taut floor-anchored band.',
       'Hold wrists dead level—refusing hyperextension—while generating subtle rhythmic band vibrations.',
       'Maintain level knuckles across the entire 30-to-45-second bout.',
     ],
@@ -4458,6 +4461,7 @@ export const ARMS_GRIP_ARMLIFTING_EXPANDED3_SPECS = [
     difficulty: 'Beginner',
     tempo: 'ISO 25-40s',
     isHold: true,
+    unilateral: true,
     tags: ['dowel-lever', 'perturbation', 'tfcc-prehab', 'neutral-wrist'],
     description:
       'Long-lever dowel perturbation hold projecting the wooden shaft forward from a neutral fist and generating tiny tip oscillations to wake up deep TFCC and radiocarpal stabilizers.',

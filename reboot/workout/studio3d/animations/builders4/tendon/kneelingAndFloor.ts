@@ -125,23 +125,24 @@ export function evaluateKneelingAndFloor(
       return { pose, phaseIndex, contraction01: 0.45 + hinge * 0.5, cycle01 };
     }
 
-    // v=6: Half-Kneeling Kettlebell Halo (high crown-clearing 360 orbit with continuous outward elbow poles)
+    // v=6: Half-Kneeling Kettlebell Halo (canonical bell-up horn grip orbiting cleanly around crown & nape)
     if (variant === 6) {
       const frontFactor = (1 + cos) * 0.5;
       const liftCurve = easeInOut(Math.min(1, (1 - frontFactor) * 1.9));
-      const cx = sin * 0.16 * rom;
-      const cz = 0.03 + cos * 0.34 * rom;
-      const cy = pelY + 0.48 + 0.48 * liftCurve * rom;
-      pose.handL.set(cx + 0.15, cy, cz);
-      pose.handR.set(cx - 0.15, cy, cz);
-      pose.elbowPoleL.set(0.88, -0.35 + liftCurve * 0.45, -0.32).normalize();
-      pose.elbowPoleR.set(-0.88, -0.35 + liftCurve * 0.45, -0.32).normalize();
+      const cx = sin * 0.15 * rom;
+      const cz = pose.head.z + 0.03 + cos * 0.31 * rom;
+      const cy = pelY + 0.45 + 0.5 * liftCurve * rom;
+      pose.handL.set(cx + 0.115, cy, cz);
+      pose.handR.set(cx - 0.115, cy, cz);
+      const poleY = -0.25 + liftCurve * 0.55;
+      const poleZ = 0.15 * (1 - frontFactor) - 0.22 * frontFactor;
+      pose.elbowPoleL.set(0.9, poleY, poleZ).normalize();
+      pose.elbowPoleR.set(-0.9, poleY, poleZ).normalize();
       clampPoseArms(pose);
       const mid = new THREE.Vector3().lerpVectors(pose.handL, pose.handR, 0.5);
-      // Keep cannonball suspended cleanly above/outside the hands and away from skull & forearms
-      const radialOut = new THREE.Vector3(sin * 0.04, 0.09, cos * 0.07);
+      const radialOut = new THREE.Vector3(sin * 0.03, 0.01, cos * 0.03);
       eq.kettlebell.visible = true;
-      positionKettlebellAtHand(eq.kettlebell, mid.add(radialOut), V_Y, V_Z);
+      positionKettlebellAtHand(eq.kettlebell, mid.add(radialOut), new THREE.Vector3(0, -1, 0), V_Z);
       return { pose, phaseIndex, contraction01: 0.5 + (1 - frontFactor) * 0.4, cycle01 };
     }
 
@@ -171,7 +172,7 @@ export function evaluateKneelingAndFloor(
           stackLift: drive,
         });
       } else {
-        mountPostAnchoredBand(eq, pose.handR, new THREE.Vector3(-0.46, 0, 1.02), 0.95);
+        mountPostAnchoredBand(eq, pose.handR, new THREE.Vector3(-0.38, 0, 0.84), 0.95);
       }
       return { pose, phaseIndex, contraction01: 0.5 + drive * 0.45, cycle01 };
     }
@@ -375,7 +376,7 @@ export function evaluateKneelingAndFloor(
       pose.elbowPoleL.set(0.84, -0.36, -0.4).normalize();
       pose.elbowPoleR.set(-0.84, -0.36, -0.4).normalize();
       clampPoseArms(pose);
-      const ring = placeBandPostAnchor(eq, new THREE.Vector3(-0.62, 0, 0.92), 0.22, pose.handR);
+      const ring = placeBandPostAnchor(eq, new THREE.Vector3(-0.48, 0, 0.8), 0.22, pose.handR);
       const band = eq.use('resistanceBand');
       positionBandBetween(band, [pose.handL, ring, pose.handR]);
       return { pose, phaseIndex, contraction01: 0.45 + lift * 0.5, cycle01 };
@@ -424,7 +425,7 @@ export function evaluateKneelingAndFloor(
         const anchorY = equip === 'band_high' ? 1.92 : 1.05;
         const ring = placeBandPostAnchor(
           eq,
-          new THREE.Vector3(-0.62, 0, 0.96),
+          new THREE.Vector3(-0.48, 0, 0.82),
           anchorY,
           pose.handR,
         );
@@ -469,7 +470,7 @@ export function evaluateKneelingAndFloor(
         if (equip === 'band_high' || equip === 'band_mid') {
           const ring = placeBandPostAnchor(
             eq,
-            new THREE.Vector3(0, 0, 1.02),
+            new THREE.Vector3(0, 0, 0.86),
             equip === 'band_high' ? 1.55 : 1.18,
             pose.ribcage,
           );
@@ -657,23 +658,27 @@ export function evaluateKneelingAndFloor(
       const liftCurve = easeInOut(Math.min(1, (1 - frontFactor) * 1.9));
       const isKb = equip === 'kettlebell_goblet';
       const isMace = variant === 1 && (equip === 'dowel' || equip === 'none');
-      const cx = sin * (isKb ? 0.16 : isMace ? 0.06 : 0.12) * rom;
-      const cz = 0.04 + cos * 0.33 * rom;
-      const cy = pelY + (isMace ? 0.57 : 0.52) + (isMace ? 0.53 : 0.51) * liftCurve * rom;
+      const cx = sin * (isKb ? 0.15 : isMace ? 0.06 : 0.12) * rom;
+      const cz = (isKb ? pose.head.z + 0.03 : 0.04) + cos * (isKb ? 0.31 : 0.33) * rom;
+      const cy = isKb
+        ? pelY + 0.45 + 0.5 * liftCurve * rom
+        : pelY + (isMace ? 0.57 : 0.52) + (isMace ? 0.53 : 0.51) * liftCurve * rom;
 
       if (isMace) {
         // Two-hand stacked vertical mace grip (handL above handR) high above crown so shaft & forearms clear skull
         pose.handL.set(cx + 0.05, cy + 0.075, cz);
         pose.handR.set(cx - 0.05, cy - 0.075, cz);
       } else {
-        const halfW = isKb ? 0.17 : 0.2;
+        const halfW = isKb ? 0.115 : 0.2;
         pose.handL.set(cx + halfW, cy + sin * 0.02, cz);
         pose.handR.set(cx - halfW, cy - sin * 0.02, cz);
       }
 
-      // Continuous outward elbow poles eliminate IK elbow flips across the halo orbit
-      pose.elbowPoleL.set(0.88, -0.35 + liftCurve * 0.46, -0.32).normalize();
-      pose.elbowPoleR.set(-0.88, -0.35 + liftCurve * 0.46, -0.32).normalize();
+      // Continuous outward/elevated elbow poles keep elbows & forearms cleanly outside head/shoulders
+      const poleY = isKb ? -0.25 + liftCurve * 0.55 : -0.35 + liftCurve * 0.46;
+      const poleZ = isKb ? 0.15 * (1 - frontFactor) - 0.22 * frontFactor : -0.32;
+      pose.elbowPoleL.set(isKb ? 0.9 : 0.88, poleY, poleZ).normalize();
+      pose.elbowPoleR.set(isKb ? -0.9 : -0.88, poleY, poleZ).normalize();
       pose.headForward = V_Z.clone();
 
       clampPoseArms(pose);
@@ -681,9 +686,14 @@ export function evaluateKneelingAndFloor(
         mountSteelMaceHands(eq, pose, 'R', -0.02);
       } else if (isKb) {
         const mid = new THREE.Vector3().lerpVectors(pose.handL, pose.handR, 0.5);
-        const radialOut = new THREE.Vector3(sin * 0.04, 0.11, cos * 0.07);
+        const radialOut = new THREE.Vector3(sin * 0.03, 0.01, cos * 0.03);
         eq.kettlebell.visible = true;
-        positionKettlebellAtHand(eq.kettlebell, mid.add(radialOut), V_Y, V_Z);
+        positionKettlebellAtHand(
+          eq.kettlebell,
+          mid.add(radialOut),
+          new THREE.Vector3(0, -1, 0),
+          V_Z,
+        );
       } else if (equip === 'dowel' || equip === 'none') {
         const dowel = eq.use('mobilityDowel');
         dowel.root.scale.set(0.32, 1.15, 1.15);

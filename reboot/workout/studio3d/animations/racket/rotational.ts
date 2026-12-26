@@ -673,15 +673,24 @@ const chops = {
       },
       pullMid({ ...grip(0, -0.02, 0.44, 0.03) }),
     ),
-  /** Right-hander's two-hand backhand: loads on the left, so the caller mirrors the lift. */
-  backhandCableLift: () =>
-    diagonal(
-      LOW_HANDLE,
+  /**
+   * Right-hander's two-hand backhand: loads on the left (caller passes `left: true`).
+   * Rotated by +115 deg so the mirrored cable tower sits on the far -X/-Z side outside the
+   * mannequin's silhouette in three_quarter (+X, +Z) view.
+   */
+  backhandCableLift: () => {
+    const base = diagonal(
+      [cable(0.01, -1.16, 25, 0.2, 'd')],
       liftLow({ y: 0.56, chest: 50, hip: 14, ...grip(0.03, -0.22, 0.38, 0.05) }),
       liftHigh({ y: 0.74, chest: -44, hip: -14, ...grip(-0.05, 0.14, 0.42, 0.05) }),
       { set: 0.9, go: 0.4, stop: 0.5, back: 1.6 },
       pullMid({ ...grip(0, -0.06, 0.45, 0.05) }),
-    ),
+    );
+    return {
+      ...base,
+      keys: base.keys.map((k) => ({ ...k, ...locate(k, { x: 0, z: 0, h: 115 }) })),
+    };
+  },
   hockeyBandChop: () => {
     const feet = { R: plant(0.28, -0.08, 16), L: plant(-0.28, 0.08, -16) };
     return diagonal(

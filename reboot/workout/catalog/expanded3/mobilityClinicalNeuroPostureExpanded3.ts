@@ -1040,7 +1040,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'Mobilizes C8–T1 lower-trunk and cubital-tunnel ulnar nerve pathways via coordinated elbow-flexion and wrist-neutral seesaw gliding without ring/pinky numbness.',
     formCues: [
       'Start with palm facing up in front of the shoulder and neck tall.',
-      'As the elbow bends gently toward an "waiter tray" position, keep the wrist neutral to slacken distal strain.',
+      'As the elbow bends gently toward a "waiter tray" position, keep the wrist neutral to slacken distal strain.',
       'As the elbow straightens outward, curl fingers softly—gliding the ulnar nerve smoothly through its tunnel.',
     ],
     breathingCue: 'Breathe softly and limit repetitions to 8–10 smooth, symptom-free glides.',
@@ -1256,7 +1256,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
   },
   {
     id: 'clin_stenosis_seated_supported_lumbar_flexion_unload',
-    name: 'Lumbar Stenosis Seated Flexion Neurogenic-Claudication Relief',
+    name: 'Lumbar Stenosis Seated Supported Flexion Unload',
     aliases: [
       'neurogenic claudication seated flexion relief',
       'shopping cart relief seated stenosis unload',
@@ -1290,6 +1290,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
     motion: {
       family: 'yoga_pilates',
       kind: 'yoga_seated_fold',
+      subStyle: 'chair_supported_flexion',
       isHold: true,
       rom: 0.7,
       variant: 0,
@@ -1397,7 +1398,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
     isHold: true,
     tags: ['mckenzie', 'mdt', 'centralization', 'sphinx', 'disc derangement'],
     description:
-      'Sustained viscoelastic MDT prone-on-elbows loading used when repeated movements need time-dependent creep to reduce a posterior lumbar disc derangement.',
+      'Sustained viscoelastic MDT prone-on-elbows loading using gentle time-dependent creep to encourage comfortable lumbar extension tolerance.',
     formCues: [
       'Prop upper chest on forearms directly below shoulders while keeping pelvis heavy on the mat.',
       'Consciously switch off both glutes and hamstrings so the lower spine hangs passively in gentle lordosis.',
@@ -1512,7 +1513,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
     unilateral: true,
     tags: ['mckenzie', 'mdt', 'lateral shift', 'side glide', 'lumbar'],
     description:
-      'Corrects an acute antalgic lumbar lateral shift in standing by stabilizing the shoulders horizontal and gliding the pelvis cleanly across midline before restoring sagittal extension.',
+      'Practices standing pelvic lateral-glide alignment by stabilizing the shoulders horizontal and gliding the pelvis cleanly across midline before restoring sagittal extension.',
     formCues: [
       'Stand feet hip-width with shoulders kept strictly level—never side-bend the upper trunk.',
       'Place one palm on the shifted iliac crest and glide the pelvis horizontally back across midline.',
@@ -2252,7 +2253,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
     secondaryMuscles: [],
     difficulty: 'Beginner',
     tempo: '3-2-3-1',
-    isHold: true,
+    isHold: false,
     unilateral: true,
     tags: ['acl', 'tka', 'patellar mobilization', 'arthrofibrosis prevention', 'post-op'],
     description:
@@ -2275,7 +2276,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       family: 'rehab_primal',
       kind: 'chair_lower',
       style: 'patellar_glide',
-      isHold: true,
+      isHold: false,
       rom: 0.5,
       variant: 0,
     },
@@ -2449,7 +2450,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
     spatialMotion: 'linear',
     tags: ['acl', 'tka', 'gait retraining', 'heel strike', 'extension'],
     description:
-      'Eliminates the compensatory "flexed-knee antalgic limp" after ACL or TKA surgery by practicing deliberate straight-knee heel contact rolling smoothly through midfoot to big-toe push-off.',
+      'Addresses compensatory bent-knee gait patterns during post-op ACL or TKA recovery by practicing deliberate straight-knee heel contact rolling smoothly through midfoot to big-toe push-off.',
     formCues: [
       'Reach the heel forward with an actively straightened knee so initial contact lands cleanly on the posterior heel.',
       'Roll smoothly across the sole while keeping the knee stacked and pelvis level.',
@@ -2875,17 +2876,18 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
     secondaryMuscles: ['back', 'core', 'forearms'],
     difficulty: 'Intermediate',
     tempo: '3-2-3-1',
+    unilateral: true,
     tags: ['neuro', 'pnf', 'd1 diagonal', 'spiral diagonal', 'functional mobility'],
     description:
       'Proprioceptive Neuromuscular Facilitation (PNF) D1 spiral-diagonal pattern sweeping from closed fist across the opposite hip into high open-hand supinated reach across midline.',
     formCues: [
       'Begin with hand gently closed near the opposite front hip pocket.',
-      'Uncurl all fingers wide as the arm sweeps diagonally up and across into full flexion/adduction/external rotation.',
+      'Open the palm wide as the arm sweeps diagonally up and across into full flexion/adduction/external rotation.',
       'Follow the rising hand with your eyes, pause 2 seconds tall, and reverse smoothly.',
     ],
     breathingCue: 'Inhale as the spiral opens upward; exhale folding back toward the hip pocket.',
     commonMistake:
-      'Moving in a stiff straight line without rotating forearm and Opening the fingers.',
+      'Moving in a stiff straight line without rotating the forearm and opening the palm.',
     phaseLabels: [
       'Start At Opposite Hip',
       'Spiral Up & Uncurl Hand',
@@ -3817,6 +3819,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
     difficulty: 'Intermediate',
     tempo: 'Hold 30s Per Lead Foot',
     isHold: true,
+    unilateral: true,
     tags: ['vestibular', 'sharpened romberg', 'tandem stance', 'ankle strategy', 'neuro'],
     description:
       'Narrows frontal base of support to a single shoe width in heel-to-toe tandem alignment with 50/50 front-back weight distribution to train high-precision mediolateral ankle-hip co-contraction.',
@@ -4285,6 +4288,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
     motion: {
       family: 'clinical_tactical',
       kind: 'ergo_standing_hip_shift',
+      style: 'sagittal_pelvic_align',
       rom: 0.55,
       variant: 0,
     },
@@ -4391,6 +4395,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
     secondaryMuscles: ['shoulders', 'glutes'],
     difficulty: 'Beginner',
     tempo: '4-3-3-1',
+    unilateral: true,
     tags: ['schroth', 'quadruped', 'unloaded spine', 'axial length', 'posture'],
     description:
       'Practices active crown-to-tailbone elongation in gravity-unloaded quadruped while gently shifting hips back to lengthen tight paraspinal fascia along the concave furrow.',
@@ -4530,10 +4535,10 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
     breathingCue: 'Exhale smoothly as you draw the scapulae down; inhale returning to long hang.',
     commonMistake: 'Bending the elbows or arching the chest aggressively upward toward the bar.',
     phaseLabels: [
+      'Lower Slowly To Hang',
       'Start Controlled Hang',
       'Draw Scapulae Down-Wide',
       'Hold 3s Ears Clear',
-      'Lower Slowly To Hang',
     ],
     focusY: 1.3,
     cameraRadius: 3.23,
@@ -4559,7 +4564,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
     description:
       'Uses freely rotating suspension rings so irritable or subacromially sensitive shoulders can self-select a pain-free neutral-external grip angle during axial spinal traction.',
     formCues: [
-      'Allow the rings to rotate naturally to ~45° neutral grip so zero glenohumeral impingement occurs.',
+      'Allow the rings to rotate naturally to ~45° neutral grip for a comfortable, pinch-free shoulder line.',
       'Let hips sink heavy beneath the rings with ribs softly stacked over the pelvis.',
       'Maintain gentle scapular upward-rotation control across 30 seconds of calm breathing.',
     ],
@@ -4609,10 +4614,10 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
     commonMistake:
       'Swinging forward and back like a pendulum instead of moving strictly vertically.',
     phaseLabels: [
+      'Melt Vertical To Hang',
       'Center Pelvis Below Rings',
       'Lengthen Tight Hemithorax',
       'Set Balanced Scapulae 3s',
-      'Melt Vertical To Hang',
     ],
     focusY: 1.32,
     cameraRadius: 3.15,
@@ -5136,10 +5141,10 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
     commonMistake:
       'Throwing the head backward and lifting feet high into a lumbar-dominant banana arch.',
     phaseLabels: [
-      'Anchor Pubic Bone Down',
-      'Set Wide Dowel Grip',
-      'Float Chest & Dowel 3in',
       'Lower Neck-Neutral',
+      'Anchor Pubic Bone Down',
+      'Float Chest & Dowel 3in',
+      'Hold Top Extension',
     ],
     focusY: 0.58,
     cameraRadius: 3.28,
@@ -5313,7 +5318,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
     secondaryMuscles: ['core'],
     difficulty: 'Beginner',
     tempo: '4-2-4-1',
-    isHold: true,
+    isHold: false,
     tags: ['osteoporosis-safe', 'supine mobility', 'overhead reach', 'thoracic', 'zero flexion'],
     description:
       'Sweeps straight arms up to comfortable overhead height in supine while keeping the neutral lumbar curve quiet—restoring overhead reach and rib expansion without crunching or twisting.',
@@ -5334,7 +5339,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
     motion: {
       family: 'pilates_suspension',
       kind: 'pilates_roller_supine_march',
-      isHold: true,
+      isHold: false,
       rom: 0.8,
       variant: 1,
     },
@@ -5437,7 +5442,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
       'prone',
     ],
     description:
-      'Evidence-based Sinaki (Mayo Clinic) prone back-extensor strengthening drill gently floating the sternum and arms off the mat for 5-second holds—clinically shown to reduce thoracic vertebral fracture risk.',
+      'Evidence-based Sinaki (Mayo Clinic) prone back-extensor strengthening drill gently floating the sternum and arms off the mat for 5-second holds to build postural thoracic extensor endurance.',
     formCues: [
       'Lie prone (place a small cushion under abdomen/hips for comfort) with gaze directed straight down at the mat.',
       'Draw shoulder blades gently back and float upper chest 2 to 4 inches off the mat—never strain into harsh hyperextension.',

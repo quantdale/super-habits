@@ -186,7 +186,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     tags: ['short-track', 'speed-skating', 'cornering', 'isometric', 'off-ice'],
     spatialMotion: 'stationary',
     description:
-      'sustained cornering-angle speed-skater isometric brace building lateral glute medius and adductor co-contraction against centrifugal corner loads.',
+      'Sustained cornering-angle speed-skater isometric brace building lateral glute medius and adductor co-contraction against centrifugal corner loads.',
     formCues: [
       'Commit weight firmly into the loaded edge line while maintaining deep knee flexion.',
       'Keep torso compact and ribs locked over the pelvis without twisting open.',
@@ -1359,8 +1359,8 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     breathingCue: 'Inhale into the wall crouch; explosive exhale launching horizontally.',
     commonMistake: 'Leaving hips partially flexed in mid-air instead of hitting full streamline.',
     phaseLabels: ['90-Deg Wall Set', 'Horizontal Blast', 'Streamline Flight', 'Quiet Stick'],
-    focusY: 0.88,
-    cameraRadius: 4.7,
+    focusY: 0.98,
+    cameraRadius: 5.1,
     motion: { family: 'spatial_athletic', kind: 'swim_wall_push_off_horizontal_streamline_bound' },
   },
   {
@@ -1496,7 +1496,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     ],
     breathingCue: 'Exhale forcefully at the sternum finish; inhale smoothly across recovery.',
     commonMistake: 'Rushing the forward recovery at higher rates and losing ratio control.',
-    phaseLabels: ['Catch Reach', 'Body Swing', 'Sternum Finish', 'Arms-Away Recovery'],
+    phaseLabels: ['Arms-Away Recovery', 'Catch Reach', 'Body Swing', 'Sternum Finish'],
     focusY: 0.48,
     cameraRadius: 2.5,
     motion: {
@@ -1609,7 +1609,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     ],
     breathingCue: 'Exhale powerfully at the top sternum finish; inhale folding back in.',
     commonMistake: 'Bending elbows at the very start of the leg push and burning out the arms.',
-    phaseLabels: ['Compressed Set', 'Leg & Hip Open', 'Sternum Draw', 'Ordered Return'],
+    phaseLabels: ['Ordered Return', 'Compressed Set', 'Leg & Hip Open', 'Sternum Draw'],
     focusY: 0.98,
     cameraRadius: 3.19,
     motion: {
@@ -1754,12 +1754,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     ],
     breathingCue: 'Exhale forcefully on each resisted rotational stroke.',
     commonMistake: 'Letting the band pull both shoulders forward into rounded posture.',
-    phaseLabels: [
-      'Band Tension Set',
-      'Left Pull / Right Push',
-      'Center Cross',
-      'Right Pull / Left Push',
-    ],
+    phaseLabels: ['Band Tension Set', 'Left Drive', 'Center Switch', 'Right Drive'],
     focusY: 0.92,
     cameraRadius: 4.5,
     motion: { family: 'combat_sports', scene: 'kayakTopHand' },
@@ -1855,7 +1850,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     description:
       'Unstable foam-pad squat-hinge conditioning training intrinsic foot, peroneal, and hip stabilizers to stay relaxed on narrow 21-inch carbon race boards in side-chop.',
     formCues: [
-      'Spread toes wide on the pad without clawing while ankles make quiet micro-corrections.',
+      'Keep both feet grounded evenly across the pad while ankles make quiet micro-corrections.',
       'Sink hips rhythmically as if pumping a race board over rolling harbour wakes.',
       'Keep gaze fixed out on the horizon rather than staring down at the pad.',
     ],
@@ -2243,7 +2238,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     ],
     breathingCue: 'Explosive audible exhale on every downward double-pole crunch.',
     commonMistake: 'Pulling only with the arms while trunk remains passive and upright.',
-    phaseLabels: ['Tall Pole Set', 'Abdominal Drop', 'Thigh Whip', 'Fast Re-Rise'],
+    phaseLabels: ['Fast Re-Rise', 'Tall Pole Set', 'Abdominal Drop', 'Thigh Whip'],
     focusY: 1.04,
     cameraRadius: 3.24,
     motion: {
@@ -2598,7 +2593,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     tags: ['cycling', 'posterior-chain', 'hamstrings', 'suspension', 'pedal-efficiency'],
     spatialMotion: 'stationary',
     description:
-      'Suspended alternating supine hamstring runners eliminating bottom-dead-center pedal lag while Bulletproofing cyclist posterior chains and pelvic stability.',
+      'Suspended alternating supine hamstring runners eliminating bottom-dead-center pedal lag while strengthening cyclist posterior chains and pelvic stability.',
     formCues: [
       'Keep hips lifted high in a straight bridge line from shoulders to knees.',
       'Cycle heels smoothly back and forth without letting pelvis twist or drop.',
@@ -2745,6 +2740,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     secondaryMuscles: ['hamstrings', 'calves', 'forearms'],
     difficulty: 'Advanced',
     tempo: 'Rhythmic',
+    unilateral: true,
     tags: ['mountaineering', 'alpinism', 'weighted-step-up', 'expedition-prep', 'endurance'],
     spatialMotion: 'stationary',
     description:
@@ -3262,7 +3258,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
       'sideways over the top step cardio',
     ],
     bodyPart: 'cardio',
-    equipment: 'hurdles',
+    equipment: 'plyo box',
     trainingStyle: 'Conditioning',
     movementPattern: 'Agility & Footwork',
     primaryMuscles: ['quads', 'glutes', 'calves'],
@@ -3281,7 +3277,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     breathingCue: 'Exhale traversing up and over; quick inhale tapping on the far side.',
     commonMistake: 'Clipping toes on the near edge by rushing lateral clearance.',
     phaseLabels: ['Near-Side Push', 'Clear Deck Top', 'Far-Side Cushion', 'Traverse Back'],
-    focusY: 0.88,
+    focusY: 0.98,
     cameraRadius: 4.6,
     motion: { family: 'spatial_athletic', kind: 'step_aerobics_over_the_top_lateral_step_over' },
   },
@@ -3294,7 +3290,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
       'lengthwise straddle step aerobics',
     ],
     bodyPart: 'cardio',
-    equipment: 'agility ladder',
+    equipment: 'plyo box',
     trainingStyle: 'Conditioning',
     movementPattern: 'Cardio',
     primaryMuscles: ['quads', 'adductors', 'glutes'],
@@ -3313,7 +3309,7 @@ export const CARDIO_ICE_WATER_WINTER_EXPANDED3_SPECS = [
     breathingCue: 'Exhale rising narrow onto center; inhale sinking softly into the straddle.',
     commonMistake: 'Hyperextending the lower back when stepping rapidly down into straddle.',
     phaseLabels: ['Center Top', 'Straddle Left', 'Straddle Right', 'Climb Center'],
-    focusY: 0.88,
+    focusY: 0.98,
     cameraRadius: 4.6,
     motion: { family: 'spatial_athletic', kind: 'step_aerobics_straddle_down_straddle_up_rhythm' },
   },

@@ -15,9 +15,11 @@ import {
   makeStraightPlankPose,
   placeAgilityCones,
   showTurfTrack,
+  transformPoseWorld,
 } from '@/reboot/workout/studio3d/animations/builders/common';
 import type { RigPose } from '@/reboot/workout/studio3d/rigTypes';
 import {
+  V_X,
   V_Y,
   V_Z,
   applyRotatedTrunk,
@@ -102,27 +104,30 @@ export function evalTacticalAndHighland(
   // -------------------------------------------------------------------------
   if (kind === 'tactical_hand_release_pushup') {
     eq.floorMat.visible = true;
+    // Full ACFT rep: chest-on-mat hand-release/T-sweep (0..0.38) -> crisp full plank lockout (0.56..0.78) -> controlled eccentric lower (0.78..1.0)
     const press = isHold
       ? 0.04 + 0.02 * sin
       : keyframes(t, [
-          [0, 1],
-          [0.28, 0],
-          [0.7, 0],
+          [0, 0],
+          [0.36, 0],
+          [0.56, 1],
+          [0.76, 1],
+          [0.96, 0],
         ]);
     const sweep = isHold
       ? 0.95 + 0.05 * sin
       : keyframes(t, [
           [0, 0],
-          [0.3, 0],
-          [0.48, 1],
-          [0.54, 1],
-          [0.7, 0],
+          [0.08, 0.25],
+          [0.18, 1],
+          [0.28, 1],
+          [0.36, 0],
         ]) * rom;
-    const ang = lerp(0.025, 0.29, press);
-    const handX = 0.28 + sweep * 0.4;
-    const handLiftArc = sweep * 0.068 + Math.sin(sweep * Math.PI) * 0.028;
+    const ang = lerp(0.025, 0.34, press);
+    const handX = 0.28 + sweep * (variant === 1 ? 0.44 : 0.08);
+    const handLiftArc = sweep * 0.072 + Math.sin(sweep * Math.PI) * 0.026;
     const handY = 0.034 + (1 - press) * handLiftArc;
-    const handZ = 0.44 + sweep * (variant === 1 ? 0.07 : 0);
+    const handZ = 0.44 + sweep * (variant === 1 ? 0.06 : 0);
     const pose = makeStraightPlankPose({
       ang,
       surfaceY: 0.024,
@@ -137,8 +142,8 @@ export function evalTacticalAndHighland(
     pose.handPalmNormalR = V_Y.clone();
     pose.handForwardL = V_Z.clone();
     pose.handForwardR = V_Z.clone();
-    const ph: 0 | 1 | 2 | 3 = t < 0.28 ? 0 : t < 0.52 ? 1 : t < 0.72 ? 2 : 3;
-    return outClinical(ctx, pose, ph, 0.65 + 0.35 * (1 - press));
+    const ph: 0 | 1 | 2 | 3 = t < 0.36 ? 0 : t < 0.56 ? 1 : t < 0.78 ? 2 : 3;
+    return outClinical(ctx, pose, ph, 0.5 + 0.5 * Math.max(press, sweep));
   }
 
   // -------------------------------------------------------------------------
@@ -147,6 +152,45 @@ export function evalTacticalAndHighland(
   if (kind === 'tactical_overhead_yeet_throw') {
     showTurfTrack(eq, { showGrid: true, showLane: true });
     const style: TacticalHighlandStyle = args.style ?? 'yeet_throw';
+
+    if (style === 'javelin_bow_throw') {
+      // Start overhead in arched thoracic bow (whip=0) and whip explosively forward downfield (whip=1)
+      const whip = isHold
+        ? 0.06 + 0.04 * sin
+        : keyframes(t, [
+            [0, 0],
+            [0.22, 0],
+            [0.54, 1],
+            [0.72, 1],
+            [0.96, 0],
+          ]) * rom;
+      const rearHeel = Math.max(0, whip - 0.35) * 0.08;
+      const pelvisY = lerp(0.89, 0.84, whip);
+      const lean = lerp(-0.34, 0.46, whip);
+      const pose = makeStandingBase(pelvisY, lean, 0.18);
+      pose.pelvis.z = lerp(-0.08, 0.12, whip);
+      pose.ribcage.z += pose.pelvis.z;
+      pose.head.z += pose.pelvis.z;
+      pose.spineMid = computeCurvedSpineMid(
+        pose.pelvis,
+        pose.ribcage,
+        pose.torsoForward,
+        lerp(0.065, -0.025, whip),
+      );
+      pose.footL.set(0.18, 0.014, 0.34);
+      pose.footR.set(-0.18, 0.014 + rearHeel, -0.32);
+      const arcY = Math.sin(whip * Math.PI) * 0.24;
+      const handY = lerp(1.88, 1.24, whip) + arcY;
+      const handZ = lerp(-0.22, 0.64, whip);
+      pose.handL.set(0.16, handY, handZ);
+      pose.handR.set(-0.16, handY, handZ);
+      pose.elbowPoleL.set(0.75, 0.15 - whip * 0.5, -0.58).normalize();
+      pose.elbowPoleR.set(-0.75, 0.15 - whip * 0.5, -0.58).normalize();
+      pose.headForward = v(0, lerp(0.32, -0.18, whip), 0.94).normalize();
+      mountClinicalHeldEquip(eq, pose, equip, { grip: 'neutral' });
+      const ph: 0 | 1 | 2 | 3 = t < 0.22 ? 0 : t < 0.54 ? 1 : t < 0.72 ? 2 : 3;
+      return outClinical(ctx, pose, ph, 0.5 + 0.5 * whip);
+    }
 
     if (style === 'rainbow_slam') {
       // Side-to-side pivoting rainbow overhead arc slam!
@@ -197,7 +241,7 @@ export function evalTacticalAndHighland(
 
     const heelLift = Math.max(0, (launch - 0.55) / 0.45) ** 2 * 0.055;
     const pelvisY = lerp(0.64, 0.92, launch) + heelLift;
-    const lean = lerp(0.58, style === 'javelin_bow_throw' ? -0.22 : -0.18, launch);
+    const lean = lerp(0.58, -0.18, launch);
     const pelvisZ = lerp(-0.1, 0.04, launch);
     const pose = makeStandingBase(pelvisY, lean, 0.3);
     pose.pelvis.z += pelvisZ;
@@ -209,13 +253,8 @@ export function evalTacticalAndHighland(
       pose.torsoForward,
       lerp(-0.01, 0.04, launch),
     );
-    if (style === 'javelin_bow_throw') {
-      pose.footL.set(0.18, 0.014, 0.28);
-      pose.footR.set(-0.18, 0.014 + heelLift, -0.24);
-    } else {
-      pose.footL.set(0.3, 0.014 + heelLift, 0.02);
-      pose.footR.set(-0.3, 0.014 + heelLift, 0.02);
-    }
+    pose.footL.set(0.3, 0.014 + heelLift, 0.02);
+    pose.footR.set(-0.3, 0.014 + heelLift, 0.02);
     pose.kneePoleL.set(0.52, 0.2, 0.83).normalize();
     pose.kneePoleR.set(-0.52, 0.2, 0.83).normalize();
     pose.shoulderLiftL = 0.048 * launch;
@@ -277,7 +316,11 @@ export function evalTacticalAndHighland(
   if (kind === 'tactical_casualty_drag') {
     const style: TacticalHighlandStyle =
       args.style ??
-      (isHold ? 'sled_anchor_hold' : equip === 'sandbag' ? 'sandbag_drag' : 'sled_drag');
+      (isHold
+        ? 'sled_anchor_hold'
+        : equip === 'sandbag' && variant === 1
+          ? 'sandbag_drag'
+          : 'sled_drag');
     const isAnchor = style === 'sled_anchor_hold' || isHold;
     showTurfTrack(eq, {
       scrollCycle: isAnchor ? 0 : t,
@@ -301,7 +344,7 @@ export function evalTacticalAndHighland(
     pose.handPostureR = 'grip';
     pose.headForward = v(0, -0.22, 0.97).normalize();
 
-    if (style === 'sandbag_drag' || equip === 'sandbag') {
+    if (style === 'sandbag_drag') {
       mountClinicalHeldEquip(eq, pose, 'sandbag', { grip: 'neutral' });
     } else {
       // Real weighted prowler sled ahead with webbing drag straps connecting hands to sled!
@@ -370,13 +413,22 @@ export function evalTacticalAndHighland(
       wearRucksack(eq, pose);
       mountClinicalHeldEquip(eq, pose, 'dumbbells', { grip: 'neutral' });
     } else if (style === 'trekking_pole_hike' || equip === 'dowel') {
-      pose.handL.set(0.34, pelvisY + 0.16, 0.26 - sin * 0.14);
-      pose.handR.set(-0.34, pelvisY + 0.16, 0.26 + sin * 0.14);
+      // Planted uphill trekking pole held diagonally from turf ground through lead hand
+      pose.handL.set(0.34, pelvisY + 0.22, 0.28 - sin * 0.16);
+      pose.handR.set(-0.34, pelvisY + 0.18, 0.22 + sin * 0.16);
       pose.elbowPoleL.set(0.55, -0.55, -0.62).normalize();
       pose.elbowPoleR.set(-0.55, -0.55, -0.62).normalize();
-      mountClinicalHeldEquip(eq, pose, 'dowel', { grip: 'neutral' });
+      pose.handPostureL = 'grip';
+      pose.handPostureR = 'grip';
+      applyThumbGrip(pose, V_Y, V_Y);
+      const pole = eq.use('mobilityDowel');
+      const tip = v(0.36, 0.015, 0.36 - sin * 0.14);
+      const poleDir = pose.handL.clone().sub(tip).normalize();
+      pole.root.scale.set(0.84, 0.78, 0.78);
+      pole.root.quaternion.setFromUnitVectors(V_X, poleDir);
+      pole.root.position.copy(tip).addScaledVector(poleDir, 0.58);
     } else {
-      // Grip pack straps cleanly in front of outer upper chest
+      // Grip pack straps cleanly in front of outer upper chest wearing the rucksack pack
       pose.handL.set(0.28, pose.ribcage.y - 0.05, pose.ribcage.z + 0.22);
       pose.handR.set(-0.28, pose.ribcage.y - 0.05, pose.ribcage.z + 0.22);
       pose.elbowPoleL.set(0.78, -0.6, -0.18).normalize();
@@ -384,9 +436,7 @@ export function evalTacticalAndHighland(
       pose.handPostureL = 'grip';
       pose.handPostureR = 'grip';
       applyThumbGrip(pose, V_Y, V_Y);
-      if (equip === 'pack' || equip === 'sandbag') {
-        wearRucksack(eq, pose);
-      }
+      wearRucksack(eq, pose);
     }
     return outClinical(ctx, pose, swingPhase(t), 0.72 + 0.15 * (pulseL + pulseR));
   }
@@ -424,18 +474,67 @@ export function evalTacticalAndHighland(
             ]) * rom
           : 1 - depth * rom;
 
+    if (style === 'plate_flip_catch') {
+      // Standing vertical plate toss with full 180° aerial flip and crisp grip catch
+      const dip = keyframes(t, [
+        [0, 0],
+        [0.18, 1],
+        [0.32, 0],
+        [0.74, 0.35],
+        [0.92, 0],
+      ]);
+      const toss = keyframes(t, [
+        [0, 0],
+        [0.18, 0],
+        [0.32, 1],
+        [0.7, 0.45],
+        [0.92, 0],
+      ]);
+      const airU = t > 0.3 && t < 0.72 ? (t - 0.3) / 0.42 : 0;
+      const inAir = t > 0.3 && t < 0.72;
+      const pelvisY = 0.87 - dip * 0.055;
+      const pose = makeStandingBase(pelvisY, 0.03 + dip * 0.08, 0.2);
+      const handY = lerp(0.92, 1.18, toss) - dip * 0.08;
+      const workHand = v(s * 0.24, handY, 0.36);
+      const offHand = v(-s * 0.3, pelvisY + 0.04, 0.12);
+      if (s === 1) {
+        pose.handL.copy(workHand);
+        pose.handR.copy(offHand);
+        pose.elbowPoleL.set(0.55, -0.72, -0.42).normalize();
+        pose.elbowPoleR.set(-0.65, -0.55, -0.52).normalize();
+        pose.handPostureL = inAir ? 'flat' : 'grip';
+      } else {
+        pose.handL.copy(offHand);
+        pose.handR.copy(workHand);
+        pose.elbowPoleL.set(0.65, -0.55, -0.52).normalize();
+        pose.elbowPoleR.set(-0.55, -0.72, -0.42).normalize();
+        pose.handPostureR = inAir ? 'flat' : 'grip';
+      }
+      const pl = eq.use('weightPlate');
+      const arcY = inAir ? Math.sin(airU * Math.PI) * 0.36 : 0;
+      const flipAngle = inAir ? airU * Math.PI : t >= 0.72 ? Math.PI : 0;
+      pl.root.position.set(workHand.x, workHand.y - 0.04 + arcY, workHand.z + 0.19);
+      pl.root.rotation.set(flipAngle, Math.PI / 2, 0);
+      const ph: 0 | 1 | 2 | 3 = t < 0.25 ? 0 : t < 0.52 ? 1 : t < 0.75 ? 2 : 3;
+      return outClinical(ctx, pose, ph, 0.55 + 0.4 * Math.max(toss, inAir ? 0.8 : 0));
+    }
+
     const pelvisY = lerp(0.63, 0.88, lift);
     const lean = lerp(0.4, -0.02, lift);
-    const pose = makeStandingBase(pelvisY, lean, 0.3);
+    const pose = makeStandingBase(pelvisY, lean, 0.18);
     const pelZ = -(1 - lift) * 0.08;
     pose.pelvis.z += pelZ;
     pose.ribcage.z += pelZ;
     pose.head.z += pelZ;
-    pose.kneePoleL.set(0.48, 0.18, 0.86).normalize();
-    pose.kneePoleR.set(-0.48, 0.18, 0.86).normalize();
-    pose.footForwardL = v(0.22, 0, 0.975).normalize();
-    pose.footForwardR = v(-0.22, 0, 0.975).normalize();
-    const workPos = v(s * 0.05, lerp(0.38, 0.84, lift), 0.22);
+    pose.kneePoleL.set(0.1, 0.18, 0.98).normalize();
+    pose.kneePoleR.set(-0.1, 0.18, 0.98).normalize();
+    pose.footForwardL = v(0.12, 0, 0.99).normalize();
+    pose.footForwardR = v(-0.12, 0, 0.99).normalize();
+    // Clearly offset working hand suitcase-style outside the narrow thigh/knee/shin
+    const isPinchBlock = style === 'pinch_block_lift' || equip === 'pinch_block';
+    const workX = isPinchBlock ? 0.35 : 0.32;
+    const workZ = isPinchBlock ? 0.22 : 0.22;
+    const workPos = v(s * workX, lerp(isPinchBlock ? 0.48 : 0.42, 0.84, lift), workZ);
     const offPos = v(-s * (0.48 + (1 - lift) * 0.06), pelvisY + 0.24, 0.12);
     if (s === 1) {
       pose.handL.copy(workPos);
@@ -460,15 +559,26 @@ export function evalTacticalAndHighland(
     } else if (style === 'pinch_block_lift' || equip === 'pinch_block') {
       showOddPart(eq, 'pinchBlock').position.copy(activeHand);
     } else if (style === 'kb_dome_claw') {
+      // Inverted kettlebell: rounded cannonball dome gripped from above by wide clawing palm, handle hanging below
+      pose.bottomsUp = true;
+      if (s === 1) {
+        pose.handPostureL = 'flat';
+        pose.handPalmNormalL = v(0, -1, 0);
+      } else {
+        pose.handPostureR = 'flat';
+        pose.handPalmNormalR = v(0, -1, 0);
+      }
       eq.kettlebell.visible = true;
-      // Kettlebell cannonball hanging cleanly below hand with dome-grip clearance
-      positionKettlebellAtHand(eq.kettlebell, activeHand.clone().add(v(0, -0.04, 0)), V_Y, V_Z);
+      positionKettlebellAtHand(
+        eq.kettlebell,
+        activeHand.clone().add(v(0, -0.216, 0)),
+        v(0, -1, 0),
+        V_Z,
+      );
     } else if (equip === 'plate') {
       const pl = eq.use('weightPlate');
-      const flipSpin =
-        style === 'plate_flip_catch' ? Math.sin(Math.max(0, t - 0.2) * Math.PI * 2) * 0.35 : 0;
       pl.root.position.set(activeHand.x, activeHand.y - 0.19, activeHand.z);
-      pl.root.rotation.set(flipSpin, Math.PI / 2, 0);
+      pl.root.rotation.set(0, Math.PI / 2, 0);
     } else {
       mountClinicalHeldEquip(eq, pose, equip, { activeSide, grip: 'neutral', kbMode: 'hang' });
     }
@@ -485,21 +595,30 @@ export function evalTacticalAndHighland(
       args.style ??
       (equip === 'axle' ? 'axle_hold' : equip === 'dowel' ? 'dowel_torque_wring' : 'thick_bar');
     const micro = sin * 0.007;
-    const pull = !isHold && variant === 1 ? 1 - depth * 0.28 * rom : 1;
-    const pelvisY = lerp(0.76, 0.88, pull) + micro;
-    const lean = lerp(0.24, -0.035, pull) + cos * 0.006;
-    const pose = makeStandingBase(pelvisY, lean, 0.2);
+    const isEuro = style === 'euro_pinch';
+    const pull =
+      !isHold && (variant === 1 || isEuro) ? 1 - depth * (isEuro ? 0.72 : 0.28) * rom : 1;
+    const pelvisY = lerp(isEuro ? 0.64 : 0.76, 0.88, pull) + micro;
+    const lean = lerp(isEuro ? 0.46 : 0.24, -0.035, pull) + cos * 0.006;
+    const pose = makeStandingBase(pelvisY, lean, isEuro ? 0.26 : 0.2);
     pose.spineMid = computeCurvedSpineMid(pose.pelvis, pose.ribcage, pose.torsoForward, 0.022);
     pose.shoulderLiftL = -0.015;
     pose.shoulderLiftR = -0.015;
-    const barY = lerp(0.66, 0.84, pull) + micro;
-    const gripX = style === 'euro_pinch' ? 0.16 : 0.27;
-    pose.handL.set(gripX, barY, 0.21);
-    pose.handR.set(-gripX, barY, 0.21);
+    const barY = lerp(isEuro ? 0.42 : 0.66, 0.84, pull) + micro;
+    const gripX = isEuro ? 0.12 : 0.27;
+    pose.handL.set(gripX, barY, 0.22);
+    pose.handR.set(-gripX, barY, 0.22);
     pose.elbowPoleL.set(0.45, -0.1, -0.89).normalize();
     pose.elbowPoleR.set(-0.45, -0.1, -0.89).normalize();
 
-    if (style === 'dowel_torque_wring') {
+    if (isEuro) {
+      // Mount oddProps.pinchBlock (NOT full barbell!) for authentic Two-Hand Euro Pinch Block Deadlift
+      const pb = showOddPart(eq, 'pinchBlock');
+      pb.position.set(0, barY, 0.22);
+      pb.scale.set(1.35, 1.0, 1.0);
+      pose.handPostureL = 'flat';
+      pose.handPostureR = 'flat';
+    } else if (style === 'dowel_torque_wring') {
       pose.knucklesL = v(0, 0.42, 0.91).normalize();
       pose.knucklesR = v(0, -0.42, 0.91).normalize();
       mountClinicalHeldEquip(eq, pose, 'dowel', { grip: 'pronated' });
@@ -555,10 +674,44 @@ export function evalTacticalAndHighland(
   // -------------------------------------------------------------------------
   showTurfTrack(eq, { showGrid: true, showLane: false });
   const style: TacticalHighlandStyle = args.style ?? 'sheaf_toss';
+
+  if (style === 'pivot_180_throw') {
+    // Start facing away (-Z, yaw = PI) and execute explosive 180° pivot throw forward (+Z, yaw = 0)!
+    const pivot = isHold
+      ? 0.92 + 0.04 * sin
+      : keyframes(t, [
+          [0, 0],
+          [0.18, 0],
+          [0.58, 1],
+          [0.74, 1],
+          [0.98, 0],
+        ]) * rom;
+    const pelvisY = lerp(0.76, 0.89, pivot);
+    const lean = lerp(0.28, 0.08, pivot);
+    const pose = makeStandingBase(pelvisY, lean, 0.26);
+    pose.footL.set(0.24, 0.014, lerp(-0.08, 0.22, pivot));
+    pose.footR.set(-0.24, 0.014, lerp(0.08, -0.18, pivot));
+    const handY = lerp(0.82, 1.32, pivot);
+    const handZ = lerp(0.24, 0.62, pivot);
+    pose.handL.set(0.15, handY, handZ);
+    pose.handR.set(-0.15, handY, handZ);
+    pose.elbowPoleL.set(0.78, -0.35, -0.52).normalize();
+    pose.elbowPoleR.set(-0.78, -0.35, -0.52).normalize();
+    // Full 180-degree world yaw rotation from facing away (PI) to forward release (0)
+    transformPoseWorld(pose, 0, 0, 0, lerp(Math.PI, 0, pivot));
+    mountClinicalHeldEquip(eq, pose, equip === 'none' ? 'medicine_ball' : equip, {
+      grip: 'neutral',
+    });
+    const ph: 0 | 1 | 2 | 3 = t < 0.2 ? 0 : t < 0.58 ? 1 : t < 0.76 ? 2 : 3;
+    return outClinical(ctx, pose, ph, 0.5 + 0.5 * pivot);
+  }
+
   if (style === 'wfd_cone_entry' || equip === 'cones') {
     placeAgilityCones(eq, [
-      [0.55, 0.55],
-      [-0.55, 0.55],
+      [0.55, 0.52],
+      [-0.55, 0.52],
+      [0.55, -0.45],
+      [-0.55, -0.45],
     ]);
   }
   const s = variant === 1 ? -1 : 1;
@@ -578,12 +731,7 @@ export function evalTacticalAndHighland(
   const pelvisY = lerp(0.72, 0.91, toss);
   const pelvisZ = lerp(-0.05, 0.02, toss);
   const lean = lerp(0.46, -0.1, toss);
-  const yaw =
-    style === 'pivot_180_throw'
-      ? s * lerp(-1.35, 0.52, toss)
-      : style === 'hammer_three_turn'
-        ? sin * 1.15
-        : s * lerp(-0.56, 0.5, toss);
+  const yaw = style === 'hammer_three_turn' ? sin * 1.15 : s * lerp(-0.56, 0.5, toss);
   const pose = makeStandingBase(pelvisY, 0, 0.28);
   applyRotatedTrunk(pose, v(pelvisX, pelvisY, pelvisZ), lean, yaw);
   pose.footL.set(0.28, 0.014, s === 1 ? 0.08 : -0.05);

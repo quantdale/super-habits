@@ -42,7 +42,10 @@ export type BarreDanceTaiChiSubStyle =
   | 'sage_twist'
   | 'five_star'
   | 'prayer_frame'
-  | 'separate_heaven_earth';
+  | 'separate_heaven_earth'
+  | 'releve_diamond'
+  | 'hamstring_curl_stamp'
+  | 'moon_salutation_wave';
 
 export type BarreDanceTaiChiSpec = {
   kind: BarreDanceTaiChiKind;

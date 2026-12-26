@@ -170,10 +170,10 @@ export function evalHingeScoop(_spec: LowerSpec, ctx: ExerciseAnimContext) {
   const { eq } = ctx;
   const t = ctx.cycle01;
   const wall = eq.use('studioWall').root;
-  // The wall stands at the figure's left; the ball travels sideways to it and back.
-  wall.rotation.y = -Math.PI / 2;
-  const faceX = 1.35;
-  wall.position.set(faceX - 0.395, 0, 0);
+  // Place the wall on the -X far side relative to the +X/+Z 3/4 camera so it never blocks view.
+  wall.rotation.y = Math.PI / 2;
+  const faceX = -1.35;
+  wall.position.set(faceX + 0.395, 0, 0);
   const d = ramp(t, [
     [0, 0],
     [0.3, 1],
@@ -182,10 +182,10 @@ export function evalHingeScoop(_spec: LowerSpec, ctx: ExerciseAnimContext) {
   ]);
   const turn = ramp(t, [
     [0, 0],
-    [0.3, -0.35],
-    [0.38, -0.35],
-    [0.54, 1.1],
-    [0.8, 1.0],
+    [0.3, 0.35],
+    [0.38, 0.35],
+    [0.54, -1.1],
+    [0.8, -1.0],
     [1, 0],
   ]);
   const pose = trunkPose(0.872 - 0.07 * d, -0.13 * d, 0.05 + 1.05 * d, 0.05);
@@ -217,10 +217,10 @@ export function evalHingeScoop(_spec: LowerSpec, ctx: ExerciseAnimContext) {
   pose.pelvisRight = pose.torsoRight.clone();
   pose.torsoRight.applyQuaternion(yaw);
   pose.torsoForward.applyQuaternion(yaw);
-  pose.headForward = v(0.8 * Math.max(0, turn), -0.4 * d, 1).normalize();
+  pose.headForward = v(-0.8 * Math.max(0, -turn), -0.4 * d, 1).normalize();
 
   const low = onChest(pose, 0, -0.36, 0.26);
-  low.lerp(v(-0.06, 0.52, 0.2), d);
+  low.lerp(v(0.28, 0.54, 0.26), d);
   const release = onChest(pose, 0, -0.08, 0.47);
   const out = ramp(t, [
     [0.38, 0],
@@ -241,7 +241,7 @@ export function evalHingeScoop(_spec: LowerSpec, ctx: ExerciseAnimContext) {
   const flight = (t - 0.56) / 0.23;
   if (flight > 0 && flight < 1) {
     const there = 1 - Math.abs(flight * 2 - 1);
-    ball.position.lerp(v(faceX - 0.15, ball.position.y + 0.12, 0.12), there);
+    ball.position.lerp(v(faceX + 0.15, ball.position.y + 0.12, 0.12), there);
     ball.position.y += 0.14 * Math.sin(Math.PI * there);
   }
   const phaseIndex: Phase = t < 0.24 ? 0 : t < 0.39 ? 1 : t < 0.66 ? 2 : 3;

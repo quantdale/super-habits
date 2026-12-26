@@ -2239,7 +2239,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     commonMistake: 'Collapsing the elbows or crashing heavily onto flat feet on landing.',
     phaseLabels: ['Ginga Tilt', 'Palm Plant', 'Hip Float', 'Soft Land'],
     focusY: 0.72,
-    cameraRadius: 4.6,
+    cameraRadius: 3.4,
     motion: {
       family: 'rehab_primal',
       kind: 'animal_side_kickthrough',
@@ -3675,7 +3675,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
       'Vertical net-defense jump launching straight upward from a tight neutral base without swinging the arms into the net, pressing both strong hands cleanly forward at peak height.',
     formCues: [
       'Keep hands above chest level throughout the quick dip so elbows never hit the net.',
-      'Jump straight up vertically and press fingers wide forward at apex.',
+      'Jump straight up vertically and press both open palms firmly forward at apex.',
       'Land balanced and straight down in the exact takeoff footprint.',
     ],
     breathingCue: 'Sharp explosive exhale as hands press strongly at peak height.',
@@ -3765,8 +3765,8 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     breathingCue: 'Explosive exhale on takeoff and peak arm whip.',
     commonMistake: 'Landing stiff-legged with heels slamming forward.',
     phaseLabels: ['Approach', 'Line Launch', 'Air Arc', 'Deep Absorb'],
-    focusY: 0.98,
-    cameraRadius: 4.8,
+    focusY: 1.08,
+    cameraRadius: 5.2,
     motion: { family: 'spatial_athletic', kind: 'volleyball_back_row_pipe_attack_leap' },
   },
   {
@@ -3877,8 +3877,8 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     breathingCue: 'Explosive exhale timed to the two-foot upward punch.',
     commonMistake: 'Stuttering short choppy steps before takeoff and killing momentum.',
     phaseLabels: ['Penultimate', 'Block Plant', 'Rim Reach', 'Soft Land'],
-    focusY: 1.0,
-    cameraRadius: 4.7,
+    focusY: 1.1,
+    cameraRadius: 5.1,
     motion: { family: 'spatial_athletic', kind: 'basketball_two_foot_dunk_approach' },
   },
   {
@@ -3906,8 +3906,8 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     breathingCue: 'Sharp exhale on the single-leg punch upward.',
     commonMistake: 'Leaning sideways away from the basket during takeoff.',
     phaseLabels: ['Stride', 'Plant Punch', 'High Knee Reach', 'Absorb'],
-    focusY: 1.0,
-    cameraRadius: 4.7,
+    focusY: 1.1,
+    cameraRadius: 5.1,
     motion: { family: 'spatial_athletic', kind: 'basketball_single_leg_layup_takeoff' },
   },
   {
@@ -3957,9 +3957,9 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     description:
       'Dry-land surfing take-off springing smoothly from a prone paddle cobra press straight into a low, balanced left-foot-forward regular riding stance.',
     formCues: [
-      'Place palms flat beside the lower ribs—never grabbing imaginary rails with curled fingers.',
+      'Place palms flat beside the lower ribs—keep hands open and planted cleanly rather than gripping the edges.',
       'Push chest tall and whip the left foot cleanly forward between the hands in one motion.',
-      'Land low with knees bent, eyes down the line, and arms balanced wide.',
+      'Land low with knees bent, gaze down the line, and arms balanced wide.',
     ],
     breathingCue: 'Inhale on the paddle arch and fire an explosive exhale onto the feet.',
     commonMistake: 'Popping onto the knees first or standing tall straight-legged after landing.',
@@ -4412,10 +4412,10 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     tags: ['parkour', 'landing-safety', 'eccentric-control', 'absorption'],
     spatialMotion: 'linear',
     description:
-      'Impact-dispersion drill absorbing a drop landing softly through forefeet, bent knees, and fingertips touching forward to prepare diagonal shoulder-roll momentum.',
+      'Impact-dispersion drill absorbing a drop landing softly through the forefeet, bent knees, and hands reaching forward to prepare diagonal shoulder-roll momentum.',
     formCues: [
-      'Absorb strictly on the balls of the feet with knees aligned over toes—never caving in.',
-      'Reach fingertips lightly forward in front of the knees to distribute forward momentum.',
+      'Absorb strictly on the balls of the feet with knees aligned over the forefeet—never caving in.',
+      'Reach hands lightly forward in front of the knees to distribute forward momentum.',
       'Keep landings whisper-quiet from first contact to bottom deceleration.',
     ],
     breathingCue: 'Exhale smoothly as you sink into the silent landing absorption.',
@@ -5871,7 +5871,7 @@ export const COMBAT_SPORTS_EXPANDED2_SPECS = [
     commonMistake: 'Standing tall on straight legs and pulling only with the biceps.',
     phaseLabels: ['Reach L', 'Haul Hip', 'Reach R', 'Haul Hip'],
     focusY: 0.9,
-    cameraRadius: 4.7,
+    cameraRadius: 5.0,
     motion: { family: 'spatial_athletic', kind: 'sled_hand_over_hand_rope_pull' },
   },
   {

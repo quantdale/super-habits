@@ -43,7 +43,8 @@ export function evalNordicCurl(spec: LowerSpec, ctx: ExerciseAnimContext) {
   const { eq } = ctx;
   const t = ctx.cycle01;
   eq.floorMat.visible = true;
-  eq.use('nordicAnchor');
+  const anchor = eq.use('nordicAnchor').root;
+  if (spec.isHold) anchor.position.set(0, 0, -0.005);
 
   if (spec.handCatch) {
     // Five seconds down, catch on the hands, push back up to tall kneeling.
