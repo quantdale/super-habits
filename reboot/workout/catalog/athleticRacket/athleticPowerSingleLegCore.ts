@@ -160,11 +160,13 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     focusY: 0.96,
     cameraRadius: 4.2,
     motion: {
-      family: 'old_lower',
-      posture: 'squat_overhead',
-      equip: 'dowel',
-      archetype: 'explosive_ballistic',
-      loopSec: 2.3,
+      family: 'lower',
+      posture: 'squat',
+      load: 'overhead_dowel',
+      stanceHalf: 0.23,
+      rom: 0.85,
+      dropIn: true,
+      loopSec: 4,
     },
   },
   {
@@ -2609,14 +2611,16 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
       'Inhale absorbing the bar into the hip pocket and exhale sharply driving it back over the apex.',
     commonMistake:
       'Locking the knees stiff and letting the heavy barbell sleeve wrench the lower spine at the bottom.',
-    phaseLabels: ['Apex Set', 'Eccentric Hip Brake', 'Ground-Up Drive', 'Overhead Arc'],
-    focusY: 0.94,
-    cameraRadius: 4.3,
-    motion: {
-      family: 'old_core_carry',
-      posture: 'landmine_rotation',
-      equip: 'landmine',
-    },
+    phaseLabels: [
+      'Overhead Arc to Hip',
+      'Eccentric Hip Brake',
+      'Ground-Up Drive Over',
+      'Hip Brake, Other Side',
+    ],
+    focusY: 0.95,
+    cameraRadius: 4.2,
+    threeQuarterTheta: 0.5,
+    motion: { family: 'core_carry', posture: 'landmine_ground_arc', loopSec: 5.4 },
   },
 
   // ===========================================================================
@@ -3036,14 +3040,11 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     breathingCue: 'Breathe steadily and rhythmically while sustaining unbroken lateral glute burn.',
     commonMistake:
       'Waddling shoulders side to side because the trailing foot snaps inward too fast.',
-    phaseLabels: ['Low Court Set', 'Lead-Push Step', 'Controlled Trail', 'Reverse Lateral'],
+    phaseLabels: ['Lead-Push Step', 'Low Court Hold', 'Controlled Trail', 'Band Reset'],
     focusY: 0.84,
-    cameraRadius: 4.2,
-    motion: {
-      family: 'old_lower',
-      posture: 'monster_walk_turf',
-      equip: 'none',
-    },
+    cameraRadius: 3.5,
+    threeQuarterTheta: 0.35,
+    motion: { family: 'lower', posture: 'band_walk', band: 'knees', loopSec: 2.8 },
   },
 
   // --- 3B. Single-Leg Hip-Thrust, Glute-Bridge & Groin-Adductor Propulsion (9) ---
@@ -3729,15 +3730,10 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     breathingCue:
       'Inhale across the three-second lower, brace at the pause, and exhale sharply driving tall.',
     commonMistake: 'Pushing excessively off the elevated back foot and arching the lumbar spine.',
-    phaseLabels: ['Athletic Split Set', '3s Eccentric Sink', '1s Dead-Stop', 'Explosive Push-Out'],
+    phaseLabels: ['3s Eccentric Sink', '1s Dead-Stop', 'Explosive Push-Out', 'Athletic Split Set'],
     focusY: 0.86,
-    cameraRadius: 4.3,
-    motion: {
-      family: 'old_lower',
-      posture: 'lunge_bulgarian',
-      equip: 'dumbbells',
-      archetype: 'explosive_ballistic',
-    },
+    cameraRadius: 3.5,
+    motion: { family: 'lower', posture: 'bulgarian_squat', load: 'dumbbells', torsoLean: 0.36 },
   },
   {
     id: 'ath_racket_sl_barbell_split_stance_court_lunge_drive',
@@ -3769,14 +3765,10 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
       'Take a full abdominal breath before descending and exhale forcefully past the sticking point.',
     commonMistake:
       'Walking the feet onto a tightrope line so the pelvis wobbles under heavy barbell load.',
-    phaseLabels: ['Railroad Split', 'Controlled Descent', 'Hover Brake', 'Max Force Drive'],
+    phaseLabels: ['Controlled Descent', 'Hover Brake', 'Max Force Drive', 'Railroad Split'],
     focusY: 0.88,
     cameraRadius: 4.2,
-    motion: {
-      family: 'old_lower',
-      posture: 'lunge_static_split',
-      equip: 'barbell',
-    },
+    motion: { family: 'lower', posture: 'split_squat', load: 'back_bar' },
   },
   {
     id: 'ath_racket_sl_dumbbell_split_squat_low_volley_iso',
@@ -3810,13 +3802,8 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     commonMistake: 'Resting the rear knee on the floor or letting the front heel peel upward.',
     phaseLabels: ['Set Split Tracks', 'Hover Rear Knee', 'Pack Shoulders', 'Sustain Yielding Iso'],
     focusY: 0.8,
-    cameraRadius: 4.1,
-    motion: {
-      family: 'old_lower',
-      posture: 'lunge_static_split',
-      equip: 'dumbbells',
-      isHold: true,
-    },
+    cameraRadius: 3.5,
+    motion: { family: 'lower', posture: 'split_squat', load: 'dumbbells', isHold: true },
   },
   {
     id: 'ath_racket_sl_goblet_kb_curtsy_crossover_recovery_lunge',
@@ -3847,14 +3834,10 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
     breathingCue:
       'Inhale stepping smoothly into the crossover pocket and exhale driving tall off the front glute.',
     commonMistake: 'Crossing excessively far behind so the front knee twists medially under load.',
-    phaseLabels: ['Goblet Ready', 'Crossover Step', 'Outer-Glute Load', 'Front-Heel Drive'],
+    phaseLabels: ['Crossover Step', 'Outer-Glute Load', 'Front-Heel Drive', 'Goblet Ready'],
     focusY: 0.86,
-    cameraRadius: 4.1,
-    motion: {
-      family: 'old_lower',
-      posture: 'lunge_curtsy',
-      equip: 'kettlebell_goblet',
-    },
+    cameraRadius: 3.5,
+    motion: { family: 'lower', posture: 'curtsy_lunge', load: 'goblet_kettlebell' },
   },
   {
     id: 'ath_racket_sl_contralateral_kb_arabesque_single_leg_rdl',
@@ -3886,15 +3869,10 @@ export const ATHLETIC_POWER_SINGLE_LEG_CORE_SPECS = [
       'Inhale hinging into a flat horizontal T-line and exhale driving the hips through to tall posture.',
     commonMistake:
       'Opening the airborne hip outward toward the ceiling instead of keeping both rear toes pointed straight down.',
-    phaseLabels: ['Unilateral Set', 'Arabesque Hinge', 'Square-Hip Stretch', 'Glute Snap Tall'],
+    phaseLabels: ['Arabesque Hinge', 'Square-Hip Stretch', 'Glute Snap Tall', 'Unilateral Set'],
     focusY: 0.86,
-    cameraRadius: 4.2,
-    motion: {
-      family: 'old_lower',
-      posture: 'hinge_single_leg_rdl',
-      equip: 'kettlebell_single',
-      sideMode: 'right',
-    },
+    cameraRadius: 3.6,
+    motion: { family: 'lower', posture: 'single_leg_hinge', load: 'kettlebell', side: 'R' },
   },
 ] as const satisfies readonly AthleticRacketExerciseSpec[];
 

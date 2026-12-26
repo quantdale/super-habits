@@ -187,14 +187,23 @@ describe('workout exercise library quality, athleticism & 3D biomechanical fidel
       }
 
       const hasPlateVisible = Boolean(eq.built.weightPlate?.root.visible);
+      const odd = eq.built.oddProps;
+      const hasOdd = (...keys: (keyof NonNullable<typeof odd>)[]) =>
+        Boolean(odd?.root.visible && keys.some((k) => odd[k].visible));
       if (
         exercise.equipment === 'kettlebell' &&
         !eq.kettlebell.visible &&
-        !eq.built.kettlebellR?.root.visible
+        !eq.built.kettlebellR?.root.visible &&
+        !hasOdd('pinchBlock', 'canL', 'canR')
       ) {
         missingPropIssues.push(`${exercise.id}: missing kettlebell`);
       }
-      if (exercise.equipment === 'dumbbells' && !eq.dumbbellL.visible && !eq.dumbbellR.visible) {
+      if (
+        exercise.equipment === 'dumbbells' &&
+        !eq.dumbbellL.visible &&
+        !eq.dumbbellR.visible &&
+        !hasOdd('ammoCan')
+      ) {
         missingPropIssues.push(`${exercise.id}: missing dumbbells`);
       }
       if (
@@ -203,11 +212,16 @@ describe('workout exercise library quality, athleticism & 3D biomechanical fidel
         !eq.built.smithRack?.root.visible &&
         !eq.built.camberedBar?.root.visible &&
         !(eq.built.pressKit?.root.visible && eq.built.pressKit.camberBar.visible) &&
+        !hasOdd('ssb', 'dropBar', 'yoke', 'axle', 'log', 'bambooBar') &&
         !hasPlateVisible
       ) {
         missingPropIssues.push(`${exercise.id}: missing barbell`);
       }
-      if (exercise.equipment === 'medicine ball' && !eq.built.medicineBall?.root.visible) {
+      if (
+        exercise.equipment === 'medicine ball' &&
+        !eq.built.medicineBall?.root.visible &&
+        !hasOdd('stone')
+      ) {
         missingPropIssues.push(`${exercise.id}: missing medicine ball`);
       }
       if (exercise.equipment === 'stability ball' && !eq.built.swissBall?.root.visible) {

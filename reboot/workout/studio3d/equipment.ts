@@ -120,6 +120,7 @@ import {
   type PulldownMachineStation,
   type WideNeutralBarProp,
 } from '@/reboot/workout/studio3d/equipmentPullProps';
+import { buildOddProps, type OddPropsStation } from '@/reboot/workout/studio3d/equipmentOddProps';
 
 /** Where the hips rest on `inclineBench`; its low and high settings turn about this point. */
 export const INCLINE_HIP = { y: 0.472, z: 0.145 } as const;
@@ -184,6 +185,8 @@ export type LazyStations = {
   wideNeutralBar: WideNeutralBarProp;
   bandPost: BandPostProp;
   pulldownMachine: PulldownMachineStation;
+  /** Specialty bars, strongman objects and everyday props; show them with `showOddPart`. */
+  oddProps: OddPropsStation;
 };
 
 export type LazyStationKey = keyof LazyStations;
@@ -312,6 +315,7 @@ const ALL_LAZY_KEYS: readonly LazyStationKey[] = [
   'wideNeutralBar',
   'bandPost',
   'pulldownMachine',
+  'oddProps',
 ];
 
 function createLazyStation<K extends LazyStationKey>(
@@ -428,6 +432,8 @@ function createLazyStation<K extends LazyStationKey>(
       return buildBandPost(m) as LazyStations[K];
     case 'pulldownMachine':
       return buildPulldownMachine(m) as LazyStations[K];
+    case 'oddProps':
+      return buildOddProps(m) as LazyStations[K];
   }
 }
 
@@ -2268,6 +2274,8 @@ export function buildStudioEquipment(isDarkTheme: boolean): EquipmentSet {
     if (lazyCache.legExtMachine) {
       lazyCache.legExtMachine.arm.rotation.set(0, 0, 0);
       lazyCache.legExtMachine.lapPad.visible = false;
+      lazyCache.legExtMachine.backrest.position.set(0, 0.84, -0.26);
+      lazyCache.legExtMachine.backrest.rotation.x = 1.34;
     }
     if (lazyCache.hackSquat) {
       lazyCache.hackSquat.sled.position.set(0, 0.88, -0.14);

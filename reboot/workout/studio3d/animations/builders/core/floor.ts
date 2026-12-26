@@ -69,24 +69,28 @@ export type FloorMove =
   | 'dragon_negative';
 
 /** Hip and rib height of a body lying on the mat. */
-const LIE_Y = MAT + 0.096;
+export const LIE_Y = MAT + 0.096;
 const PALM_Y = MAT + 0.006;
 const HIP_Z = 0;
 const UP = vec(0, 1, 0);
 const VERTICAL = Math.PI / 2;
 
 /** Trunk lying on its back: how far the low back and the upper back are lifted, in radians. */
-const lying = (lower: number, upper: number, o: { y?: number; z?: number; twist?: number } = {}) =>
+export const lying = (
+  lower: number,
+  upper: number,
+  o: { y?: number; z?: number; twist?: number } = {},
+) =>
   trunk(vec(0, o.y ?? LIE_Y, o.z ?? HIP_Z), behind(lower), {
     upper: behind(upper),
     neck: behind(upper + 0.12),
     twist: o.twist,
   });
 
-const both = (action: (side: Side, s: number) => void) =>
+export const both = (action: (side: Side, s: number) => void) =>
   SIDES.forEach((side) => action(side, sign(side)));
 
-const legs = (pose: RigPose, thigh: THREE.Vector3, shin: THREE.Vector3, spread = 0.02) =>
+export const legs = (pose: RigPose, thigh: THREE.Vector3, shin: THREE.Vector3, spread = 0.02) =>
   both((side, s) =>
     leg(
       pose,
@@ -96,17 +100,17 @@ const legs = (pose: RigPose, thigh: THREE.Vector3, shin: THREE.Vector3, spread =
     ),
   );
 
-const straightLegs = (pose: RigPose, angle: number, spread = 0) =>
+export const straightLegs = (pose: RigPose, angle: number, spread = 0) =>
   both((side, s) => straightLeg(pose, side, ahead(angle).add(vec(s * spread, 0, 0))));
 
-const arms = (pose: RigPose, along: THREE.Vector3, inward = 0, length = ARM) =>
+export const arms = (pose: RigPose, along: THREE.Vector3, inward = 0, length = ARM) =>
   both((side, s) => {
     reach(pose, side, along.clone().add(vec(-s * inward, 0, 0)), length);
     pose[`elbowPole${side}`].set(s, 0, 0);
   });
 
 /** Fingertips beside the temples, elbows wide. They ride with the head. */
-const handsAtTemples = (pose: RigPose) =>
+export const handsAtTemples = (pose: RigPose) =>
   both((side, s) => {
     const right = pose.torsoRight;
     const at = pose.head
@@ -120,7 +124,7 @@ const handsAtTemples = (pose: RigPose) =>
 const palmsOnFloor = (pose: RigPose, x = 0.27, z = HIP_Z - 0.02) =>
   both((side, s) => palm(pose, side, vec(s * x, PALM_Y, z), vec(s, 0.15, 0)));
 
-const feetPlanted = (pose: RigPose, z: number, x = 0.12) =>
+export const feetPlanted = (pose: RigPose, z: number, x = 0.12) =>
   both((side, s) => plant(pose, side, vec(s * x, MAT, z), vec(s * 0.05, 1, 0.3)));
 
 /** Roll up from the floor: the upper back peels off first, then the low back. */

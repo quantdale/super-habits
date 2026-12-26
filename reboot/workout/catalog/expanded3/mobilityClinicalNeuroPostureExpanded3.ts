@@ -5010,11 +5010,8 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
   // --- 3D. Osteoporosis-Safe Hip-Hinge & Supine Thoracic Openers (Zero Loaded Flexion!) ---
   {
     id: 'posture_osteo_3point_dowel_neutral_spine_hip_hinge',
-    name: 'Osteoporosis-Safe 3-Point Dowel Spine-Neutral Hip Hinge',
-    aliases: [
-      'bone safe dowel hip hinge zero spinal flexion',
-      'osteoporosis vertebral fracture prevention hip hinge',
-    ],
+    name: 'Osteoporosis-Class 3-Point Dowel Spine-Neutral Hip Hinge',
+    aliases: ['bone safe dowel hip hinge zero spinal flexion', 'osteoporosis class hip hinge'],
     bodyPart: 'mobility',
     equipment: 'dowel',
     trainingStyle: 'Stability',
@@ -5036,12 +5033,12 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
     commonMistake:
       'Rounding the upper or lower spine forward—which concentrates compressive shear on anterior vertebral bodies.',
     phaseLabels: [
-      'Lock Tall Neutral Spine',
       'Push Sit-Bones Straight Back',
       'Verify Zero Rounding',
       'Drive Glutes Tall',
+      'Lock Tall Neutral Spine',
     ],
-    motion: { family: 'old_lower', posture: 'hinge_good_morning', equip: 'dowel', rom: 0.72 },
+    motion: { family: 'lower', posture: 'good_morning', load: 'spine_dowel', torsoLean: 1.05 },
   },
   {
     id: 'posture_osteo_osteogenic_heel_drop_axial_stimulus',
@@ -5201,7 +5198,7 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
   },
   {
     id: 'posture_osteo_supine_neutral_glute_bridge_hip_extensor',
-    name: 'Osteoporosis-Safe Neutral-Spine Non-Segmental Glute Bridge',
+    name: 'Osteoporosis-Class Neutral-Spine Non-Segmental Glute Bridge',
     aliases: [
       'hinge glute bridge zero spinal articulation osteo',
       'bone safe flat spine hip bridge osteoporosis',
@@ -5226,12 +5223,14 @@ export const MOBILITY_CLINICAL_NEURO_EXPANDED3_SPECS = [
     commonMistake:
       'Peeling up through spinal flexion or bridging so high weight shifts onto the neck.',
     phaseLabels: [
+      'Hinge Down Unflexed',
       'Brace Neutral Plank',
       'Lift In One Solid Unit',
       'Stop At Scapula Base',
-      'Hinge Down Unflexed',
     ],
-    motion: { family: 'old_lower', posture: 'glute_bridge', equip: 'none', rom: 0.82 },
+    focusY: 0.3,
+    cameraRadius: 2.8,
+    motion: { family: 'lower', posture: 'floor_bridge' },
   },
   {
     id: 'posture_osteo_prone_sinaki_back_extensor_gentle_lift',

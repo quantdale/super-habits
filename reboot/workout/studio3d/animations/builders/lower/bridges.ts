@@ -25,10 +25,10 @@ import {
 } from '@/reboot/workout/studio3d/animations/builders/lower/shared';
 
 const SIDES = ['L', 'R'] as const;
-const RIB_FLOOR = [0.13, -0.32] as const;
+export const RIB_FLOOR = [0.13, -0.32] as const;
 
 /** Face up with the head toward -Z. `angle` lifts the hips above the chest, in radians. */
-function faceUp(ribY: number, ribZ: number, angle: number): RigPose {
+export function faceUp(ribY: number, ribZ: number, angle: number): RigPose {
   const pose = trunkPose(0, 0, 0);
   const [s, c] = [Math.sin(angle), Math.cos(angle)];
   pose.ribcage.set(0, ribY, ribZ);
@@ -37,32 +37,36 @@ function faceUp(ribY: number, ribZ: number, angle: number): RigPose {
   return pose;
 }
 
-function headOnFloor(pose: RigPose) {
+export function headOnFloor(pose: RigPose) {
   pose.head.set(0, 0.14, pose.ribcage.z - 0.2);
   pose.headForward = dir(0, 0.96, 0.28);
 }
 
 /** Palms down on the floor beside the hips. */
-function armsOnFloor(pose: RigPose) {
+export function armsOnFloor(pose: RigPose) {
   for (const side of SIDES) {
     const s = signOf(side);
     palmOn(pose, side, v(s * 0.3, 0.035, 0.08), v(0, 0, 1), v(0, 1, 0), v(s * 0.85, 0.16, -0.45));
   }
 }
 
-const planted = (pose: RigPose, side: Side, x: number, z: number, turn = 0.1) => {
+export const planted = (pose: RigPose, side: Side, x: number, z: number, turn = 0.1) => {
   const s = signOf(side);
   setFoot(pose, side, v(s * x, 0.004, z), v(s * turn, 0, 1), v(s * 0.15, 0.85, 0.5));
 };
 
 /** Heel on a surface at `top` with the toes pulled up. */
-const heelOn = (pose: RigPose, side: Side, x: number, top: number, z: number, up = 0.8) => {
+export const heelOn = (pose: RigPose, side: Side, x: number, top: number, z: number, up = 0.8) => {
   const toe = dir(0, up, Math.sqrt(1 - up * up));
   setFoot(pose, side, v(signOf(side) * x, top + 0.062 * toe.y, z), toe, v(0, 0.9, 0.4));
 };
 
+/** Free leg long and straight up over the hip. */
+export const straightUp = (pose: RigPose, side: Side) =>
+  aimLeg(pose, side, dir(0, 1, 0.02), dir(0, 1, 0.1), dir(0, 0.2, -0.98));
+
 /** Free leg folded with its knee over the hip. */
-const tuckLeg = (pose: RigPose, side: Side) =>
+export const tuckLeg = (pose: RigPose, side: Side) =>
   aimLeg(pose, side, dir(0, 1, -0.15), dir(0, -0.25, 1), dir(0, 0.85, 0.5));
 
 function loadHips(eq: EquipmentSet, pose: RigPose, load: LowerSpec['load'], offset: number) {
@@ -92,7 +96,9 @@ function loadHips(eq: EquipmentSet, pose: RigPose, load: LowerSpec['load'], offs
 }
 
 const liftOf = (spec: LowerSpec, ctx: ExerciseAnimContext) =>
-  spec.isHold ? 1 + 0.02 * Math.sin(ctx.cycle01 * Math.PI * 2) : 1 - ctx.depth;
+  spec.isHold
+    ? (spec.rom ?? 1) + 0.02 * Math.sin(ctx.cycle01 * Math.PI * 2)
+    : 1 - ctx.depth * (spec.rom ?? 1);
 
 /** Upper back on a bench, hips driven from near the floor to level. */
 export function evalHipThrust(spec: LowerSpec, ctx: ExerciseAnimContext) {
@@ -144,17 +150,28 @@ export function evalGluteBridge(spec: LowerSpec, ctx: ExerciseAnimContext) {
   eq.floorMat.visible = true;
   const lift = liftOf(spec, ctx);
   const raised = spec.box ? 0.36 : 0;
-  const pose = faceUp(...RIB_FLOOR, (raised ? 0.62 : 0.54) * lift);
+  const pose = faceUp(...RIB_FLOOR, (raised ? (spec.stiff ? 0.5 : 0.62) : 0.54) * lift);
   headOnFloor(pose);
   armsOnFloor(pose);
 
-  if (spec.box) {
+  if (spec.box && spec.frog) {
     const { root } = eq.use('plyoBox');
     root.scale.y = 0.705;
-    root.position.z = 0.92;
-    heelOn(pose, 'L', spec.side ? 0.1 : 0.15, raised, 0.8);
+    root.position.z = 0.8;
+    // Outer edges of both feet on top of the box, soles together.
+    for (const side of SIDES) {
+      const s = signOf(side);
+      setFoot(pose, side, v(s * 0.012, raised + 0.05, 0.62), v(0, 0, 1), v(s, 0.42, 0.1));
+    }
+  } else if (spec.box) {
+    const { root } = eq.use('plyoBox');
+    root.scale.y = 0.705;
+    // Nearly straight legs put the box further away.
+    const far = spec.stiff ? 0.12 : 0;
+    root.position.z = 0.92 + far;
+    heelOn(pose, 'L', spec.side ? 0.1 : 0.15, raised, 0.8 + far);
     if (spec.side) tuckLeg(pose, 'R');
-    else heelOn(pose, 'R', 0.15, raised, 0.8);
+    else heelOn(pose, 'R', 0.15, raised, 0.8 + far);
   } else if (spec.frog) {
     for (const side of SIDES) {
       const s = signOf(side);

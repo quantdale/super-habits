@@ -12,10 +12,15 @@ import {
   clampPoseArms,
   mountHeldEquipment,
 } from '@/reboot/workout/studio3d/animations/builders/common';
+import {
+  applyExtraLoad,
+  type ExtraLoad,
+} from '@/reboot/workout/studio3d/animations/builders/lower/extraLoads';
 import { solveArm } from '@/reboot/workout/studio3d/rigSolver';
 import type { RigPose, Side } from '@/reboot/workout/studio3d/rigTypes';
 import {
   clamp,
+  lerp,
   onChest,
   setHand,
   signOf,
@@ -72,8 +77,20 @@ export type LowerLoad =
   /** One dumbbell lying across the hips. */
   | 'lap_dumbbell'
   | 'trap_bar'
+  /** Hands on the flat frame rails, or out on the sleeves, instead of the raised handles. */
+  | 'trap_bar_low'
+  | 'trap_bar_wide'
+  /** Fingers over the rims of the barbell plates. */
+  | 'plate_rims'
+  /** Light rod in front of the thighs, or held along the spine. */
+  | 'dowel'
+  | 'spine_dowel'
   | 'landmine_chest'
-  | 'landmine_shoulder';
+  | 'landmine_shoulder'
+  /** Landmine held off the chest on longer arms at the top; the second one in a single hand. */
+  | 'landmine_arms'
+  | 'landmine_arm'
+  | ExtraLoad;
 
 const SIDES = ['L', 'R'] as const;
 
@@ -120,7 +137,8 @@ export function applyLoad(
     side = 'R',
     depth = 0,
     landminePivotZ = LANDMINE_PIVOT_Z,
-  }: { side?: Side; depth?: number; landminePivotZ?: number } = {},
+    grip,
+  }: { side?: Side; depth?: number; landminePivotZ?: number; grip?: number } = {},
 ) {
   const both = (x: number, up: number, forward: number, elbow: [number, number, number]) => {
     for (const each of SIDES) {
@@ -206,7 +224,11 @@ export function applyLoad(
     }
     case 'overhead_bar':
     case 'overhead_dowel': {
-      const hand = v(0.46, pose.ribcage.y + 0.42, Math.max(pose.ribcage.z - 0.02, -0.02));
+      const hand = v(
+        grip ?? 0.46,
+        pose.ribcage.y + (grip ? 0.48 : 0.42),
+        Math.max(pose.ribcage.z - 0.02, -0.02),
+      );
       for (const each of SIDES) {
         const s = signOf(each);
         setHand(pose, each, v(s * hand.x, hand.y, hand.z), v(s * 0.5, -0.5, -0.6));
@@ -384,6 +406,26 @@ export function applyLoad(
       clampPoseArms(pose);
       landmineTo(eq, midHands(), landminePivotZ);
       break;
+    case 'landmine_arms':
+      both(0.055, lerp(-0.14, 0.05, depth), lerp(0.38, 0.29, depth), [1, -0.55, 0]);
+      clampPoseArms(pose);
+      landmineTo(eq, midHands(), landminePivotZ);
+      break;
+    case 'landmine_arm': {
+      const s = signOf(side);
+      const free = side === 'L' ? 'R' : 'L';
+      setHand(
+        pose,
+        side,
+        onChest(pose, s * 0.2, lerp(-0.1, 0.03, depth), lerp(0.36, 0.17, depth)),
+        v(s * 0.4, -0.9, 0),
+      );
+      setHand(pose, free, onChest(pose, -s * 0.5, -0.24, 0.1), v(-s * 0.4, -0.5, -0.8));
+      pose[`handPosture${free}`] = 'neutral';
+      clampPoseArms(pose);
+      landmineTo(eq, pose[`hand${side}`], landminePivotZ);
+      break;
+    }
     case 'landmine_shoulder': {
       const s = signOf(side);
       setHand(pose, side, onChest(pose, s * 0.17, 0.0, 0.17), v(s * 0.5, -0.9, 0.1));
@@ -393,6 +435,36 @@ export function applyLoad(
       landmineTo(eq, onChest(pose, s * 0.15, 0.0, 0.18));
       break;
     }
+    case 'spine_dowel': {
+      // Touches the back of the head, the upper back and the tailbone.
+      const { root } = eq.use('mobilityDowel');
+      const spine = pose.ribcage.clone().sub(pose.pelvis).normalize();
+      root.position.copy(onChest(pose, 0, -0.1, -0.165));
+      root.scale.x = 0.82;
+      root.quaternion.setFromUnitVectors(v(1, 0, 0), spine);
+      setHand(pose, 'R', onChest(pose, -0.02, 0.145, -0.165), v(-1, 0.35, 0.1));
+      setHand(pose, 'L', onChest(pose, 0.02, -0.33, -0.165), v(0.9, -0.1, -0.6));
+      pose.handGripAxisR = spine.clone();
+      pose.handGripAxisL = spine.clone().negate();
+      break;
+    }
+    case 'trap_bar_low':
+    case 'trap_bar_wide':
+    case 'plate_rims':
+    case 'dowel':
+    case 'bar':
+    case 'dumbbells_front':
+    case 'kettlebells_front':
+    case 'sandbag':
+    case 'landmine_hang':
+    case 'arms_wide':
+    case 'band_neck':
+    case 'band_anchor':
+    case 'cable_rope':
+    case 'lap_dumbbell':
+      break;
+    default:
+      applyExtraLoad(eq, pose, load, side);
   }
 }
 
@@ -418,6 +490,16 @@ export const LANDMINE_HOLD = 1.52;
 
 /** World z of the landmine pivot, ahead of the figure. */
 export const LANDMINE_PIVOT_Z = 1.28;
+
+/** Swings the landmine round a fixed pivot, for a chest that travels sideways as well. */
+export function landmineAround(eq: EquipmentSet, tip: THREE.Vector3, pivotZ: number) {
+  const landmine = eq.use('landmine');
+  const flat = v(tip.x, 0, tip.z - pivotZ);
+  const away = flat.length();
+  landmine.root.rotation.y = Math.atan2(flat.x, flat.z);
+  landmine.root.position.set(0, 0, pivotZ).addScaledVector(flat, 0.78 / away);
+  positionLandmineTo(landmine, v(0, tip.y, away - 0.78));
+}
 
 /** Swings the landmine, anchored on the floor ahead of the figure, so its end reaches `tip`. */
 export function landmineTo(eq: EquipmentSet, tip: THREE.Vector3, pivotZ = LANDMINE_PIVOT_Z) {

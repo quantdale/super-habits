@@ -39,7 +39,16 @@ export type HangMove =
   | 'chair_knee_raise'
   | 'chair_oblique';
 
-export type SupportMove = 'ring_l' | 'tuck' | 'single_leg' | 'l' | 'v' | 'floor_tuck';
+export type SupportMove =
+  | 'ring_l'
+  | 'tuck'
+  | 'single_leg'
+  | 'l'
+  | 'v'
+  | 'floor_tuck'
+  | 'straddle'
+  | 'scissors'
+  | 'tuck_extend';
 
 const both = (action: (side: Side, s: number) => void) =>
   SIDES.forEach((side) => action(side, sign(side)));
@@ -50,7 +59,7 @@ const forward = (angle: number) => vec(0, -Math.cos(angle), Math.sin(angle));
 const turnY = (v: THREE.Vector3, angle: number) => v.applyAxisAngle(vec(0, 1, 0), angle);
 
 /** `side` leans the hips up toward one side: +1 the figure's left, -1 its right. */
-function hangingTrunk(curl: number, side: number, turn: number) {
+export function hangingTrunk(curl: number, side: number, turn: number) {
   const ribs = vec(0, 1.7, -0.03 - curl * 0.12);
   // The spine points up from the hips: tipping it back brings the hips forward and up.
   const upper = vec(0, Math.cos(curl * 0.5), -Math.sin(curl * 0.5));
@@ -150,7 +159,7 @@ export const hangMove =
 export const supportMove =
   (move: SupportMove): CoreMove =>
   (ctx) => {
-    const { cycle01, eq } = ctx;
+    const { cycle01, depth, eq } = ctx;
     const still = breath(cycle01);
     const onFloor = move === 'floor_tuck';
     const rings = move === 'ring_l';
@@ -189,6 +198,31 @@ export const supportMove =
     }
 
     const straight = ahead(move === 'v' ? 0.92 : 0.02);
+    if (move === 'tuck_extend') {
+      // Knees open from a high tuck until both legs are straight and level.
+      both((side) => {
+        const thigh = ahead(lerp(1.05, 0.02, depth));
+        const shin = ahead(lerp(-1.25, 0.02, depth));
+        leg(pose, side, thigh, shin, mix(shin, vec(0, 0.4, 1), 0.7));
+        if (depth > 0.97) straightLeg(pose, side, straight, vec(0, 0.14, 1));
+      });
+      return frame(ctx, pose, 0.6 + 0.4 * depth);
+    }
+    if (move === 'scissors') {
+      const turns = alternate(cycle01);
+      both((side) => {
+        const line = ahead(0.02 + 0.5 * (side === 'R' ? turns.a : turns.b));
+        straightLeg(pose, side, line, line.clone().add(vec(0, 0.12, 0)));
+      });
+      return frame(ctx, pose, 0.8, turns.phase);
+    }
+    if (move === 'straddle') {
+      both((side, s) => {
+        const line = vec(s * 0.78, 0.12, 0.72);
+        straightLeg(pose, side, line, line.clone().add(vec(0, 0.12, 0)));
+      });
+      return frame(ctx, pose, 0.9);
+    }
     const tuckedThigh = ahead(onFloor ? 0.95 : 1.05);
     const tuckedShin = ahead(onFloor ? -0.62 : -1.25);
     both((side: Side) => {

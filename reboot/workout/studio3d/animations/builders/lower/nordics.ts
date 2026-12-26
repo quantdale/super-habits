@@ -71,7 +71,7 @@ export function evalNordicCurl(spec: LowerSpec, ctx: ExerciseAnimContext) {
     return { pose, phaseIndex, contraction01: t < 0.7 ? angle / 1.42 : 0.2, cycle01: t };
   }
 
-  const { depth } = ctx;
+  const depth = spec.isHold ? 0.63 + 0.008 * Math.sin(t * Math.PI * 2) : ctx.depth;
   const angle = 0.07 + 1.13 * depth;
   const pose = kneelAnchored(angle, angle);
   guardHands(pose, 0.15, 0.27);
@@ -83,7 +83,8 @@ export function evalNordicCurl(spec: LowerSpec, ctx: ExerciseAnimContext) {
     const chest = (s: number) => onChest(pose, s * 0.15, -0.11, 0.13);
     bandThrough(eq, [bar(1), chest(1), chest(-1), bar(-1)]);
   }
-  return { pose, phaseIndex: ctx.phaseIndex, contraction01: depth, cycle01: t };
+  const phaseIndex: Phase = spec.isHold ? (spec.holdPhase ?? 2) : ctx.phaseIndex;
+  return { pose, phaseIndex, contraction01: depth, cycle01: t };
 }
 
 /** Trunk held flat over bent hips while the knees open and close. */

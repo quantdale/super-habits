@@ -4013,17 +4013,20 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     commonMistake:
       'Letting heels lift off the floor or folding the chest far forward over the counter.',
     phaseLabels: [
-      'Hip-Width Flat Set',
       'Gentle Knee Bend',
       'Heel-Grounded Pause',
       'Tall Quad Press',
+      'Hip-Width Flat Set',
     ],
+    threeQuarterTheta: 2.05,
     motion: {
-      family: 'old_lower',
-      archetype: 'mobility_flow',
-      posture: 'squat_bilateral',
-      equip: 'none',
-      rom: 0.55,
+      family: 'lower',
+      posture: 'squat',
+      load: 'arms_at_sides',
+      support: 'counter',
+      stanceHalf: 0.12,
+      rom: 0.4,
+      torsoLean: 0.2,
     },
   },
   {
@@ -4055,16 +4058,18 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     commonMistake:
       'Rushing shallow bounces instead of completing controlled three-second descents.',
     phaseLabels: [
-      'Freestanding Tall Set',
       'Controlled Mid-Squat',
       'Flat-Heel Check',
       'Full Hip Extension',
+      'Freestanding Tall Set',
     ],
     motion: {
-      family: 'old_lower',
-      posture: 'squat_bilateral',
-      equip: 'none',
-      rom: 0.78,
+      family: 'lower',
+      posture: 'squat',
+      load: 'hands_on_hips',
+      stanceHalf: 0.12,
+      rom: 0.5,
+      torsoLean: 0.35,
     },
   },
   {
@@ -4184,10 +4189,13 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'Controlled Hip Sit',
     ],
     motion: {
-      family: 'old_lower',
-      posture: 'squat_box',
-      equip: 'none',
-      rom: 0.88,
+      family: 'lower',
+      posture: 'squat',
+      load: 'crossed_arms',
+      stanceHalf: 0.15,
+      box: 'chair',
+      fromBottom: true,
+      loopSec: 6,
     },
   },
   {
@@ -4226,10 +4234,14 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       '3-Sec Controlled Sit',
     ],
     motion: {
-      family: 'old_lower',
-      posture: 'squat_box',
-      equip: 'none',
-      rom: 0.85,
+      family: 'lower',
+      posture: 'squat',
+      load: 'prayer',
+      stanceHalf: 0.12,
+      box: 'chair',
+      stagger: true,
+      fromBottom: true,
+      loopSec: 6.5,
     },
   },
   {
@@ -4266,12 +4278,9 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       '1-Sec Top Poise',
       'Braked Descent',
     ],
-    motion: {
-      family: 'old_lower',
-      posture: 'step_up',
-      equip: 'none',
-      rom: 0.85,
-    },
+    cameraRadius: 3.4,
+    focusY: 0.98,
+    motion: { family: 'lower', posture: 'step_pattern', pattern: 'poise', loopSec: 9 },
   },
   {
     id: 'otago_stair_toe_tap_single_leg_stance_drill',
@@ -4308,12 +4317,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'Feather Top Tap',
       'Controlled Floor Return',
     ],
-    motion: {
-      family: 'old_lower',
-      posture: 'step_up',
-      equip: 'none',
-      rom: 0.65,
-    },
+    motion: { family: 'lower', posture: 'toe_tap', loopSec: 5 },
   },
   {
     id: 'otago_seated_knee_extensor_quad_strengthener',
@@ -4387,19 +4391,13 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     commonMistake:
       'Tipping the upper body forty degrees sideways to swing the leg higher than true hip abduction.',
     phaseLabels: [
+      '3-Sec Resisted Lower',
       'Vertical Trunk Set',
       'Toes-Forward Side Lift',
       '30-Deg Glute-Med Hold',
-      '3-Sec Resisted Lower',
     ],
-    motion: {
-      family: 'old_lower',
-      posture: 'hip_abduction_standing',
-      equip: 'none',
-      sideMode: 'left',
-      banded: true,
-      rom: 0.85,
-    },
+    threeQuarterTheta: -0.6,
+    motion: { family: 'lower', posture: 'standing_abduction', support: 'chair' },
   },
   {
     id: 'otago_standing_calf_raise_unassisted_level_c',
@@ -4430,17 +4428,12 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     commonMistake:
       'Rolling outward onto the pinky-toe edges at peak height and losing ankle alignment.',
     phaseLabels: [
+      'Controlled Kiss Down',
       'Freestanding Parallel',
       'Balanced Forefoot Press',
       '2-Sec Unassisted Peak',
-      'Controlled Kiss Down',
     ],
-    motion: {
-      family: 'old_lower',
-      posture: 'calf_raise_standing',
-      equip: 'none',
-      rom: 1.0,
-    },
+    motion: { family: 'lower', posture: 'calf_raise', on: 'floor' },
   },
   {
     id: 'otago_standing_toe_raise_tibialis_strengthener',
@@ -4470,17 +4463,13 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'Exhale as you pull both forefeet strongly upward; inhale as soles return softly to flat.',
     commonMistake: 'Slapping the forefeet loudly down onto the floor after the top pause.',
     phaseLabels: [
+      'Soft Forefoot Lower',
       'Tall Heel Pivot Set',
       'Pull Forefeet High',
       '2-Sec Tibialis Hold',
-      'Soft Forefoot Lower',
     ],
-    motion: {
-      family: 'old_lower',
-      posture: 'tibialis_raise',
-      equip: 'none',
-      rom: 0.95,
-    },
+    threeQuarterTheta: -0.6,
+    motion: { family: 'lower', posture: 'toe_raise', support: 'chair' },
   },
 
   // --- 2.5 LIFTMOR Osteogenic Heel-Drop Impacts & Spine-Safe Bone-Loading (26) ---
@@ -4749,7 +4738,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     unilateral: true,
     tags: ['liftmor', 'osteogenic', 'femoral-neck', 'step-up', 'spine-safe'],
     description:
-      'Spine-neutral LIFTMOR accessory step-up driving full unilateral body mass vertically through the femoral neck and hip joint while maintaining strict thoracic extension.',
+      'Bodyweight step-up onto a low box that loads one hip at a time while the breastbone stays lifted and the spine neutral.',
     formCues: [
       'Keep the breastbone lifted tall so zero thoracic rounding occurs as you load the top foot',
       'Press vertically through the entire planted sole to stand completely tall on the platform',
@@ -4758,21 +4747,18 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     breathingCue: 'Inhale before stepping up; exhale through braced abs during the vertical drive.',
     commonMistake: 'Rounding the upper back forward to look down at the box during the push.',
     phaseLabels: [
+      'Controlled Step Down',
       'Spine-Neutral Plant',
       'Vertical Femoral Drive',
       'Tall Hip Lockout',
-      'Controlled Step Down',
     ],
-    motion: {
-      family: 'old_lower',
-      posture: 'step_up',
-      equip: 'none',
-      rom: 0.72,
-    },
+    cameraRadius: 3.4,
+    focusY: 0.98,
+    motion: { family: 'lower', posture: 'step_up', platform: 'low' },
   },
   {
     id: 'liftmor_spine_safe_barbell_back_squat',
-    name: 'LIFTMOR Spine-Safe Heavy Barbell Back Squat',
+    name: 'LIFTMOR Spine-Neutral Heavy Barbell Back Squat',
     aliases: [
       'liftmor protocol 5x5 barbell back squat',
       'hirt bone loading spine safe barbell squat',
@@ -4788,7 +4774,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     tempo: '3-1-2-1',
     tags: ['liftmor', 'hirt', 'bone-density', 'barbell-squat', 'spine-safe', '5x5'],
     description:
-      'Core LIFTMOR High-Intensity Resistance Training (HIRT) barbell back squat performed for five sets of five controlled repetitions to comfortable neutral-lumbar depth (never past butt-wink flexion) to stimulate lumbar and femoral BMD.',
+      'Core LIFTMOR High-Intensity Resistance Training (HIRT) barbell back squat performed for five sets of five controlled repetitions to comfortable neutral-lumbar depth (never past butt-wink flexion) to load the hips and spine heavily with a neutral back.',
     formCues: [
       'Wedge the bar securely across tightened upper traps with lats engaged to lock a rigid neutral spine',
       'Descend only to the exact thigh depth where your lumbar curve remains 100 percent neutral',
@@ -4799,16 +4785,18 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     commonMistake:
       'Chasing excessive squat depth that forces posterior pelvic tuck (butt-wink) under axial spinal load.',
     phaseLabels: [
-      'Rigid Upper-Back Brace',
       'Neutral-Spine Descent',
       'Controlled Turnaround',
       'Vertical Axial Drive',
+      'Rigid Upper-Back Brace',
     ],
     motion: {
-      family: 'old_lower',
-      posture: 'squat_bilateral',
-      equip: 'barbell',
-      rom: 0.82,
+      family: 'lower',
+      posture: 'squat',
+      load: 'back_bar',
+      stanceHalf: 0.23,
+      rom: 0.8,
+      torsoLean: 0.48,
     },
   },
   {
@@ -4840,16 +4828,18 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     commonMistake:
       'Letting the kettlebell drift forward away from the sternum and round the upper back.',
     phaseLabels: [
-      'Sternum Bell Lock',
       'Upright Squat Lower',
       'Neutral-Lumbar Bottom',
       'Tall Hip Drive',
+      'Sternum Bell Lock',
     ],
     motion: {
-      family: 'old_lower',
-      posture: 'squat_goblet',
-      equip: 'kettlebell_goblet',
-      rom: 0.85,
+      family: 'lower',
+      posture: 'squat',
+      load: 'goblet_kettlebell',
+      stanceHalf: 0.25,
+      rom: 0.86,
+      torsoLean: 0.22,
     },
   },
   {
@@ -4881,21 +4871,16 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     commonMistake:
       'Reaching the dowel toward the floor by rounding the mid-back instead of pushing the pelvis back.',
     phaseLabels: [
-      'Neutral Spine Lock',
       'Pure Hip Push-Back',
       'Vertical-Shin Stretch',
       'Glute-Driven Lockout',
+      'Neutral Spine Lock',
     ],
-    motion: {
-      family: 'old_lower',
-      posture: 'hinge_rdl',
-      equip: 'dowel',
-      rom: 0.78,
-    },
+    motion: { family: 'lower', posture: 'rdl', load: 'dowel', torsoLean: 1.0 },
   },
   {
     id: 'liftmor_spine_safe_barbell_deadlift',
-    name: 'LIFTMOR Spine-Safe Heavy Barbell Floor Deadlift',
+    name: 'LIFTMOR Spine-Neutral Heavy Barbell Floor Deadlift',
     aliases: [
       'liftmor protocol 5x5 barbell deadlift',
       'hirt osteogenic heavy barbell deadlift',
@@ -4911,7 +4896,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     tempo: '2-1-2-1',
     tags: ['liftmor', 'hirt', 'bone-density', 'deadlift', 'barbell', '5x5', 'spine-safe'],
     description:
-      'Flagship LIFTMOR 5x5 high-intensity barbell deadlift generating potent osteogenic muscular traction and axial loading across the lumbar spine and proximal femur under strict neutral-spine supervision.',
+      'Flagship LIFTMOR 5x5 high-intensity barbell deadlift loading the hips, back and legs heavily under strict neutral-spine supervision.',
     formCues: [
       'Pull all slack out of the bar and pack your lats into your back pockets before the plates leave the floor',
       'Push the floor away with your legs while keeping the bar gliding flush up the shins and thighs',
@@ -4922,21 +4907,18 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     commonMistake:
       'Initiating the pull with a rounded cat-back or hyperextending backward at the top.',
     phaseLabels: [
+      'Hinged Spine-Neutral Return',
       'Pull Slack & Brace',
       'Leg-Driven Floor Push',
       'Tall Neutral Lockout',
-      'Hinged Spine-Safe Return',
     ],
-    motion: {
-      family: 'old_lower',
-      posture: 'hinge_deadlift',
-      equip: 'barbell',
-      rom: 0.85,
-    },
+    cameraRadius: 3.6,
+    focusY: 0.78,
+    motion: { family: 'lower', posture: 'deadlift' },
   },
   {
     id: 'liftmor_spine_safe_high_handle_trap_bar_deadlift',
-    name: 'LIFTMOR High-Handle Trap-Bar Osteogenic Deadlift',
+    name: 'LIFTMOR High-Handle Trap-Bar Deadlift',
     aliases: [
       'liftmor hex bar spine safe bone deadlift',
       'high handle trap bar osteopenia deadlift',
@@ -4952,7 +4934,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     tempo: '3-1-2-1',
     tags: ['liftmor', 'hirt', 'trap-bar', 'bone-density', 'spine-safe', 'deadlift'],
     description:
-      'Center-of-mass LIFTMOR hex/trap-bar deadlift aligning external load directly with the hip and ankle axis to reduce anterior lumbar shear while preserving high osteogenic bone stimulus.',
+      'Center-of-mass LIFTMOR hex/trap-bar deadlift aligning external load directly with the hip and ankle axis to reduce anterior lumbar shear while keeping the load high.',
     formCues: [
       'Stand centered inside the hex frame, grip neutral handles evenly, and lift the chest proud',
       'Brace lats and core firmly before driving vertically through full flat feet',
@@ -4963,17 +4945,14 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     commonMistake:
       'Squatting knees excessively forward into the front frame bar instead of balancing hip and knee bend.',
     phaseLabels: [
+      'Controlled Frame Set',
       'Centered Hex Brace',
       'Vertical Leg-Hip Drive',
       'Proud Neutral Stand',
-      'Controlled Frame Set',
     ],
-    motion: {
-      family: 'old_lower',
-      posture: 'hinge_deadlift',
-      equip: 'trap_bar',
-      rom: 0.82,
-    },
+    cameraRadius: 3.6,
+    focusY: 0.78,
+    motion: { family: 'lower', posture: 'deadlift', load: 'trap_bar' },
   },
   {
     id: 'liftmor_spine_safe_isometric_quarter_squat_hold',
@@ -5011,11 +4990,14 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'Sustained Axial Hold',
     ],
     motion: {
-      family: 'old_lower',
-      posture: 'squat_bilateral',
-      equip: 'barbell',
+      family: 'lower',
+      posture: 'squat',
+      load: 'back_bar',
+      stanceHalf: 0.2,
+      rom: 0.3,
+      torsoLean: 0.26,
       isHold: true,
-      rom: 0.65,
+      holdPhase: 3,
     },
   },
   {
@@ -5037,7 +5019,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     unilateral: true,
     tags: ['liftmor', 'bone-loading', 'femoral-neck', 'step-up', 'dumbbells', 'unilateral'],
     description:
-      'Unilateral LIFTMOR femoral-neck builder carrying symmetrical dumbbells up onto a moderate box step to deliver high single-hip compressive and abductor-mediated bone strain.',
+      'Step-up onto a low box with a dumbbell in each hand, loading one hip at a time while the spine stays tall and neutral.',
     formCues: [
       'Plant the entire working foot on the box and keep torso proud with dumbbells quiet at your sides',
       'Drive through the top heel so the gluteus medius and maximus stabilize the single hip horizontally',
@@ -5048,17 +5030,14 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     commonMistake:
       'Letting the top knee dive inward or swinging the dumbbells forward for momentum.',
     phaseLabels: [
+      '3-Sec Controlled Lower',
       'Full Foot Plant',
       'Braced Single-Hip Drive',
       'Level Pelvis Stand',
-      '3-Sec Controlled Lower',
     ],
-    motion: {
-      family: 'old_lower',
-      posture: 'step_up',
-      equip: 'dumbbells',
-      rom: 0.8,
-    },
+    cameraRadius: 3.4,
+    focusY: 0.98,
+    motion: { family: 'lower', posture: 'step_up', platform: 'low', load: 'dumbbells' },
   },
 
   // =========================================================================
@@ -5556,7 +5535,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     unilateral: true,
     tags: ['clinical-pt', 'adductors', 'groin-rehab', 'inner-thigh', 'side-lying'],
     description:
-      'Early-to-mid-stage clinical groin-strain rehabilitation lifting the straight bottom leg vertically off the mat with a flexed foot to isolate adductor longus and magnus prior to Copenhagen planks.',
+      'Physical-therapy groin exercise lifting the straight bottom leg vertically off the mat with a flexed foot to isolate adductor longus and magnus prior to Copenhagen planks.',
     formCues: [
       'Rest the top leg comfortably out of the way while keeping the bottom knee completely straight',
       'Flex the bottom ankle so the medial inner heel leads straight upward toward the ceiling',
@@ -5567,25 +5546,21 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     commonMistake:
       'Rotating the bottom toes upward so hip flexors take over for the true adductors.',
     phaseLabels: [
+      '3-Sec Controlled Lower',
       'Straight Bottom-Leg Set',
       'Medial-Heel Lift',
       '2-Sec Adductor Squeeze',
-      '3-Sec Controlled Lower',
     ],
-    motion: {
-      family: 'old_lower',
-      posture: 'hip_adduction_side_lying',
-      equip: 'none',
-      sideMode: 'left',
-      rom: 0.9,
-    },
+    focusY: 0.35,
+    cameraRadius: 2.9,
+    motion: { family: 'lower', posture: 'side_lying_adduction', unbanded: true, stagger: true },
   },
   {
     id: 'clinical_sidelying_pt_adductor_isometric_hover_hold',
     name: 'Clinical Side-Lying PT Bottom-Leg Adductor Hover Hold',
     aliases: [
       'adductor tendinopathy side lying isometric hold',
-      'clinical pt groin analgesic bottom leg hold',
+      'clinical pt groin isometric bottom leg hold',
       'isometric inner thigh side lying hold pt',
     ],
     bodyPart: 'legs',
@@ -5600,7 +5575,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     unilateral: true,
     tags: ['clinical-pt', 'isometric', 'adductor-tendinopathy', 'groin-pain', 'side-lying'],
     description:
-      'Pain-modulating clinical isometric adductor hold elevating the straight bottom leg to peak pain-free adduction for thirty to forty-five seconds during early athletic groin tendinopathy care.',
+      'Isometric adductor hold keeping the straight bottom leg lifted at a comfortable height for thirty to forty-five seconds.',
     formCues: [
       'Lift the straight bottom leg to full comfortable height with toes facing straight ahead',
       'Lock the quadriceps lightly to keep the leg straight and hold completely motionless',
@@ -5614,13 +5589,15 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'Verify Toes Forward',
       '45-Sec Groin Hold',
     ],
+    focusY: 0.35,
+    cameraRadius: 2.9,
     motion: {
-      family: 'old_lower',
-      posture: 'hip_adduction_side_lying',
-      equip: 'none',
-      sideMode: 'left',
+      family: 'lower',
+      posture: 'side_lying_adduction',
+      unbanded: true,
+      stagger: true,
       isHold: true,
-      rom: 0.95,
+      holdPhase: 3,
     },
   },
 
@@ -5644,11 +5621,11 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     isHold: true,
     tags: ['clinical-pt', 'achilles', 'return-to-run', 'stage-1', 'isometric', 'tendinopathy'],
     description:
-      'Stage-1 clinical Achilles return-to-run pain-modulation isometric holding bilateral heels at neutral-to-mid plantarflexion on flat floor for five bouts of forty-five seconds without compressive dorsiflexion.',
+      'Stage-1 Achilles return-to-run isometric holding bilateral heels at neutral-to-mid plantarflexion on flat floor for five bouts of forty-five seconds without compressive dorsiflexion.',
     formCues: [
       'Elevate both heels to comfortable mid-range height on flat ground—never below floor level',
       'Center pressure squarely over the first and second metatarsal heads with knees extended',
-      'Sustain steady forty-five-second tension to induce immediate cortical tendon analgesia',
+      'Sustain steady forty-five-second tension without letting the heels sink',
     ],
     breathingCue:
       'Breathe slowly and calmly through the nose across the entire forty-five-second bout.',
@@ -5658,14 +5635,15 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'Flat-Floor Setup',
       'Rise to Mid-Range',
       'Center Big-Toe Load',
-      '45-Sec Analgesic Hold',
+      '45-Sec Steady Hold',
     ],
     motion: {
-      family: 'old_lower',
-      posture: 'calf_raise_standing',
-      equip: 'none',
+      family: 'lower',
+      posture: 'calf_raise',
+      on: 'floor',
       isHold: true,
-      rom: 0.85,
+      rom: 0.45,
+      holdPhase: 3,
     },
   },
   {
@@ -5693,7 +5671,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'dumbbells',
     ],
     description:
-      'Calcaneal-enthesis-safe Heavy Slow Resistance (HSR) calf progression for insertional Achilles tendinopathy using strict three-second concentric and three-second eccentric cadence terminating cleanly at flat floor.',
+      'Flat-floor Heavy Slow Resistance (HSR) calf progression for insertional Achilles tendinopathy using strict three-second concentric and three-second eccentric cadence terminating cleanly at flat floor.',
     formCues: [
       'Perform strictly on flat ground so the Achilles tendon never compresses against the posterior calcaneus',
       'Count three metered seconds rising to full forefoot height and three seconds lowering to floor kiss',
@@ -5704,19 +5682,12 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     commonMistake:
       'Hanging heels off a step edge, which pinches retrocalcaneal bursa and insertional fibers.',
     phaseLabels: [
-      '3-Sec Flat-FloorLower',
+      '3-Sec Flat-Floor Lower',
       'Zero-Deficit Floor Kiss',
       '3-Sec Heavy Press Up',
       'Peak Forefoot Alignment',
     ],
-    motion: {
-      family: 'old_lower',
-      archetype: 'hypertrophy_stretch',
-      posture: 'calf_raise_standing',
-      equip: 'dumbbells',
-      rom: 0.88,
-      loopSec: 4.4,
-    },
+    motion: { family: 'lower', posture: 'calf_raise', on: 'floor', load: 'dumbbells' },
   },
   {
     id: 'clinical_achilles_rtr_single_leg_midportion_slant_eccentric',
@@ -5797,12 +5768,11 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'Max End-Range Lock',
     ],
     motion: {
-      family: 'old_lower',
-      archetype: 'strength_controlled',
-      posture: 'calf_raise_slant_eccentric',
-      equip: 'dumbbells',
-      rom: 1.0,
-      loopSec: 4.5,
+      family: 'lower',
+      posture: 'calf_raise',
+      on: 'slant',
+      load: 'dumbbells',
+      stanceHalf: 0.09,
     },
   },
   {
@@ -5835,28 +5805,20 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     commonMistake:
       'Bending and straightening the knee dynamically to help thrust the heavy dumbbell upward.',
     phaseLabels: [
+      '3-Sec Controlled Lower',
       'Tall Single-Leg Brace',
       '3-Sec Unilateral Press',
       'Symmetrical Peak Height',
-      '3-Sec Controlled Lower',
     ],
-    motion: {
-      family: 'old_lower',
-      archetype: 'strength_controlled',
-      posture: 'calf_raise_single_leg',
-      equip: 'dumbbell_single',
-      sideMode: 'left',
-      rom: 1.0,
-      loopSec: 4.4,
-    },
+    motion: { family: 'lower', posture: 'single_leg_calf_raise', on: 'floor', load: 'dumbbell' },
   },
   {
     id: 'clinical_achilles_rtr_single_leg_45s_analgesic_iso_hold',
-    name: 'Clinical Achilles Analgesic 45-Second Loaded Single-Leg Hold',
+    name: 'Clinical Achilles 45-Second Loaded Single-Leg Hold',
     aliases: [
       'in season runner achilles 45s weighted single leg hold',
       'clinical pt 70 percent mvc unilateral achilles isometric',
-      'loaded single leg achilles tendon analgesic hold',
+      'loaded single leg achilles tendon isometric hold',
     ],
     bodyPart: 'legs',
     equipment: 'dumbbells',
@@ -5870,7 +5832,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     unilateral: true,
     tags: ['clinical-pt', 'achilles', 'isometric', '45s-hold', 'in-season-runner', 'analgesia'],
     description:
-      'In-season runner clinical Achilles protocol holding seventy-plus-percent maximal voluntary contraction on one forefoot with a heavy dumbbell for forty-five seconds to maintain tendon stiffness and reduce warm-up pain.',
+      'In-season runner clinical Achilles protocol holding seventy-plus-percent maximal voluntary contraction on one forefoot with a heavy dumbbell for forty-five seconds.',
     formCues: [
       'Hold at three-quarter plantarflexion height where mechanical Achilles torque peaks without bone-on-bone lock',
       'Keep pressure glued over the first metatarsal head so the ankle never drifts into varus',
@@ -5887,12 +5849,13 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       '45-Sec Heavy Iso Hold',
     ],
     motion: {
-      family: 'old_lower',
-      posture: 'calf_raise_single_leg',
-      equip: 'dumbbell_single',
-      sideMode: 'left',
+      family: 'lower',
+      posture: 'single_leg_calf_raise',
+      on: 'floor',
+      load: 'dumbbell',
       isHold: true,
-      rom: 0.9,
+      rom: 0.75,
+      holdPhase: 3,
     },
   },
   {
@@ -5932,19 +5895,12 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     commonMistake:
       'Continuing to count shallow half-height reps after true gastrocnemius-soleus fatigue occurs.',
     phaseLabels: [
+      '1-Sec Metronome Lower',
       '60-BPM Beat Down',
       '1-Sec Full-Height Rise',
       'Height-Target Check',
-      '1-Sec Metronome Lower',
     ],
-    motion: {
-      family: 'old_lower',
-      posture: 'calf_raise_single_leg',
-      equip: 'none',
-      sideMode: 'left',
-      rom: 1.0,
-      loopSec: 2.0,
-    },
+    motion: { family: 'lower', posture: 'single_leg_calf_raise', on: 'floor', loopSec: 2 },
   },
   {
     id: 'clinical_achilles_rtr_stage3_elastic_rebound_heel_pulse',
@@ -6153,12 +6109,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       '1-Sec High Forefoot',
       'Controlled Brush Lower',
     ],
-    motion: {
-      family: 'old_lower',
-      posture: 'lunge_static_split',
-      equip: 'none',
-      rom: 0.65,
-    },
+    motion: { family: 'lower', posture: 'split_heel_raise' },
   },
   {
     id: 'clinical_soleus_rtr_split_squat_loaded_heel_float_hold',
@@ -6196,13 +6147,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'Stack Torso Upright',
       '45-Sec Co-Load Hold',
     ],
-    motion: {
-      family: 'old_lower',
-      posture: 'lunge_static_split',
-      equip: 'dumbbells',
-      isHold: true,
-      rom: 0.72,
-    },
+    motion: { family: 'lower', posture: 'split_heel_raise', load: 'dumbbells', isHold: true },
   },
   {
     id: 'clinical_soleus_rtr_slant_board_bent_knee_eccentric',
@@ -6598,18 +6543,12 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'Exhale across the three-second arch-inverting rise; inhale across the controlled three-second lower.',
     commonMistake: 'Losing first-metatarsal contact and sickling onto the lateral fifth-toe edge.',
     phaseLabels: [
+      '3-Sec Controlled Lower',
       'Narrow Parallel Tripod',
       '3-Sec Arch-Lock Rise',
       '2-Sec Calcaneal Inversion',
-      '3-Sec Controlled Lower',
     ],
-    motion: {
-      family: 'old_lower',
-      posture: 'calf_raise_standing',
-      equip: 'none',
-      stanceHalf: 0.11,
-      rom: 0.92,
-    },
+    motion: { family: 'lower', posture: 'calf_raise', on: 'floor', stanceHalf: 0.06 },
   },
   {
     id: 'clinical_plantar_first_ray_hallux_press_forefoot_iso',
@@ -6922,20 +6861,16 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     breathingCue:
       'Exhale gently lifting to neutral plane; breathe quietly into side ribs throughout the hold.',
     commonMistake:
-      'Over-bridging high past neutral hip extension and stretching the healing iliofemoral ligament repair.',
+      'Over-bridging high past neutral hip extension and stretching the front of the hip.',
     phaseLabels: [
       'Pre-Squeeze Glutes',
       'Lift to Strict Neutral',
       'Zero-Hyperextension Check',
-      'Calm Capsule-Safe Hold',
+      'Calm Neutral Hold',
     ],
-    motion: {
-      family: 'old_lower',
-      posture: 'glute_bridge',
-      equip: 'none',
-      isHold: true,
-      rom: 0.85,
-    },
+    focusY: 0.3,
+    cameraRadius: 2.8,
+    motion: { family: 'lower', posture: 'floor_bridge', isHold: true, rom: 0.9, holdPhase: 3 },
   },
   {
     id: 'clinical_hip_arthroscopy_phase1_supine_submax_adductor_squeeze',
@@ -7161,7 +7096,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
   },
   {
     id: 'clinical_hip_arthroscopy_phase2_mini_squat_60deg_limit',
-    name: 'Post-Op Hip Arthroscopy Phase-2 Flexion-Protected Mini-Squat',
+    name: 'Post-Op Hip Arthroscopy Phase-2 Flexion-Limited Mini-Squat',
     aliases: [
       'hip labral repair phase 2 60 degree limit mini squat',
       'fai post op symmetrical weight bearing mini squat',
@@ -7188,17 +7123,18 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     commonMistake:
       'Unconsciously shifting sixty-five percent of body weight onto the non-surgical leg.',
     phaseLabels: [
-      '50/50 Stance Check',
-      'Protected 60-Deg Squat',
+      'Limited 60-Deg Squat',
       'Symmetry Pause',
       'Even Dual-Heel Rise',
+      '50/50 Stance Check',
     ],
     motion: {
-      family: 'old_lower',
-      archetype: 'mobility_flow',
-      posture: 'squat_bilateral',
-      equip: 'none',
-      rom: 0.55,
+      family: 'lower',
+      posture: 'squat',
+      load: 'reach',
+      stanceHalf: 0.16,
+      rom: 0.52,
+      torsoLean: 0.3,
     },
   },
   {
@@ -7376,7 +7312,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
   },
   {
     id: 'clinical_hip_arthroscopy_phase4_b_stance_labrum_safe_rdl',
-    name: 'Post-Op Hip Arthroscopy Phase-4 B-Stance Labrum-Safe RDL',
+    name: 'Post-Op Hip Arthroscopy Phase-4 B-Stance RDL',
     aliases: [
       'hip arthroscopy return to sport phase 4 kickstand rdl',
       'post op fai labral repair dumbbell b stance hinge',
@@ -7400,7 +7336,7 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
       'dumbbells',
     ],
     description:
-      'Phase-4 Return-to-Sport post-op hip arthroscopy B-stance Dumbbell RDL loading unilateral posterior-chain strength while the kickstand toe prevents uncontrolled pelvic internal-rotation shear across the healed labrum.',
+      'Phase-4 Return-to-Sport post-op hip arthroscopy B-stance Dumbbell RDL loading unilateral posterior-chain strength while the kickstand toe keeps the pelvis from turning.',
     formCues: [
       'Keep both hip headlights dead-square to the floor so the femur hinges cleanly in a centered socket',
       'Push hips straight backward to comfortable mid-shin hamstring tension—never forcing impingement flexion',
@@ -7411,17 +7347,12 @@ export const LEGS_BARRE_OTAGO_EXPANDED3_SPECS = [
     commonMistake:
       'Allowing the pelvis to rotate internally over the lead femur, creating torsional labral shear.',
     phaseLabels: [
-      'Square Kickstand Brace',
       '3-Sec Centered Hinge',
       'Pinch-Free Mid-Shin',
       'Neutral Glute Lockout',
+      'Square Kickstand Brace',
     ],
-    motion: {
-      family: 'old_lower',
-      posture: 'hinge_b_stance_rdl',
-      equip: 'dumbbells',
-      rom: 0.75,
-    },
+    motion: { family: 'lower', posture: 'b_stance_hinge', load: 'dumbbells_front' },
   },
 ] as const satisfies readonly ExpandedExerciseSpec3[];
 
